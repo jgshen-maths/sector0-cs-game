@@ -1,0 +1,422 @@
+/**
+ * 谜题三 · 重接防爆门与逃生电路（纯逻辑）。
+ *
+ * 通用有向无环电路求值器：任意数量的 AND / OR / NOT / NAND 元件，
+ * 导线以「端口 A ↔ 端口 B」无方向记录（与 UI 的点击连线一致），
+ * 引擎自行判定方向、短路、环路与断路，再对全部工况逐行验收。
+ *
+ * 判定只看电路的行为（逐工况输出），从不比对连线编号，
+ * 因此任何等价的接法都能通关。
+ *
+ * 端口写法：
+ *   in:<输入名>     传感器输出端（信号源）
+ *   out:<输出名>    执行端（如防爆门），需要一路驱动
+ *   <元件id>.out    元件输出端（信号源）
+ *   <元件id>.in0 / <元件id>.in1   元件输入端（NOT 只有 in0）
+ */
+import type { EndingId } from './gameState';
+
+export type GateType = 'AND' | 'OR' | 'NOT' | 'NAND';
+
+export const GATE_ARITY: Readonly<Record<GateType, number>> = { AND: 2, OR: 2, NOT: 1, NAND: 2 };
+
+export function applyGate(type: GateType, inputs: readonly boolean[]): boolean {
+  const [a = false, b = false] = inputs;
+  switch (type) {
+    case 'AND':
+      return a && b;
+    case 'OR':
+      return a || b;
+    case 'NOT':
+      return !a;
+    case 'NAND':
+      return !(a && b);
+  }
+}
+
+export type PortId = string;
+
+export interface GateInstance {
+  readonly id: string;
+  readonly type: GateType;
+}
+
+export interface Wire {
+  readonly a: PortId;
+  readonly b: PortId;
+}
+
+export interface CircuitBoard {
+  readonly inputs: readonly string[];
+  readonly outputs: readonly string[];
+  readonly gates: readonly GateInstance[];
+  readonly wires: readonly Wire[];
+}
+
+// ─────────────── 端口解析 ───────────────
+
+type Port =
+  | { readonly role: 'source'; readonly kind: 'input'; readonly name: string }
+  | { readonly role: 'source'; readonly kind: 'gate'; readonly gate: string }
+  | { readonly role: 'sink'; readonly kind: 'output'; readonly name: string }
+  | { readonly role: 'sink'; readonly kind: 'pin'; readonly gate: string; readonly pin: number };
+
+const GATE_ID = /^[A-Za-z0-9_-]+$/;
+
+function parsePort(board: CircuitBoard, gateTypes: ReadonlyMap<string, GateType>, id: PortId): Port | null {
+  if (id.startsWith('in:')) {
+    const name = id.slice(3);
+    return board.inputs.includes(name) ? { role: 'source', kind: 'input', name } : null;
+  }
+  if (id.startsWith('out:')) {
+    const name = id.slice(4);
+    return board.outputs.includes(name) ? { role: 'sink', kind: 'output', name } : null;
+  }
+  const m = /^([A-Za-z0-9_-]+)\.(out|in(\d))$/.exec(id);
+  if (!m) return null;
+  const gate = m[1]!;
+  const type = gateTypes.get(gate);
+  if (!type) return null;
+  if (m[2] === 'out') return { role: 'source', kind: 'gate', gate };
+  const pin = Number(m[3]);
+  return pin < GATE_ARITY[type] ? { role: 'sink', kind: 'pin', gate, pin } : null;
+}
+
+const sourceKey = (p: Extract<Port, { role: 'source' }>) => (p.kind === 'input' ? `in:${p.name}` : `${p.gate}.out`);
+const sinkKey = (p: Extract<Port, { role: 'sink' }>) => (p.kind === 'output' ? `out:${p.name}` : `${p.gate}.in${p.pin}`);
+
+// ─────────────── 结构分析 ───────────────
+
+export type CircuitIssue =
+  | { readonly kind: 'bad-gate'; readonly gate: string; readonly reason: 'invalid-id' | 'duplicate-id' | 'unknown-type' }
+  | { readonly kind: 'unknown-port'; readonly port: PortId }
+  /** 两个信号源被直接接在一起，或同一个输入端被两路不同信号源驱动。 */
+  | { readonly kind: 'short'; readonly ports: readonly PortId[] }
+  /** 元件经由导线首尾相接成环。 */
+  | { readonly kind: 'cycle'; readonly gates: readonly string[] }
+  /** 两个输入端互接，没有任何信号源。 */
+  | { readonly kind: 'floating-wire'; readonly ports: readonly PortId[] }
+  /** 通往执行端的路径上有输入端悬空。 */
+  | { readonly kind: 'open'; readonly port: PortId }
+  /** 使用了本段不允许的元件，或元件数量超限。 */
+  | { readonly kind: 'forbidden-part'; readonly gate?: string; readonly reason: 'not-allowed' | 'too-many' };
+// 注：issue 只带原因代码，不带可读文本；玩家可见的提示一律走 gameState 字典，避免元件真名漏进游玩正文。
+
+export interface CircuitAnalysis {
+  readonly issues: readonly CircuitIssue[];
+  /** sinkKey → sourceKey，仅在无短路时可信。 */
+  readonly drivers: ReadonlyMap<string, string>;
+  readonly gateTypes: ReadonlyMap<string, GateType>;
+}
+
+export function analyzeCircuit(board: CircuitBoard): CircuitAnalysis {
+  const issues: CircuitIssue[] = [];
+  const gateTypes = new Map<string, GateType>();
+  for (const g of board.gates) {
+    if (!GATE_ID.test(g.id)) issues.push({ kind: 'bad-gate', gate: g.id, reason: 'invalid-id' });
+    else if (gateTypes.has(g.id)) issues.push({ kind: 'bad-gate', gate: g.id, reason: 'duplicate-id' });
+    else if (!(g.type in GATE_ARITY)) issues.push({ kind: 'bad-gate', gate: g.id, reason: 'unknown-type' });
+    else gateTypes.set(g.id, g.type);
+  }
+
+  const driverSets = new Map<string, Set<string>>();
+  for (const w of board.wires) {
+    const pa = parsePort(board, gateTypes, w.a);
+    const pb = parsePort(board, gateTypes, w.b);
+    if (!pa) issues.push({ kind: 'unknown-port', port: w.a });
+    if (!pb) issues.push({ kind: 'unknown-port', port: w.b });
+    if (!pa || !pb) continue;
+    if (pa.role === 'source' && pb.role === 'source') {
+      issues.push({ kind: 'short', ports: [w.a, w.b] });
+      continue;
+    }
+    if (pa.role === 'sink' && pb.role === 'sink') {
+      issues.push({ kind: 'floating-wire', ports: [w.a, w.b] });
+      continue;
+    }
+    const src = pa.role === 'source' ? pa : (pb as Extract<Port, { role: 'source' }>);
+    const snk = pa.role === 'sink' ? pa : (pb as Extract<Port, { role: 'sink' }>);
+    const key = sinkKey(snk);
+    const set = driverSets.get(key) ?? new Set<string>();
+    set.add(sourceKey(src));
+    driverSets.set(key, set);
+  }
+
+  const drivers = new Map<string, string>();
+  for (const [sink, set] of driverSets) {
+    if (set.size > 1) issues.push({ kind: 'short', ports: [sink, ...set] });
+    drivers.set(sink, [...set][0]!);
+  }
+
+  // 环路：元件 → 被它驱动的元件
+  const next = new Map<string, string[]>();
+  for (const [sink, src] of drivers) {
+    if (!src.endsWith('.out') || sink.startsWith('out:')) continue;
+    const from = src.slice(0, -4);
+    const to = sink.slice(0, sink.lastIndexOf('.'));
+    next.set(from, [...(next.get(from) ?? []), to]);
+  }
+  const color = new Map<string, 0 | 1 | 2>();
+  const stack: string[] = [];
+  const visit = (g: string): string[] | null => {
+    color.set(g, 1);
+    stack.push(g);
+    for (const n of next.get(g) ?? []) {
+      const c = color.get(n) ?? 0;
+      if (c === 1) return stack.slice(stack.indexOf(n));
+      if (c === 0) {
+        const found = visit(n);
+        if (found) return found;
+      }
+    }
+    stack.pop();
+    color.set(g, 2);
+    return null;
+  };
+  for (const g of gateTypes.keys()) {
+    if ((color.get(g) ?? 0) === 0) {
+      const loop = visit(g);
+      if (loop) {
+        issues.push({ kind: 'cycle', gates: loop });
+        break;
+      }
+    }
+  }
+
+  // 断路：只检查通往执行端的路径
+  if (!issues.some((i) => i.kind === 'cycle')) {
+    const seen = new Set<string>();
+    const walk = (sink: string) => {
+      const src = drivers.get(sink);
+      if (!src) {
+        issues.push({ kind: 'open', port: sink });
+        return;
+      }
+      if (!src.endsWith('.out')) return;
+      const gate = src.slice(0, -4);
+      if (seen.has(gate)) return;
+      seen.add(gate);
+      const arity = GATE_ARITY[gateTypes.get(gate)!];
+      for (let pin = 0; pin < arity; pin++) walk(`${gate}.in${pin}`);
+    };
+    for (const out of board.outputs) walk(`out:${out}`);
+  }
+
+  return { issues, drivers, gateTypes };
+}
+
+/**
+ * 求某一工况下各执行端的输出。电路存在结构问题时抛错，
+ * 调用方应先用 analyzeCircuit / runSafetyCheck。
+ */
+export function evaluateCircuit(
+  board: CircuitBoard,
+  inputs: Readonly<Record<string, boolean>>,
+  analysis: CircuitAnalysis = analyzeCircuit(board),
+): Record<string, boolean> {
+  const blocking = analysis.issues.filter((i) => i.kind !== 'forbidden-part');
+  if (blocking.length > 0) throw new Error(`电路无法通电：${blocking.map((i) => i.kind).join(', ')}`);
+  const memo = new Map<string, boolean>();
+  const source = (key: string): boolean => {
+    if (key.startsWith('in:')) return inputs[key.slice(3)] === true;
+    const gate = key.slice(0, -4);
+    const cached = memo.get(gate);
+    if (cached !== undefined) return cached;
+    const type = analysis.gateTypes.get(gate)!;
+    const pins = Array.from({ length: GATE_ARITY[type] }, (_, pin) => source(analysis.drivers.get(`${gate}.in${pin}`)!));
+    const value = applyGate(type, pins);
+    memo.set(gate, value);
+    return value;
+  };
+  const result: Record<string, boolean> = {};
+  for (const out of board.outputs) result[out] = source(analysis.drivers.get(`out:${out}`)!);
+  return result;
+}
+
+// ─────────────── 关卡与全工况安全自检 ───────────────
+
+/** 放行条件：某一路传感器必须为指定状态。 */
+export interface Condition {
+  readonly input: string;
+  readonly mustBe: boolean;
+}
+
+export interface CircuitLevel {
+  readonly id: string;
+  readonly inputs: readonly string[];
+  readonly output: string;
+  /** 全部条件同时满足才允许放行，其余工况一律视为危险。 */
+  readonly conditions: readonly Condition[];
+  readonly allowedGates: readonly GateType[];
+  readonly maxGates?: number;
+}
+
+/** 前半段 · 防爆门：活体在线 且 气压安全 且 无警报（8 种工况）。 */
+export const LEVEL_BLAST_DOOR: CircuitLevel = {
+  id: 'night1-blast-door',
+  inputs: ['LIFE', 'PRESSURE', 'ALARM'],
+  output: 'DOOR',
+  conditions: [
+    { input: 'LIFE', mustBe: true },
+    { input: 'PRESSURE', mustBe: true },
+    { input: 'ALARM', mustBe: false },
+  ],
+  allowedGates: ['AND', 'OR', 'NOT'],
+  maxGates: 6,
+};
+
+/** 后半段 · 逃生电路：主门件烧毁，只剩万能件；活体在线 且 无警报（4 种工况）。 */
+export const LEVEL_ESCAPE_UNIVERSAL: CircuitLevel = {
+  id: 'night1-escape',
+  inputs: ['LIFE', 'ALARM'],
+  output: 'HATCH',
+  conditions: [
+    { input: 'LIFE', mustBe: true },
+    { input: 'ALARM', mustBe: false },
+  ],
+  allowedGates: ['NAND'],
+  maxGates: 6,
+};
+
+/** 判定「只用万能件拼出反相件 / 串联件」的练习关。 */
+export const UNIVERSAL_DRILLS: Readonly<Record<'NOT' | 'AND', CircuitLevel>> = {
+  NOT: {
+    id: 'drill-universal-not',
+    inputs: ['X'],
+    output: 'Y',
+    conditions: [{ input: 'X', mustBe: false }],
+    allowedGates: ['NAND'],
+  },
+  AND: {
+    id: 'drill-universal-and',
+    inputs: ['X', 'Y'],
+    output: 'Z',
+    conditions: [
+      { input: 'X', mustBe: true },
+      { input: 'Y', mustBe: true },
+    ],
+    allowedGates: ['NAND'],
+  },
+};
+
+/** 按计数顺序列出全部 2^n 种工况（第一路为最高位）。 */
+export function enumerateConditions(inputs: readonly string[]): Record<string, boolean>[] {
+  const n = inputs.length;
+  return Array.from({ length: 1 << n }, (_, mask) =>
+    Object.fromEntries(inputs.map((name, i) => [name, (mask & (1 << (n - 1 - i))) !== 0])),
+  );
+}
+
+export function isSafeCondition(level: CircuitLevel, combo: Readonly<Record<string, boolean>>): boolean {
+  return level.conditions.every((c) => combo[c.input] === c.mustBe);
+}
+
+export type RowVerdict = 'ok' | 'danger-open' | 'safe-blocked';
+
+export interface SelfCheckRow {
+  readonly inputs: Readonly<Record<string, boolean>>;
+  readonly expected: boolean;
+  readonly actual: boolean;
+  readonly verdict: RowVerdict;
+}
+
+export type SelfCheckResult =
+  | { readonly status: 'pass'; readonly rows: readonly SelfCheckRow[] }
+  /** 有危险工况被放行（BE-03 / BE-04），或短路 / 成环烧保险丝（BE-05）。 */
+  | {
+      readonly status: 'bad-ending';
+      readonly ending: EndingId;
+      readonly rows: readonly SelfCheckRow[];
+      /** 第一条出事的验收行；BE-05 时为 -1（通电即熔断）。 */
+      readonly failingRow: number;
+      readonly issues: readonly CircuitIssue[];
+    }
+  /** 没有危险，但安全工况也打不开：门焊死了，可继续改线。 */
+  | { readonly status: 'sealed'; readonly rows: readonly SelfCheckRow[] }
+  /** 有悬空的输入端或互接的输入端：接线没接完。 */
+  | { readonly status: 'incomplete'; readonly issues: readonly CircuitIssue[] }
+  /** 用了本段不允许的元件，或编号非法。 */
+  | { readonly status: 'rejected'; readonly issues: readonly CircuitIssue[] };
+
+/**
+ * 只看逐工况输出来分级（不看接线），供自检与穷举测试共用。
+ *
+ * - 有危险工况放行时：若存在某一条件，其余条件都满足时
+ *   「违反该条件 → 放行」而「满足该条件 → 不放行」，即对该条件反应反了 → BE-04；
+ *   否则是条件不全也放行 → BE-03。
+ * - 无危险放行但安全工况不放行 → sealed。
+ */
+export function classifyBehavior(
+  level: CircuitLevel,
+  behave: (combo: Readonly<Record<string, boolean>>) => boolean,
+):
+  | { status: 'pass'; rows: SelfCheckRow[] }
+  | { status: 'sealed'; rows: SelfCheckRow[] }
+  | { status: 'danger'; ending: 'BE-03' | 'BE-04'; rows: SelfCheckRow[]; failingRow: number } {
+  const rows: SelfCheckRow[] = enumerateConditions(level.inputs).map((combo) => {
+    const expected = isSafeCondition(level, combo);
+    const actual = behave(combo);
+    const verdict: RowVerdict = expected === actual ? 'ok' : actual ? 'danger-open' : 'safe-blocked';
+    return { inputs: combo, expected, actual, verdict };
+  });
+  const failingRow = rows.findIndex((r) => r.verdict === 'danger-open');
+  if (failingRow >= 0) {
+    const baseline: Record<string, boolean> = Object.fromEntries(level.inputs.map((n) => [n, false]));
+    for (const c of level.conditions) baseline[c.input] = c.mustBe;
+    const inverted = level.conditions.some((c) => {
+      const violated = behave({ ...baseline, [c.input]: !c.mustBe });
+      const satisfied = behave(baseline);
+      return violated && !satisfied;
+    });
+    return { status: 'danger', ending: inverted ? 'BE-04' : 'BE-03', rows, failingRow };
+  }
+  if (rows.some((r) => r.verdict === 'safe-blocked')) return { status: 'sealed', rows };
+  return { status: 'pass', rows };
+}
+
+/** 检查元件种类与数量是否符合本段规定。 */
+export function checkParts(board: CircuitBoard, level: CircuitLevel): CircuitIssue[] {
+  const issues: CircuitIssue[] = [];
+  for (const g of board.gates) {
+    if (!level.allowedGates.includes(g.type)) {
+      issues.push({ kind: 'forbidden-part', gate: g.id, reason: 'not-allowed' });
+    }
+  }
+  if (level.maxGates !== undefined && board.gates.length > level.maxGates) {
+    issues.push({ kind: 'forbidden-part', reason: 'too-many' });
+  }
+  return issues;
+}
+
+/** 红色全工况安全自检拉杆：灌入全部工况逐行验收。 */
+export function runSafetyCheck(board: CircuitBoard, level: CircuitLevel): SelfCheckResult {
+  const mismatch =
+    board.inputs.length !== level.inputs.length ||
+    level.inputs.some((n) => !board.inputs.includes(n)) ||
+    !board.outputs.includes(level.output);
+  if (mismatch) throw new Error(`电路板端子与关卡 ${level.id} 不匹配`);
+
+  const analysis = analyzeCircuit(board);
+  const fatal = analysis.issues.filter((i) => i.kind === 'short' || i.kind === 'cycle');
+  if (fatal.length > 0) return { status: 'bad-ending', ending: 'BE-05', rows: [], failingRow: -1, issues: fatal };
+
+  const rejected = [
+    ...analysis.issues.filter((i) => i.kind === 'bad-gate' || i.kind === 'unknown-port'),
+    ...checkParts(board, level),
+  ];
+  if (rejected.length > 0) return { status: 'rejected', issues: rejected };
+
+  const incomplete = analysis.issues.filter((i) => i.kind === 'open' || i.kind === 'floating-wire');
+  if (incomplete.length > 0) return { status: 'incomplete', issues: incomplete };
+
+  const verdict = classifyBehavior(level, (combo) => evaluateCircuit(board, combo, analysis)[level.output] === true);
+  if (verdict.status === 'danger') {
+    return { status: 'bad-ending', ending: verdict.ending, rows: verdict.rows, failingRow: verdict.failingRow, issues: [] };
+  }
+  return verdict;
+}
+
+/** 专用接口：只用万能件拼出的电路是否等价于反相件 / 串联件。 */
+export function checkUniversalEquivalent(board: CircuitBoard, target: 'NOT' | 'AND'): SelfCheckResult {
+  return runSafetyCheck(board, UNIVERSAL_DRILLS[target]);
+}
