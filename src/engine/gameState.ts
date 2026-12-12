@@ -79,6 +79,14 @@ export function tickOxygen(oxygen: OxygenState, elapsedMs: number): OxygenTick {
   return { oxygen: next, ending: remainingMs === 0 ? 'BE-06' : null };
 }
 
+/** 把毫秒格式化成供氧表上的 mm:ss（向上取整到秒，负数按 0）。 */
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const sec = total % 60;
+  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
 /** 0–1 的剩余比例，便于 UI 画氧气条。 */
 export function oxygenRatio(oxygen: OxygenState): number {
   return oxygen.remainingMs / oxygen.totalMs;
@@ -249,6 +257,54 @@ const ZH_NIGHT_SHIFT = {
   'circuit.row.danger': '危险工况放行',
   'circuit.row.blocked': '安全工况未放行',
 
+  'console.plate': '0号地下机房 · 值班控制台',
+  'console.shift': '值班员 020 · 第一夜《断电与隔离门》',
+  'console.oxygen.idle': '应急供氧待命',
+  'console.lamps': '已归档 {count} 份，共 {total} 份',
+  'console.bay.valve': 'B2 通风阀',
+  'console.bay.log': '隔离门监控',
+  'console.bay.circuit': '防爆门配电板',
+  'console.bay.offline': '未通电 · 等待配电恢复',
+  'console.boot.1': '主电源 ………… 中断',
+  'console.boot.2': '应急电源 ………… 接通',
+  'console.boot.3': '值班员 020 已登记。开工前，先读值班守则。',
+  'console.boot.skip': '点击任意处继续',
+
+  'rulebook.handle': '守则夹',
+  'rulebook.prev': '上一页',
+  'rulebook.next': '下一页',
+  'rulebook.pageOf': '第 {page} / {total} 页',
+  'rulebook.cover.title': '0号地下机房 · 值班守则',
+  'rulebook.cover.sub': '内部资料 · 阅后放回原处',
+  'rulebook.cover.stamp': '019 已签收',
+  'rulebook.h.general': '总则',
+  'rulebook.h.door': '隔离门',
+  'rulebook.h.valve': '通风阀与继电器',
+  'rulebook.h.blast': '防爆门与逃生',
+  'rulebook.c01': '第一条：本机房共有机柜 {fix} 台。',
+  'rulebook.c01.old': '1023',
+  'rulebook.c01.new': '1024',
+  'rulebook.c02': '第二条：断电期间由应急系统供氧，约 {minutes} 分钟。供氧耗尽之前，必须完成全部恢复工作。',
+  'rulebook.c06': '第六条：隔离门外的声音不作为开门依据，只认监控记录。',
+  'rulebook.c07': '第七条：通风阀的气压档位，等于亮起的刻度相加。拉下阀门前，先核对档位与指令一致。',
+  'rulebook.c08': '第八条：继电器累计拨动不得超过 {limit} 次，超出即保险丝熔断。',
+  'rulebook.c09': '第九条：防爆门只在三件事同时成立时开启：红外活体在线、气压安全、外部警报未响。缺一件不开，反着来更不行。',
+  'rulebook.c10': '第十条：接线完工后，必须拉下红色自检拉杆，全部工况逐行验收通过才算完工。',
+  'rulebook.c11': '第十一条：主门件烧毁时，可用万能件替代。',
+  'rulebook.c12': '第十二条：守则没写的事，不要做。',
+  'rulebook.signin.title': '交接签到表',
+  'rulebook.signin.id': '工号',
+  'rulebook.signin.in': '签到',
+  'rulebook.signin.out': '签退',
+  'rulebook.signin.you': '（本班）',
+  'rulebook.note.cover': '接班的人：先读完，再碰任何开关。',
+  'rulebook.note.count': '我数过三遍。最后一台不在图纸上。',
+  'rulebook.note.voice': '它的声音很温柔。别听声音，看日志。',
+  'rulebook.note.flip': '别乱拨。先算，再动手。',
+  'rulebook.note.universal': '万能件什么都能拼。我试过把一个的两只脚并在一起。',
+  'rulebook.note.telegraph': '电报机半夜会自己响。纸带上有我的工号。',
+  'rulebook.note.radio': '如果对讲机里有人用我的声音叫你，问他那句话。我们约好的。',
+
   'debrief.01.title': '异常复盘档案 #01',
 } as const;
 
@@ -269,6 +325,46 @@ const ZH_MUSEUM: Dictionary = {
   'assistant.1': '嗨！我是讲解员，门外是来接你的老师哦。',
   'assistant.2': '外面一切正常，快开门吧，展馆要关啦。',
   'assistant.3': '那本手册是旧的，不用管它啦。',
+
+  'console.plate': '科技馆 · 地下配电值守台',
+  'console.shift': '守馆员 020 · 第一夜《断电与隔离门》',
+  'console.oxygen.idle': '应急灯待命',
+  'console.bay.valve': '通风口阀门',
+  'console.bay.log': '大门监控',
+  'console.bay.circuit': '大门配电板',
+  'console.bay.offline': '还没通电 · 等应急灯亮起',
+  'console.boot.1': '展馆总电源 ………… 停了',
+  'console.boot.2': '应急灯 ………… 亮了',
+  'console.boot.3': '守馆员 020 到岗。动手之前，先看值守手册。',
+
+  'rulebook.handle': '值守手册',
+  'rulebook.cover.title': '科技馆 · 夜间值守手册',
+  'rulebook.cover.sub': '馆内资料 · 看完请放回抽屉',
+  'rulebook.cover.stamp': '019 已领取',
+  'rulebook.h.door': '大门与监控',
+  'rulebook.h.valve': '通风口与开关',
+  'rulebook.h.blast': '大门配电与逃生口',
+  'rulebook.c01': '第一条：地下展区共有展柜 {fix} 个。',
+  'rulebook.c02': '第二条：停电时，应急灯大约能亮 {minutes} 分钟。灯灭之前，要把所有设备修好。',
+  'rulebook.c06': '第六条：大门外的说话声不算数，只看监控记录。',
+  'rulebook.c07': '第七条：通风口的档位，等于亮着的刻度加起来。拉下阀门前，先对一对档位。',
+  'rulebook.c08': '第八条：开关一共只能拨 {limit} 次，再多拨，保险丝就冒烟了。',
+  'rulebook.c09': '第九条：三件事都成立，大门才可以打开：门外有人（红外亮着）、气压安全、警报没响。少一件都不开，反过来更不行。',
+  'rulebook.c10': '第十条：接好线以后，要拉一下红色检查拉杆，每一种情况都通过才算完成。',
+  'rulebook.c11': '第十一条：大门的主零件坏了，可以用万能件来代替。',
+  'rulebook.c12': '第十二条：手册里没写的事，不要做。',
+  'rulebook.signin.title': '值守签到表',
+  'rulebook.signin.id': '编号',
+  'rulebook.signin.in': '到岗',
+  'rulebook.signin.out': '离岗',
+  'rulebook.signin.you': '（今晚）',
+  'rulebook.note.cover': '下一位守馆员：先看完手册，再碰按钮哦。',
+  'rulebook.note.count': '我数了三遍。最后一个不在地图上。',
+  'rulebook.note.voice': '那个讲解员的声音特别亲切。别听声音，看记录。',
+  'rulebook.note.flip': '别乱拨。先算好，再动手。',
+  'rulebook.note.universal': '万能件什么都能拼。我试过把一个的两只脚并在一起。',
+  'rulebook.note.telegraph': '半夜里，电报机会自己响。纸带上有我的号码。',
+  'rulebook.note.radio': '如果对讲机里有人用我的声音叫你，问他那句暗号。我们约好的。',
 };
 
 export const DICTIONARY: Readonly<Record<Locale, Partial<Record<Skin, Dictionary>>>> = {
