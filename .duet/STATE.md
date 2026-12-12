@@ -37,5 +37,5 @@
 
 ## PR 与 Tag 记录
 - WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1（已合并）
-- WO-02：见本分支 PR（Squash Merge）
+- WO-02：https://github.com/jgshen-maths/sector0-cs-game/pull/2
 - Tag：暂无（首个为 `v1.0-night1`，在 WO-06 合并后打）
