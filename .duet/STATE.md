@@ -2,7 +2,7 @@
 
 - **当前工单**：WO-01 · REVIEW（分支 `wo/01-engine-bootstrap`，PR 待负责人确认）
 - **已完成工单**：WO-01 开发与审计已完成（审计通过，见 `.duet/audit/WO-01.md`），合并后改为 DONE
-- **最新 PR**：见下方「PR 记录」
+- **最新 PR**：https://github.com/jgshen-maths/sector0-cs-game/pull/1
 - **门禁**：`npx tsc --noEmit` ✅ · `npx vitest run` 39/39 ✅ · `npm run build` ✅
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
@@ -20,4 +20,4 @@
 - **WO-02**（TODO）：须等负责人确认 WO-01 的 PR 后再领取。
 
 ## PR 记录
-- WO-01：（待创建）
+- WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1
