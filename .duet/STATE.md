@@ -1,9 +1,16 @@
 # STATE · 当前进度与交接账本
 
-- **当前工单**：WO-01 · REVIEW（分支 `wo/01-engine-bootstrap`，PR 待负责人确认）
-- **已完成工单**：WO-01 开发与审计已完成（审计通过，见 `.duet/audit/WO-01.md`），合并后改为 DONE
-- **最新 PR**：https://github.com/jgshen-maths/sector0-cs-game/pull/1
-- **门禁**：`npx tsc --noEmit` ✅ · `npx vitest run` 39/39 ✅ · `npm run build` ✅
+## 运行模式
+- **全自动无人值守 27 天模式**：2026-12-13 至 2027-01-08，每天 09:00 NZDT 唤醒一次，每次只做 1 张工单，按 `ROLES.md` 的自动合并硬闸门执行。
+- 2026-12-12 不运行任何工单；第一次自动运行在 2026-12-13 09:00 NZDT，认领 `WO-02`。
+
+## 进度
+- **当前工单**：无（等待下一次定时唤醒）
+- **已完成工单**：WO-01 · DONE（已合并进 `main`，PR #1；审计见 `.duet/audit/WO-01.md`）
+- **下一张待领工单**：**WO-02**（TODO）
+- **BLOCKED 工单**：无
+- **连续同因失败计数**：0
+- **最近门禁（WO-01）**：`npx tsc --noEmit` ✅ · `npx vitest run` 39/39 ✅ · `npm run build` ✅
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
 - `gameState.ts`：`createGame` / `triggerEnding` / `rewind` / `advanceTime` / `shouldAutoRewind` / `archiveBadge` / `resolveText`（`locale → skin → key` 字典，`debrief.*` 键才允许术语）
@@ -14,10 +21,8 @@
 ## 已知注意点
 - `CircuitIssue` 只带原因代码，UI 需自行映射到字典文本，切勿直接显示元件英文名。
 - 氧气默认 15 分钟、拨动上限默认 20 次，待试玩调参。
-- Playwright 在 WO-02 引入，`vite-plugin-singlefile` 在 WO-06 引入。
+- Playwright 在 WO-02 引入；GitHub Pages 自动部署在 WO-06 引入；`vite-plugin-singlefile` 离线单文件构建移到 WO-28。
 
-## 下一张待领工单
-- **WO-02**（TODO）：须等负责人确认 WO-01 的 PR 后再领取。
-
-## PR 记录
-- WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1
+## PR 与 Tag 记录
+- WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1（已合并）
+- Tag：暂无（首个为 `v1.0-night1`，在 WO-06 合并后打）
