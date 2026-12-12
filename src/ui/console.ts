@@ -178,7 +178,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   folder.append(handle, body);
   const scrim = el('div', 'folder-scrim');
 
-  desk.append(bays, folder);
+  desk.append(bays, scrim, folder);
 
   // ── 开机字幕 ──
   const boot = el('div', 'boot');
@@ -192,7 +192,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   const bootSkip = el('p', 'boot-skip');
   boot.append(...bootLines, bootSkip);
 
-  root.append(bar, desk, scrim, boot);
+  root.append(bar, desk, boot);
   host.replaceChildren(root);
 
   // ── 渲染 ──
