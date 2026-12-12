@@ -1,10 +1,9 @@
 /**
- * WO-01 占位入口：只证明引擎可被打包。控制台外壳在 WO-02 实现。
+ * 入口：挂载值班控制台外壳。谜题工位在 WO-03 / WO-04 接入。
  */
-import { archiveBadge, createGame, resolveText } from './engine/gameState';
+import './ui/console.css';
+import { createGame } from './engine/gameState';
+import { mountConsole } from './ui/console';
 
-const game = createGame();
 const app = document.querySelector<HTMLDivElement>('#app');
-if (app) {
-  app.textContent = `${resolveText('ui.skin.night-shift', game)} · ${archiveBadge(game)}`;
-}
+if (app) mountConsole(app, createGame());
