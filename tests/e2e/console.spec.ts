@@ -91,7 +91,7 @@ test('开机字幕 → 控制台外壳：0 报错、0 横向溢出、0 术语', 
   await page.waitForTimeout(500);
 
   await expect(page.getByTestId('archive-badge')).toContainText('异常死亡档案 0/6');
-  await expect(page.locator('.oxygen-clock')).toHaveText('15:00');
+  await expect(page.locator('.oxygen-clock')).toHaveText(/^1[45]:\d\d$/); // 开机后供氧开始走字
   await expect(page.locator('.bay')).toHaveCount(3);
   await expectNoTerms(page);
   await expectNoOverflow(page, 'console');

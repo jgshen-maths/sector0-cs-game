@@ -2,19 +2,35 @@
  * 值班控制台外壳（UI 层）：只调用引擎接口取文本与状态，不复制任何规则判断。
  *
  * - 顶部状态条：机房铭牌、异常死亡档案徽章（6 盏指示灯）、应急供氧表
- * - 三个谜题工位（未通电），供 WO-03 / WO-04 接入
+ * - 三个谜题工位：B2 通风阀与隔离门监控（WO-03 接通），防爆门配电板（未通电，WO-04 接入）
+ * - 计时循环：开机后由引擎推进供氧；坏结局 3 秒盖章演出 → 0.5 秒倒带回到出事前
  * - 牛皮纸守则夹：桌面端常驻右侧，手机端为底部抽屉；按钮 / 折角 / 键盘 / 滑动翻页
  * - CRT 开机字幕：自动淡出，点击或按键立刻跳过
  */
 import {
   ENDING_IDS,
+  REWIND_DURATION_MS,
   archiveBadge,
+  endingTitleKey,
   formatClock,
+  isTextKey,
   oxygenRatio,
   resolveText,
+  type EndingId,
   type GameState,
   type TextKey,
 } from '../engine/gameState';
+import {
+  createShift,
+  shiftAutoRewind,
+  shiftFlip,
+  shiftPresent,
+  shiftPull,
+  shiftTick,
+  shiftTrust,
+  type ShiftState,
+} from '../engine/shift';
+import { mountLogBay, mountValveBay, type BayView, type ShiftAction } from './puzzles';
 import {
   NIGHT1_RULEBOOK,
   canTurn,
@@ -28,6 +44,11 @@ import {
 const BOOT_MS = 1600;
 const BOOT_MS_REDUCED = 700;
 const SWIPE_PX = 48;
+/** 计时循环步长；单步最多扣 1 秒，防止后台节流后一次扣掉一大截。 */
+const TICK_MS = 250;
+const MAX_STEP_MS = 1000;
+/** 供氧低于此比例时转为告警。 */
+const LOW_OXYGEN = 0.2;
 const BAYS: ReadonlyArray<{ id: string; title: TextKey }> = [
   { id: 'valve', title: 'console.bay.valve' },
   { id: 'log', title: 'console.bay.log' },
@@ -94,8 +115,14 @@ function renderBlock(block: RenderedBlock): HTMLElement {
   }
 }
 
+function captionKey(id: EndingId): TextKey | null {
+  const key = `ending.${id}.caption`;
+  return isTextKey(key) ? key : null;
+}
+
 export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHandle {
-  let state = initial;
+  let shift: ShiftState = createShift(initial);
+  let state = shift.game;
   let book: RulebookState = createRulebook(NIGHT1_RULEBOOK.length);
   const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, state, params);
 
@@ -134,6 +161,8 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   const bays = el('section', 'bays');
   const bayTitles: Array<[HTMLElement, TextKey]> = [];
   const bayStates: HTMLElement[] = [];
+  const bayCards: HTMLElement[] = [];
+  const bayScreens = new Map<string, HTMLElement>();
   for (const bay of BAYS) {
     const card = el('article', 'bay');
     card.dataset.bay = bay.id;
@@ -148,7 +177,9 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     card.append(head, screen);
     bays.append(card);
     bayTitles.push([h, bay.title]);
-    bayStates.push(off);
+    bayCards.push(card);
+    bayScreens.set(bay.id, screen);
+    if (bay.id === 'circuit') bayStates.push(off);
   }
 
   // ── 守则夹 ──
@@ -192,8 +223,27 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   const bootSkip = el('p', 'boot-skip');
   boot.append(...bootLines, bootSkip);
 
-  root.append(bar, desk, boot);
+  // ── 坏结局盖章层 ──
+  const ending = el('div', 'ending');
+  ending.setAttribute('role', 'alert');
+  ending.dataset.testid = 'ending';
+  const endingStamp = el('p', 'ending-stamp');
+  const endingCaption = el('p', 'ending-caption');
+  const endingRewind = el('p', 'ending-rewind');
+  ending.append(endingStamp, endingCaption, endingRewind);
+
+  root.append(bar, desk, ending, boot);
   host.replaceChildren(root);
+
+  // ── 谜题工位 ──
+  const bayCtx = {
+    t: (key: TextKey, params?: Record<string, string | number>) => t(key, params),
+    dispatch: (action: ShiftAction) => dispatch(action),
+  };
+  const views: BayView[] = [
+    mountValveBay(bayScreens.get('valve')!, bayCtx),
+    mountLogBay(bayScreens.get('log')!, bayCtx),
+  ];
 
   // ── 渲染 ──
   function paintBook(direction: 0 | 1 | -1): void {
@@ -227,12 +277,79 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     oxLabel.textContent = t('ui.oxygen');
     oxClock.textContent = formatClock(state.oxygen.remainingMs);
     oxFill.style.width = `${Math.round(oxygenRatio(state.oxygen) * 100)}%`;
-    oxState.textContent = t('console.oxygen.idle');
+    const running = root.dataset.booted === 'true';
+    const low = running && oxygenRatio(state.oxygen) < LOW_OXYGEN;
+    oxygen.dataset.low = String(low);
+    oxState.textContent = t(!running ? 'console.oxygen.idle' : low ? 'console.oxygen.low' : 'console.oxygen.running');
     for (const [h, key] of bayTitles) h.textContent = t(key);
     for (const p of bayStates) p.textContent = t('console.bay.offline');
+    for (const card of bayCards) card.dataset.state = bayState(card.dataset.bay!);
+    for (const view of views) view.paint(shift);
+    paintEnding();
     bootLines.forEach((line) => (line.textContent = t(line.dataset.key as TextKey)));
     bootSkip.textContent = t('console.boot.skip');
     paintBook(0);
+  }
+
+  function bayState(id: string): 'offline' | 'live' | 'solved' {
+    if (id === 'valve') return state.solved.valve ? 'solved' : 'live';
+    if (id === 'log') return state.solved.assistant ? 'solved' : state.solved.valve ? 'live' : 'offline';
+    return 'offline';
+  }
+
+  let shownEnding: EndingId | null = null;
+  let rewindTimer = 0;
+  function paintEnding(): void {
+    const active = state.activeEnding?.id ?? null;
+    if (active === shownEnding) return;
+    if (active) {
+      window.clearTimeout(rewindTimer);
+      root.dataset.ending = active;
+      ending.dataset.phase = 'stamp';
+      endingStamp.textContent = t(endingTitleKey(active));
+      const cap = captionKey(active);
+      endingCaption.textContent = cap ? t(cap) : '';
+      endingRewind.textContent = t('ending.rewind');
+    } else {
+      // 盖章演出结束 → 0.5 秒倒带
+      ending.dataset.phase = 'rewind';
+      rewindTimer = window.setTimeout(() => {
+        delete root.dataset.ending;
+        delete ending.dataset.phase;
+      }, REWIND_DURATION_MS);
+    }
+    shownEnding = active;
+  }
+
+  function commit(next: ShiftState): void {
+    if (next === shift) return;
+    shift = next;
+    state = shift.game;
+    paint();
+  }
+
+  function dispatch(action: ShiftAction): void {
+    if (root.dataset.booted !== 'true') return;
+    const now = performance.now();
+    switch (action.type) {
+      case 'flip':
+        return commit(shiftFlip(shift, action.index, now));
+      case 'pull':
+        return commit(shiftPull(shift, now));
+      case 'present':
+        return commit(shiftPresent(shift, action.lineId, now));
+      case 'trust':
+        return commit(shiftTrust(shift, now));
+    }
+  }
+
+  let lastTick = 0;
+  function tick(): void {
+    const now = performance.now();
+    const step = Math.min(MAX_STEP_MS, Math.max(0, now - lastTick));
+    lastTick = now;
+    if (document.hidden) return; // 切到别的页面时暂停供氧
+    commit(shiftAutoRewind(shiftTick(shift, step, now), now));
   }
 
   // ── 交互 ──
@@ -277,6 +394,9 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     root.dataset.booted = 'true';
     boot.classList.add('gone');
     window.setTimeout(() => boot.remove(), 400);
+    lastTick = performance.now();
+    window.setInterval(tick, TICK_MS);
+    paint();
   }
   boot.addEventListener('click', endBoot);
   window.setTimeout(endBoot, reducedMotion() ? BOOT_MS_REDUCED : BOOT_MS);
@@ -286,11 +406,16 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
       endBoot();
       return;
     }
-    const target = e.target as HTMLElement | null;
-    if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+    if (e.key === 'Escape') {
+      setOpen(false);
+      return;
+    }
+    // 方向键只在守则夹里（或没有任何控件获得焦点时）翻页，不和工位上的按键抢
+    const focus = document.activeElement;
+    const free = !focus || focus === document.body || folder.contains(focus);
+    if (!free) return;
     if (e.key === 'ArrowRight') turn(1);
     else if (e.key === 'ArrowLeft') turn(-1);
-    else if (e.key === 'Escape') setOpen(false);
   });
 
   paint();
@@ -298,8 +423,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   return {
     root,
     update(nextState: GameState): void {
-      state = nextState;
-      paint();
+      commit({ ...shift, game: nextState });
     },
   };
 }
