@@ -734,9 +734,13 @@ button:focus-visible {
   display: block;
 }
 
-.s0[data-ending] .bays,
-.s0[data-ending] .bar {
+/* 只震工位区：整宽的状态条一震就会越出屏幕边缘，改为档案灯闪烁 */
+.s0[data-ending] .bays {
   animation: shake 0.45s linear 2;
+}
+
+.s0[data-ending] .archive {
+  animation: lamp-blink 0.3s steps(1) 6;
 }
 
 @keyframes stamp-in {
@@ -1157,7 +1161,7 @@ button:focus-visible {
   .ending,
   .ending-stamp,
   .s0[data-ending] .bays,
-  .s0[data-ending] .bar,
+  .s0[data-ending] .archive,
   .court[data-status='refuted'] .voice-glitch,
   .paper-corner,
   .paper.flip-next,
