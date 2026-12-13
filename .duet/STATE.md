@@ -4,14 +4,15 @@
 - **全自动无人值守 27 天模式**：2026-12-13 至 2027-01-08，每天 09:00 NZDT 唤醒一次，每次只做 1 张工单，按 `ROLES.md` 的自动合并硬闸门执行。
 - **强制质量工作流**：每张工单必须走 `ROLES.md` 的 5 步 SOP（温故 → `plans/WO-xx.md` → 按案施工 → 门禁 → 双视角审计），落盘产物缺一即 FAIL。`WO-07` / `WO-14` / `WO-21` 开工前先写 `specs/night-02.md` / `night-03.md` / `night-04.md`。涉及剧情的工单同步更新 `LORE_LEDGER.md`。
 - 2026-12-13 运行认领 `WO-02` 并完成。
+- 2026-12-14（NZDT）运行认领 `WO-03` 并完成。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（审计见 `.duet/audit/WO-02.md`，截图见 `.duet/screenshots/WO-02/`）
-- **下一张待领工单**：**WO-03**（TODO）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（审计见 `.duet/audit/WO-03.md`，截图见 `.duet/screenshots/WO-03/`）
+- **下一张待领工单**：**WO-04**（TODO）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-02）**：`npx tsc --noEmit` ✅ · `npx vitest run` 53/53 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 4/4 ✅（0 报错、0 横向溢出）
+- **最近门禁（WO-03）**：`npx tsc --noEmit` ✅ · `npx vitest run` 71/71 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 8/8 ✅（0 报错、0 横向溢出）
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
 - `gameState.ts`：`createGame` / `triggerEnding` / `rewind` / `advanceTime` / `shouldAutoRewind` / `archiveBadge` / `resolveText`（`locale → skin → key` 字典，`debrief.*` 键才允许术语）
@@ -25,10 +26,18 @@
 - 方向键翻页目前挂在整页 `keydown` 上，WO-03 加键盘操作时要限定到守则夹获得焦点时。
 - 供氧表目前静止，WO-03 用 `advanceTime` 驱动。
 
+## 值班流程速查（给 WO-04 / WO-05）
+- `src/engine/shift.ts`：`ShiftState { game, valve, assistant, culprit }`；`createShift` / `shiftFlip` / `shiftPull` / `shiftPresent` / `shiftTrust` / `shiftTick` / `shiftRewind` / `shiftAutoRewind`；`canFlip` / `canPull` / `canEngageAssistant` / `isMonitorPowered`。`culprit` 记录出事工位，回退时只重置它。WO-04 把防爆门 / 逃生电路接进来时，新增 `culprit: 'circuit'` 与对应的 `shiftXxx`，并决定电路板何时上电（建议：伪声助手驳回成立后）。
+- `src/ui/puzzles.ts`：`mountValveBay` / `mountLogBay` 返回 `{ paint(shift) }`，动作经 `ShiftAction` 交回 `console.ts` 的 `dispatch`。电路板工位照此加 `mountCircuitBay`。
+- `console.ts` 计时循环 250ms，`performance.now()` 作为结局时间戳；页面隐藏时暂停供氧，单步最多 1 秒。坏结局层 `[data-testid="ending"]`：`.ending-stamp` 结局名、`.ending-caption` 短句（键 `ending.BE-0x.caption`，缺键时为空）、`data-phase = stamp | rewind`。WO-05 在这里接音效与盖章墙，并补 `BE-03 / BE-04` 短句。
+- 地址栏 `?seed=…` 可复现一局；不带时每局随机种子。
+- 方向键翻页只在焦点在守则夹内或无焦点时生效（WO-02 备注 1 已处理）；供氧表已走字（备注 2 已处理）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
-- 本地有浏览器时可跑 `npm run e2e`；新的 UI 工单把用例加在 `tests/e2e/` 下。
+- 本地有浏览器时可跑 `npm run e2e`；新的 UI 工单把用例加在 `tests/e2e/` 下。每个 spec 文件的报告要用自己的文件名（如 `report-puzzles-<宽度>.json`），否则会互相覆盖。
+- 震动、平移类动画不要加在整宽元素上（会被越界检查判溢出），只加在有内边距的内层区域。
 
 ## 已知注意点
 - `CircuitIssue` 只带原因代码，UI 需自行映射到字典文本，切勿直接显示元件英文名。
@@ -37,5 +46,6 @@
 
 ## PR 与 Tag 记录
 - WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1（已合并）
-- WO-02：https://github.com/jgshen-maths/sector0-cs-game/pull/2
+- WO-02：https://github.com/jgshen-maths/sector0-cs-game/pull/2（已合并）
+- WO-03：见本单 PR（分支 `wo/03-valve-assistant`）
 - Tag：暂无（首个为 `v1.0-night1`，在 WO-06 合并后打）
