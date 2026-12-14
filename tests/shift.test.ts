@@ -6,13 +6,23 @@ import {
   BAD_ENDING_DURATION_MS,
   DEFAULT_OXYGEN_MS,
   createGame,
+  isNightCleared,
   resolveText,
   type Skin,
   type TextKey,
 } from '../src/engine/gameState';
 import {
+  MAX_WIRES,
   assistantSeed,
   canEngageAssistant,
+  canWire,
+  circuitFaults,
+  circuitProbe,
+  isBoardPowered,
+  previewSelfCheck,
+  shiftProbe,
+  shiftSelfCheck,
+  shiftWire,
   canFlip,
   canPull,
   createShift,
@@ -280,6 +290,236 @@ describe('值班流程 · 本单新增文案', () => {
           expect(hasTerm(renderLine(line, { locale: 'zh-CN', skin }))).toBe(false);
         }
       }
+    }
+  });
+});
+
+// ─────────────────────────── 谜题三 · 配电板 ───────────────────────────
+
+/** 伪声助手已被驳回、配电板上电的一局。 */
+function powered(seed: string | number = 7): ShiftState {
+  const s = restored(seed);
+  return shiftPresent(s, keyLine(s));
+}
+
+function wireAll(s: ShiftState, wires: Array<[string, string]>): ShiftState {
+  return wires.reduce((acc, [a, b]) => shiftWire(acc, a, b), s);
+}
+
+const DOOR_OK: Array<[string, string]> = [
+  ['in:LIFE', 's1.in0'],
+  ['in:PRESSURE', 's1.in1'],
+  ['in:ALARM', 'v1.in0'],
+  ['s1.out', 's2.in0'],
+  ['v1.out', 's2.in1'],
+  ['s2.out', 'out:DOOR'],
+];
+const DOOR_NO_INVERT: Array<[string, string]> = [
+  ['in:LIFE', 's1.in0'],
+  ['in:PRESSURE', 's1.in1'],
+  ['s1.out', 's2.in0'],
+  ['in:ALARM', 's2.in1'],
+  ['s2.out', 'out:DOOR'],
+];
+const ESCAPE_OK: Array<[string, string]> = [
+  ['in:ALARM', 'u1.in0'],
+  ['in:ALARM', 'u1.in1'],
+  ['in:LIFE', 'u2.in0'],
+  ['u1.out', 'u2.in1'],
+  ['u2.out', 'u3.in0'],
+  ['u2.out', 'u3.in1'],
+  ['u3.out', 'out:HATCH'],
+];
+
+describe('值班流程 · 防爆门配电板与逃生舱口', () => {
+  it('伪声助手驳回之前配电板不上电，接线、试电、拉杆都是空操作', () => {
+    for (const s of [shiftWithTarget(3), restored(3)]) {
+      expect(isBoardPowered(s)).toBe(false);
+      expect(canWire(s)).toBe(false);
+      expect(shiftWire(s, 'in:LIFE', 's1.in0')).toBe(s);
+      expect(shiftProbe(s, 'LIFE')).toBe(s);
+      expect(shiftSelfCheck(s, 10)).toBe(s);
+    }
+    const p = powered(3);
+    expect(isBoardPowered(p)).toBe(true);
+    expect(p.circuit.stage).toBe('blastDoor');
+    expect(p.circuit.wires).toEqual([]);
+  });
+
+  it('接线：同一对接头再接一次即拆（与先后顺序无关）；同一接头、陌生接头、超出线数都不动', () => {
+    const p = powered();
+    const one = shiftWire(p, 'in:LIFE', 's1.in0');
+    expect(one.circuit.wires).toHaveLength(1);
+    expect(shiftWire(one, 's1.in0', 'in:LIFE').circuit.wires).toHaveLength(0);
+    expect(shiftWire(p, 's1.in0', 's1.in0')).toBe(p);
+    expect(shiftWire(p, 'in:LIFE', 'u1.in0')).toBe(p); // 逃生段的件此时不在板上
+    expect(shiftWire(p, 'in:LIFE', 'v1.in1')).toBe(p); // 反相件只有一只脚
+    const ports = ['in:LIFE', 'in:PRESSURE', 'in:ALARM', 's1.in0', 's1.in1', 's2.in0', 's2.in1', 'p1.in0', 'p1.in1', 'v1.in0', 'v2.in0', 's1.out', 's2.out'];
+    let full = p;
+    outer: for (const a of ports) {
+      for (const b of ports) {
+        if (a < b) full = shiftWire(full, a, b);
+        if (full.circuit.wires.length >= MAX_WIRES) break outer;
+      }
+    }
+    expect(full.circuit.wires).toHaveLength(MAX_WIRES);
+    expect(shiftWire(full, 'p1.out', 'out:DOOR')).toBe(full);
+  });
+
+  it('试电：拨动传感器，门灯随之变化；不盖章、不记验收', () => {
+    let s = wireAll(powered(), DOOR_OK);
+    expect(circuitProbe(s).outputs['out:DOOR']).toBe(false);
+    s = shiftProbe(shiftProbe(s, 'LIFE'), 'PRESSURE');
+    expect(circuitProbe(s).outputs['out:DOOR']).toBe(true);
+    s = shiftProbe(s, 'ALARM');
+    expect(circuitProbe(s).outputs['out:DOOR']).toBe(false);
+    expect(s.game.activeEnding).toBeNull();
+    expect(s.circuit.lastCheck).toBeNull();
+    expect(shiftProbe(s, 'HATCH')).toBe(s);
+  });
+
+  it('隐患预警：短接的线与成环的线在拉杆前就能看到', () => {
+    const s = wireAll(powered(), [...DOOR_OK, ['in:LIFE', 'in:ALARM']]);
+    expect(circuitFaults(s).short).toContain('in:ALARM~in:LIFE');
+    const twoFeeds = wireAll(powered(), [['in:LIFE', 's1.in0'], ['in:ALARM', 's1.in0']]);
+    expect(circuitFaults(twoFeeds).short).toHaveLength(2);
+    const loop = wireAll(powered(), [['v1.out', 'v2.in0'], ['v2.out', 'v1.in0']]);
+    expect(circuitFaults(loop).loop).toHaveLength(2);
+    expect(circuitFaults(wireAll(powered(), DOOR_OK))).toEqual({ short: [], loop: [] });
+  });
+
+  it('防爆门验收通过 → 记完成、主门件烧毁换逃生段新板；逃生舱口通过 → 第一夜收工、供氧停走', () => {
+    const door = wireAll(powered(), DOOR_OK);
+    expect(previewSelfCheck(door).status).toBe('pass');
+    const s1 = shiftSelfCheck(door, 10);
+    expect(s1.game.solved.blastDoor).toBe(true);
+    expect(s1.game.activeEnding).toBeNull();
+    expect(s1.circuit.stage).toBe('escape');
+    expect(s1.circuit.wires).toEqual([]);
+    expect(s1.circuit.lastCheck?.stage).toBe('blastDoor');
+    expect(Object.keys(s1.circuit.probe)).toEqual(['LIFE', 'ALARM']);
+    expect(shiftWire(s1, 'in:LIFE', 's1.in0')).toBe(s1); // 烧黑的件接不上
+
+    const s2 = shiftSelfCheck(wireAll(s1, ESCAPE_OK), 20);
+    expect(s2.game.solved.escape).toBe(true);
+    expect(isNightCleared(s2.game)).toBe(true);
+    expect(canWire(s2)).toBe(false);
+    const later = shiftTick(s2, 60_000, 30);
+    expect(later.game.oxygen.remainingMs).toBe(s2.game.oxygen.remainingMs);
+  });
+
+  it('漏接反相件 → #BE-04，回退后导线、阶段、验收表原样保留；改对后通过', () => {
+    const wrong = wireAll(powered(), DOOR_NO_INVERT);
+    const preview = previewSelfCheck(wrong);
+    const s = shiftSelfCheck(wrong, 100);
+    expect(s.game.activeEnding?.id).toBe('BE-04');
+    expect(s.culprit).toBe('circuit');
+    expect(s.circuit.lastCheck?.result).toEqual(preview);
+    expect(shiftWire(s, 'in:LIFE', 'p1.in0')).toBe(s); // 演出中动不了
+    const back = shiftAutoRewind(s, 100 + BAD_ENDING_DURATION_MS);
+    expect(back.game.activeEnding).toBeNull();
+    expect(back.circuit.wires).toEqual(wrong.circuit.wires);
+    expect(back.circuit.stage).toBe('blastDoor');
+    expect(back.circuit.lastCheck?.result.status).toBe('bad-ending');
+    expect(back.game.solved.valve && back.game.solved.assistant).toBe(true);
+    expect(back.game.collected).toEqual(['BE-04']);
+    const fixed = wireAll(back, [['in:ALARM', 's2.in1'], ['in:ALARM', 'v1.in0'], ['v1.out', 's2.in1']]);
+    expect(shiftSelfCheck(fixed, 200).game.solved.blastDoor).toBe(true);
+  });
+
+  it('并联件代替串联件 → #BE-03；短接 → #BE-05；没接完 / 门焊死不盖章', () => {
+    const parallel = wireAll(powered(), [
+      ['in:LIFE', 'p1.in0'],
+      ['in:PRESSURE', 'p1.in1'],
+      ['in:ALARM', 'v1.in0'],
+      ['p1.out', 's2.in0'],
+      ['v1.out', 's2.in1'],
+      ['s2.out', 'out:DOOR'],
+    ]);
+    expect(shiftSelfCheck(parallel, 1).game.activeEnding?.id).toBe('BE-03');
+    const short = shiftSelfCheck(wireAll(powered(), [...DOOR_OK, ['s1.out', 'v1.out']]), 1);
+    expect(short.game.activeEnding?.id).toBe('BE-05');
+    expect(short.culprit).toBe('circuit');
+    const half = shiftSelfCheck(wireAll(powered(), DOOR_OK.slice(0, 2)), 1);
+    expect(half.game.activeEnding).toBeNull();
+    expect(half.circuit.lastCheck?.result.status).toBe('incomplete');
+    const sealed = shiftSelfCheck(
+      wireAll(powered(), [['in:ALARM', 's1.in0'], ['in:ALARM', 'v1.in0'], ['v1.out', 's1.in1'], ['s1.out', 'out:DOOR']]),
+      1,
+    );
+    expect(sealed.game.activeEnding).toBeNull();
+    expect(sealed.circuit.lastCheck?.result.status).toBe('sealed');
+  });
+
+  it('逃生段出事回退后仍在逃生段，防爆门的完成不被扣掉', () => {
+    const esc = shiftSelfCheck(wireAll(powered(), DOOR_OK), 1);
+    const bad = shiftSelfCheck(wireAll(esc, [['in:LIFE', 'u1.in0'], ['in:ALARM', 'u1.in1'], ['u1.out', 'out:HATCH']]), 5);
+    expect(['BE-03', 'BE-04']).toContain(bad.game.activeEnding?.id);
+    const back = shiftRewind(bad);
+    expect(back.circuit.stage).toBe('escape');
+    expect(back.game.solved.blastDoor).toBe(true);
+    expect(back.circuit.wires).toHaveLength(3);
+  });
+
+  const CIRCUIT_KEYS: TextKey[] = [
+    'circuit.part.series',
+    'circuit.part.parallel',
+    'circuit.part.invert',
+    'circuit.part.universal',
+    'circuit.plate.series',
+    'circuit.plate.parallel',
+    'circuit.plate.invert',
+    'circuit.plate.universal',
+    'circuit.order.blastDoor',
+    'circuit.order.escape',
+    'circuit.burnt',
+    'circuit.done',
+    'circuit.hint',
+    'circuit.armed',
+    'circuit.port.in0',
+    'circuit.port.in1',
+    'circuit.port.out',
+    'circuit.port.part',
+    'circuit.probe',
+    'circuit.probe.title',
+    'circuit.warn.short',
+    'circuit.warn.loop',
+    'circuit.check.running',
+    'circuit.check.pass',
+    'circuit.check.incomplete',
+    'circuit.check.sealed',
+    'circuit.check.lastFail',
+    'circuit.state.on',
+    'circuit.state.off',
+    'circuit.door.open',
+    'circuit.door.shut',
+    'circuit.wire',
+    'circuit.selfcheck',
+    'circuit.row.ok',
+    'circuit.row.danger',
+    'circuit.row.blocked',
+    'circuit.input.LIFE',
+    'circuit.input.PRESSURE',
+    'circuit.input.ALARM',
+    'circuit.output.DOOR',
+    'circuit.output.HATCH',
+    'ending.BE-03.caption',
+    'ending.BE-04.caption',
+    'console.oxygen.safe',
+  ];
+
+  it('配电板文本两种皮肤完整渲染、0 术语；结局短句与指令在科技馆皮肤有自己的措辞', () => {
+    const params = { port: '红外活体', part: '串联件', n: 1, leg: '左脚', count: 8, output: '防爆门', a: '甲', b: '乙' };
+    for (const skin of ['night-shift', 'museum'] as Skin[]) {
+      for (const key of CIRCUIT_KEYS) {
+        const text = resolveText(key, { locale: 'zh-CN', skin }, params);
+        expect(text, `${skin}/${key}`).not.toMatch(/\{\w+\}/);
+        expect(text.trim().length, `${skin}/${key}`).toBeGreaterThan(0);
+        expect(hasTerm(text), `${skin}/${key}: ${text}`).toBe(false);
+      }
+    }
+    for (const key of ['ending.BE-03.caption', 'ending.BE-04.caption', 'circuit.order.blastDoor', 'circuit.order.escape', 'circuit.burnt', 'circuit.done'] as TextKey[]) {
+      expect(resolveText(key, { locale: 'zh-CN', skin: 'museum' })).not.toBe(resolveText(key, { locale: 'zh-CN', skin: 'night-shift' }));
     }
   });
 });

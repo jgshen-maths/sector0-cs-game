@@ -1,0 +1,614 @@
+/**
+ * 第一夜谜题三工位（UI 层）：防爆门配电板 → 逃生舱口。
+ *
+ * - SVG 电路板：固定插好的元件、传感器端子、门；点接头 A → 点接头 B 接线，点导线拆线。
+ * - 导线是向下坠的软线，刚接上时晃两下；带电发琥珀光，短接 / 成环变红冒火花。
+ * - 手动试电拨钮：只看不判，不会盖章。
+ * - 红色全工况安全自检拉杆：先取引擎的同一份判定播逐行扫描，播完再把动作交给引擎提交。
+ *
+ * 能不能接、带不带电、验收过不过，一律由 `engine/shift.ts` / `engine/circuit.ts` 判定。
+ */
+import { isSourcePort, wireKey, type GateType, type SelfCheckResult, type SelfCheckRow } from '../engine/circuit';
+import { isNightCleared, type TextKey } from '../engine/gameState';
+import {
+  CIRCUIT_STAGES,
+  canWire,
+  circuitFaults,
+  circuitProbe,
+  isBoardPowered,
+  previewSelfCheck,
+  type CircuitStage,
+  type ShiftState,
+} from '../engine/shift';
+import type { BayView } from './puzzles';
+
+export type CircuitAction =
+  | { readonly type: 'wire'; readonly a: string; readonly b: string }
+  | { readonly type: 'probe'; readonly input: string }
+  | { readonly type: 'selfcheck' };
+
+export interface CircuitContext {
+  t(key: TextKey, params?: Record<string, string | number>): string;
+  dispatch(action: CircuitAction): void;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** 容器窄于此宽度时改用竖排电路板。 */
+const TALL_BELOW_PX = 560;
+/** 逐行扫描每行的间隔、出事行停顿、通过后停顿（毫秒）。 */
+const SWEEP_ROW_MS = 160;
+const SWEEP_FAIL_HOLD_MS = 520;
+const SWEEP_PASS_HOLD_MS = 380;
+const SWEEP_SPARK_MS = 360;
+/** 新导线晃动时长。 */
+const SWAY_MS = 700;
+
+const PART_NAME: Readonly<Record<GateType, TextKey>> = {
+  AND: 'circuit.part.series',
+  OR: 'circuit.part.parallel',
+  NOT: 'circuit.part.invert',
+  NAND: 'circuit.part.universal',
+};
+const PART_PLATE: Readonly<Record<GateType, TextKey>> = {
+  AND: 'circuit.plate.series',
+  OR: 'circuit.plate.parallel',
+  NOT: 'circuit.plate.invert',
+  NAND: 'circuit.plate.universal',
+};
+/** 只用来给样式挂钩，不会显示出来。 */
+const PART_KIND: Readonly<Record<GateType, string>> = { AND: 'series', OR: 'parallel', NOT: 'invert', NAND: 'universal' };
+
+type Layout = 'wide' | 'tall';
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+interface PartBox {
+  readonly id: string;
+  readonly type: GateType;
+  readonly n: number;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+interface Geometry {
+  readonly width: number;
+  readonly height: number;
+  readonly ports: ReadonlyMap<string, Point>;
+  readonly inputs: ReadonlyArray<{ readonly name: string; readonly port: Point; readonly label: Point; readonly anchor: 'end' | 'middle' }>;
+  readonly parts: readonly PartBox[];
+  readonly output: { readonly name: string; readonly port: Point; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+}
+
+/** 两套坐标：宽屏横排（传感器 → 元件 → 门，自左向右），窄屏竖排（自上而下）。 */
+function geometry(stage: CircuitStage, layout: Layout): Geometry {
+  const def = CIRCUIT_STAGES[stage];
+  const ports = new Map<string, Point>();
+  const counters = new Map<GateType, number>();
+  const rows = Math.ceil(def.gates.length / 2);
+  const out = def.level.output;
+
+  if (layout === 'wide') {
+    const width = 760;
+    const height = Math.max(320, rows * 116 + 60);
+    const inputs = def.level.inputs.map((name, i) => {
+      const y = (height * (i + 1)) / (def.level.inputs.length + 1);
+      const port = { x: 120, y };
+      ports.set(`in:${name}`, port);
+      return { name, port, label: { x: 104, y: y + 5 }, anchor: 'end' as const };
+    });
+    const w = 156;
+    const h = 72;
+    const parts = def.gates.map((g, i) => {
+      const n = (counters.get(g.type) ?? 0) + 1;
+      counters.set(g.type, n);
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const cx = col === 0 ? 290 : 480;
+      const cy = (height * (row + 1)) / (rows + 1) + (col === 1 ? 18 : -18);
+      const x = cx - w / 2;
+      const y = cy - h / 2;
+      if (g.type === 'NOT') ports.set(`${g.id}.in0`, { x, y: cy });
+      else {
+        ports.set(`${g.id}.in0`, { x, y: y + h / 3 });
+        ports.set(`${g.id}.in1`, { x, y: y + (2 * h) / 3 });
+      }
+      ports.set(`${g.id}.out`, { x: x + w, y: cy });
+      return { id: g.id, type: g.type, n, x, y, w, h };
+    });
+    const oy = height / 2;
+    const output = { name: out, port: { x: 640, y: oy }, x: 640, y: oy - 44, w: 104, h: 88 };
+    ports.set(`out:${out}`, output.port);
+    return { width, height, ports, inputs, parts, output };
+  }
+
+  const width = 360;
+  const top = 86;
+  const rowGap = 124;
+  const height = top + rows * rowGap + 140;
+  const inputs = def.level.inputs.map((name, i) => {
+    const x = (width * (i + 1)) / (def.level.inputs.length + 1);
+    const port = { x, y: 56 };
+    ports.set(`in:${name}`, port);
+    return { name, port, label: { x, y: 30 }, anchor: 'middle' as const };
+  });
+  const w = 156;
+  const h = 76;
+  const parts = def.gates.map((g, i) => {
+    const n = (counters.get(g.type) ?? 0) + 1;
+    counters.set(g.type, n);
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const cx = col === 0 ? 90 : 270;
+    const cy = top + rowGap * row + rowGap / 2 + (col === 1 ? 14 : 0);
+    const x = cx - w / 2;
+    const y = cy - h / 2;
+    if (g.type === 'NOT') ports.set(`${g.id}.in0`, { x: cx, y });
+    else {
+      ports.set(`${g.id}.in0`, { x: x + w / 3, y });
+      ports.set(`${g.id}.in1`, { x: x + (2 * w) / 3, y });
+    }
+    ports.set(`${g.id}.out`, { x: cx, y: y + h });
+    return { id: g.id, type: g.type, n, x, y, w, h };
+  });
+  const oy = height - 92;
+  const output = { name: out, port: { x: width / 2, y: oy }, x: width / 2 - 60, y: oy, w: 120, h: 70 };
+  ports.set(`out:${out}`, output.port);
+  return { width, height, ports, inputs, parts, output };
+}
+
+/** 软线：两端之间的三次贝塞尔曲线，控制点向下坠；sway 为刚接上时的晃动系数。 */
+function sagPath(p: Point, q: Point, sway = 1): string {
+  const dist = Math.hypot(q.x - p.x, q.y - p.y);
+  const sag = Math.min(96, 18 + dist * 0.28) * sway;
+  const c1 = { x: p.x + (q.x - p.x) / 3, y: p.y + sag };
+  const c2 = { x: p.x + ((q.x - p.x) * 2) / 3, y: q.y + sag };
+  return `M${p.x.toFixed(1)} ${p.y.toFixed(1)} C${c1.x.toFixed(1)} ${c1.y.toFixed(1)} ${c2.x.toFixed(1)} ${c2.y.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+}
+
+/** 阻尼振荡：刚接上时多坠一点又弹回，600 多毫秒后停稳。 */
+function swayAt(ageMs: number): number {
+  if (ageMs >= SWAY_MS) return 1;
+  return 1 + 0.45 * Math.exp(-ageMs / 190) * Math.cos(ageMs / 62);
+}
+
+function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(className: string): HTMLButtonElement {
+  const b = el('button', className);
+  b.type = 'button';
+  return b;
+}
+
+function rowsOf(result: SelfCheckResult): readonly SelfCheckRow[] {
+  return 'rows' in result ? result.rows : [];
+}
+
+export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayView {
+  const offline = el('p', 'bay-offline');
+
+  const root = el('div', 'circuit');
+  root.dataset.testid = 'circuit';
+  const order = el('p', 'circuit-order');
+  const burnt = el('p', 'circuit-burnt');
+
+  const board = svg('svg', { class: 'board', role: 'group' });
+  const gParts = svg('g', { class: 'board-parts' });
+  const gWires = svg('g', { class: 'board-wires' });
+  const gPorts = svg('g', { class: 'board-ports' });
+  board.append(gParts, gWires, gPorts);
+
+  const warn = el('p', 'circuit-warn');
+  warn.setAttribute('role', 'alert');
+  const status = el('p', 'circuit-status');
+  status.setAttribute('role', 'status');
+
+  const probe = el('div', 'probe');
+  const probeTitle = el('p', 'probe-title');
+  const probeRow = el('div', 'probe-row');
+  const probeDoor = el('span', 'probe-door');
+  probe.append(probeTitle, probeRow);
+
+  const foot = el('div', 'circuit-foot');
+  const lever = button('selfcheck-lever');
+  const leverLabel = el('span', 'selfcheck-label');
+  lever.append(el('span', 'selfcheck-grip'), leverLabel);
+  foot.append(probe, lever);
+
+  const sheet = el('table', 'sweep');
+  sheet.dataset.testid = 'sweep';
+  const sheetHead = el('thead');
+  const sheetBody = el('tbody');
+  sheet.append(sheetHead, sheetBody);
+
+  root.append(order, burnt, board, warn, status, foot, sheet);
+
+  let layout: Layout = 'wide';
+  let builtStage = '';
+  let wiresSig = '';
+  let geo: Geometry = geometry('blastDoor', layout);
+  let armed: string | null = null;
+  let last: ShiftState | null = null;
+  let sweeping = false;
+  let sweepTimers: number[] = [];
+  let sheetSig = '';
+  const born = new Map<string, number>();
+  let swayFrame = 0;
+  const portNodes = new Map<string, SVGGElement>();
+  const probeButtons = new Map<string, HTMLButtonElement>();
+
+  // ── 文本 ──
+  function partLabel(p: PartBox): string {
+    return `${ctx.t(PART_NAME[p.type])} ${p.n}`;
+  }
+
+  function portLabel(port: string): string {
+    if (port.startsWith('in:')) return ctx.t(`circuit.input.${port.slice(3)}` as TextKey);
+    if (port.startsWith('out:')) return ctx.t(`circuit.output.${port.slice(4)}` as TextKey);
+    const [id, leg] = port.split('.') as [string, string];
+    const part = geo.parts.find((p) => p.id === id);
+    if (!part) return port;
+    return ctx.t('circuit.port.part', {
+      part: ctx.t(PART_NAME[part.type]),
+      n: part.n,
+      leg: ctx.t(`circuit.port.${leg}` as TextKey),
+    });
+  }
+
+  // ── 电路板骨架（换段 / 换布局 / 换皮肤时重建） ──
+  function buildBoard(s: ShiftState): void {
+    geo = geometry(s.circuit.stage, layout);
+    board.setAttribute('viewBox', `0 0 ${geo.width} ${geo.height}`);
+    board.dataset.layout = layout;
+    board.setAttribute('aria-label', ctx.t('console.bay.circuit'));
+    gParts.replaceChildren();
+    gPorts.replaceChildren();
+    portNodes.clear();
+
+    // 背景（点空白处松开夹子）
+    const bg = svg('rect', { class: 'board-bg', x: 0, y: 0, width: geo.width, height: geo.height, rx: 6 });
+    bg.addEventListener('click', () => setArmed(null));
+    gParts.append(bg);
+
+    for (const inp of geo.inputs) {
+      const g = svg('g', { class: 'terminal', 'data-input': inp.name });
+      const label = svg('text', { class: 'terminal-label', x: inp.label.x, y: inp.label.y, 'text-anchor': inp.anchor });
+      label.textContent = ctx.t(`circuit.input.${inp.name}` as TextKey);
+      g.append(label);
+      gParts.append(g);
+    }
+
+    for (const p of geo.parts) {
+      const g = svg('g', { class: 'part', 'data-part': p.id, 'data-kind': PART_KIND[p.type] });
+      g.append(svg('rect', { class: 'part-body', x: p.x, y: p.y, width: p.w, height: p.h, rx: 4 }));
+      const name = svg('text', { class: 'part-name', x: p.x + p.w / 2, y: p.y + p.h / 2 - 4, 'text-anchor': 'middle' });
+      name.textContent = partLabel(p);
+      const plate = svg('text', { class: 'part-plate', x: p.x + p.w / 2, y: p.y + p.h / 2 + 15, 'text-anchor': 'middle' });
+      plate.textContent = ctx.t(PART_PLATE[p.type]);
+      g.append(name, plate);
+      gParts.append(g);
+    }
+
+    const o = geo.output;
+    const door = svg('g', { class: 'door', 'data-output': o.name });
+    door.append(svg('rect', { class: 'door-body', x: o.x, y: o.y, width: o.w, height: o.h, rx: 4 }));
+    const doorName = svg('text', { class: 'door-name', x: o.x + o.w / 2, y: o.y + o.h / 2 - 2, 'text-anchor': 'middle' });
+    doorName.textContent = ctx.t(`circuit.output.${o.name}` as TextKey);
+    const doorLamp = svg('circle', { class: 'door-lamp', cx: o.x + o.w / 2, cy: o.y + o.h / 2 + 18, r: 7 });
+    door.append(doorName, doorLamp);
+    gParts.append(door);
+
+    for (const [id, pt] of geo.ports) {
+      const g = svg('g', { class: 'port', 'data-port': id, tabindex: 0, role: 'button' });
+      g.setAttribute('aria-label', portLabel(id));
+      g.append(svg('circle', { class: 'port-hit', cx: pt.x, cy: pt.y, r: 18 }));
+      g.append(svg('circle', { class: 'port-dot', cx: pt.x, cy: pt.y, r: 7 }));
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pickPort(id);
+      });
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          pickPort(id);
+        } else if (e.key === 'Escape') setArmed(null);
+      });
+      gPorts.append(g);
+      portNodes.set(id, g);
+    }
+
+    probeButtons.clear();
+    probeRow.replaceChildren();
+    for (const name of CIRCUIT_STAGES[s.circuit.stage].level.inputs) {
+      const b = button('probe-btn');
+      b.dataset.input = name;
+      b.append(el('i', 'probe-lamp'), document.createTextNode(ctx.t(`circuit.input.${name}` as TextKey)));
+      b.addEventListener('click', () => ctx.dispatch({ type: 'probe', input: name }));
+      probeRow.append(b);
+      probeButtons.set(name, b);
+    }
+    probeRow.append(probeDoor);
+    wiresSig = '';
+  }
+
+  // ── 导线（导线、试电或隐患变化时重画） ──
+  function drawWires(s: ShiftState): void {
+    const p = circuitProbe(s);
+    const faults = circuitFaults(s);
+    const short = new Set(faults.short);
+    const loop = new Set(faults.loop);
+    const now = performance.now();
+    gWires.replaceChildren();
+    let swaying = false;
+    for (const w of s.circuit.wires) {
+      const key = wireKey(w.a, w.b);
+      const a = geo.ports.get(w.a);
+      const b = geo.ports.get(w.b);
+      if (!a || !b) continue;
+      const src = isSourcePort(w.a) ? w.a : w.b;
+      const live = p.sources[src] === true;
+      const state = short.has(key) ? 'short' : loop.has(key) ? 'loop' : live ? 'live' : 'dead';
+      const age = now - (born.get(key) ?? -SWAY_MS);
+      if (age < SWAY_MS) swaying = true;
+      const d = sagPath(a, b, swayAt(age));
+      const g = svg('g', { class: 'wire', 'data-wire': key, 'data-state': state, tabindex: 0, role: 'button' });
+      g.setAttribute('aria-label', ctx.t('circuit.wire', { a: portLabel(w.a), b: portLabel(w.b) }));
+      g.append(svg('path', { class: 'wire-hit', d }), svg('path', { class: 'wire-core', d }));
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!sweeping) ctx.dispatch({ type: 'wire', a: w.a, b: w.b });
+      });
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          if (!sweeping) ctx.dispatch({ type: 'wire', a: w.a, b: w.b });
+        }
+      });
+      gWires.append(g);
+    }
+    // 传感器端子与门灯随试电亮灭
+    for (const inp of geo.inputs) portNodes.get(`in:${inp.name}`)?.setAttribute('data-live', String(p.sources[`in:${inp.name}`] === true));
+    const door = p.outputs[`out:${geo.output.name}`];
+    gParts.querySelector('.door')?.setAttribute('data-open', door === null || door === undefined ? 'unknown' : String(door));
+    probeDoor.textContent = `${ctx.t(`circuit.output.${geo.output.name}` as TextKey)}：${
+      door === true ? ctx.t('circuit.door.open') : door === false ? ctx.t('circuit.door.shut') : '—'
+    }`;
+    probeDoor.dataset.open = door === null || door === undefined ? 'unknown' : String(door);
+
+    warn.textContent = faults.short.length > 0 ? ctx.t('circuit.warn.short') : faults.loop.length > 0 ? ctx.t('circuit.warn.loop') : '';
+    warn.hidden = warn.textContent === '';
+
+    if (swaying && !swayFrame) {
+      swayFrame = requestAnimationFrame(() => {
+        swayFrame = 0;
+        if (last) drawWires(last);
+      });
+    }
+  }
+
+  // ── 逐行验收表 ──
+  function buildSheet(stage: CircuitStage, rows: readonly SelfCheckRow[]): HTMLTableRowElement[] {
+    const level = CIRCUIT_STAGES[stage].level;
+    const head = el('tr');
+    for (const name of level.inputs) head.append(el('th', undefined, ctx.t(`circuit.input.${name}` as TextKey)));
+    head.append(el('th', undefined, ctx.t(`circuit.output.${level.output}` as TextKey)), el('th'));
+    sheetHead.replaceChildren(head);
+    const trs = rows.map((row) => {
+      const tr = el('tr');
+      for (const name of level.inputs) {
+        const td = el('td');
+        const on = row.inputs[name] === true;
+        const lamp = el('i', on ? 'cell-lamp on' : 'cell-lamp');
+        lamp.setAttribute('aria-label', ctx.t(on ? 'circuit.state.on' : 'circuit.state.off'));
+        td.append(lamp);
+        tr.append(td);
+      }
+      tr.append(el('td', 'cell-door', ctx.t(row.actual ? 'circuit.door.open' : 'circuit.door.shut')));
+      const verdict = row.verdict === 'ok' ? 'circuit.row.ok' : row.verdict === 'danger-open' ? 'circuit.row.danger' : 'circuit.row.blocked';
+      tr.append(el('td', 'cell-verdict', ctx.t(verdict)));
+      tr.dataset.verdict = row.verdict;
+      return tr;
+    });
+    sheetBody.replaceChildren(...trs);
+    return trs;
+  }
+
+  function paintSheet(s: ShiftState): void {
+    if (sweeping) return;
+    const rec = s.circuit.lastCheck;
+    const rows = rec ? rowsOf(rec.result) : [];
+    const sig = rec ? `${rec.stage}|${rec.result.status}|${rows.length}|${s.game.skin}` : '';
+    sheet.hidden = rows.length === 0;
+    if (sig === sheetSig) return;
+    sheetSig = sig;
+    if (!rec || rows.length === 0) {
+      sheetBody.replaceChildren();
+      return;
+    }
+    const trs = buildSheet(rec.stage, rows);
+    const failing = rec.result.status === 'bad-ending' ? rec.result.failingRow : -1;
+    trs.forEach((tr, i) => {
+      tr.classList.add('shown');
+      if (failing >= 0 && i > failing) tr.classList.add('skipped');
+      if (i === failing) tr.classList.add('fail');
+    });
+  }
+
+  function clearSweep(): void {
+    for (const id of sweepTimers) window.clearTimeout(id);
+    sweepTimers = [];
+    sweeping = false;
+    root.dataset.sweeping = 'false';
+  }
+
+  function startSweep(s: ShiftState): void {
+    const result = previewSelfCheck(s);
+    sweeping = true;
+    root.dataset.sweeping = 'true';
+    setArmed(null);
+    const rows = rowsOf(result);
+    const commit = (delay: number) => {
+      sweepTimers.push(
+        window.setTimeout(() => {
+          clearSweep();
+          sheetSig = '';
+          ctx.dispatch({ type: 'selfcheck' });
+        }, delay),
+      );
+    };
+    if (rows.length === 0) {
+      // 短接成环：通电即熔断；没接完：直接给结论
+      root.dataset.spark = String(result.status === 'bad-ending');
+      commit(result.status === 'bad-ending' ? SWEEP_SPARK_MS : 0);
+      if (last) paint(last);
+      return;
+    }
+    sheetSig = 'sweeping';
+    sheet.hidden = false;
+    const trs = buildSheet(s.circuit.stage, rows);
+    const failing = result.status === 'bad-ending' ? result.failingRow : -1;
+    const stopAt = failing >= 0 ? failing : rows.length - 1;
+    for (let i = 0; i <= stopAt; i++) {
+      sweepTimers.push(
+        window.setTimeout(() => {
+          trs[i]!.classList.add('shown');
+          if (i === failing) trs[i]!.classList.add('fail');
+        }, i * SWEEP_ROW_MS),
+      );
+    }
+    commit(stopAt * SWEEP_ROW_MS + (failing >= 0 ? SWEEP_FAIL_HOLD_MS : SWEEP_PASS_HOLD_MS));
+    if (last) paint(last);
+  }
+
+  lever.addEventListener('click', () => {
+    if (!last || sweeping || !canWire(last)) return;
+    startSweep(last);
+  });
+
+  // ── 夹线 ──
+  function setArmed(port: string | null): void {
+    armed = port;
+    for (const [id, node] of portNodes) node.classList.toggle('armed', id === armed);
+    if (last) paintStatus(last);
+  }
+
+  function pickPort(port: string): void {
+    if (!last || sweeping || !canWire(last)) return;
+    if (armed === null) return setArmed(port);
+    if (armed === port) return setArmed(null);
+    const from = armed;
+    setArmed(null);
+    born.set(wireKey(from, port), performance.now());
+    ctx.dispatch({ type: 'wire', a: from, b: port });
+  }
+
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setArmed(null);
+  });
+
+  function paintStatus(s: ShiftState): void {
+    const rec = s.circuit.lastCheck;
+    const output = ctx.t(`circuit.output.${CIRCUIT_STAGES[s.circuit.stage].level.output}` as TextKey);
+    let text: string;
+    let tone = 'idle';
+    if (sweeping) {
+      text = ctx.t('circuit.check.running');
+      tone = 'running';
+    } else if (s.game.solved.escape) {
+      text = ctx.t('circuit.done');
+      tone = 'pass';
+    } else if (armed) {
+      text = ctx.t('circuit.armed', { port: portLabel(armed) });
+      tone = 'armed';
+    } else if (rec && rec.stage === s.circuit.stage) {
+      const r = rec.result;
+      if (r.status === 'incomplete') text = ctx.t('circuit.check.incomplete', { output });
+      else if (r.status === 'sealed') text = ctx.t('circuit.check.sealed', { output });
+      else if (r.status === 'bad-ending') text = r.rows.length > 0 ? ctx.t('circuit.check.lastFail') : ctx.t('circuit.hint');
+      else text = ctx.t('circuit.check.pass', { count: r.status === 'pass' ? r.rows.length : 0 });
+      tone = r.status === 'bad-ending' ? 'fail' : r.status === 'pass' ? 'pass' : 'idle';
+    } else {
+      text = ctx.t('circuit.hint');
+    }
+    status.textContent = text;
+    status.dataset.tone = tone;
+  }
+
+  function paint(s: ShiftState): void {
+    last = s;
+    if (!isBoardPowered(s)) {
+      offline.textContent = ctx.t('console.bay.offline');
+      if (screen.firstChild !== offline) screen.replaceChildren(offline);
+      return;
+    }
+    if (screen.firstChild !== root) screen.replaceChildren(root);
+    if (s.game.activeEnding && sweeping) clearSweep(); // 扫描中供氧耗尽：作废这次扫描
+    if (!s.game.activeEnding) delete root.dataset.spark;
+
+    const width = screen.clientWidth || root.clientWidth;
+    const want: Layout = width > 0 && width < TALL_BELOW_PX ? 'tall' : 'wide';
+    const stageKey = `${s.circuit.stage}|${want}|${s.game.skin}|${s.game.locale}`;
+    if (stageKey !== builtStage) {
+      layout = want;
+      buildBoard(s);
+      builtStage = stageKey;
+    }
+    const faults = circuitFaults(s);
+    const sig = `${s.circuit.wires.map((w) => wireKey(w.a, w.b)).join(',')}|${Object.values(s.circuit.probe).join(',')}|${faults.short.length}|${faults.loop.length}`;
+    if (sig !== wiresSig) {
+      wiresSig = sig;
+      drawWires(s);
+    }
+
+    const live = canWire(s) && !sweeping;
+    root.dataset.stage = s.circuit.stage;
+    root.dataset.done = String(isNightCleared(s.game));
+    root.dataset.live = String(live);
+    order.textContent = ctx.t(s.circuit.stage === 'blastDoor' ? 'circuit.order.blastDoor' : 'circuit.order.escape');
+    burnt.textContent = ctx.t('circuit.burnt');
+    burnt.hidden = s.circuit.stage !== 'escape' || s.game.solved.escape;
+    for (const node of portNodes.values()) node.setAttribute('aria-disabled', String(!live));
+    probeTitle.textContent = ctx.t('circuit.probe.title');
+    for (const [name, b] of probeButtons) {
+      b.setAttribute('aria-pressed', String(s.circuit.probe[name] === true));
+      b.setAttribute('aria-label', `${ctx.t('circuit.probe')} · ${ctx.t(`circuit.input.${name}` as TextKey)}`);
+      b.disabled = !live;
+    }
+    leverLabel.textContent = ctx.t('circuit.selfcheck');
+    lever.disabled = !live;
+    paintSheet(s);
+    paintStatus(s);
+  }
+
+  // 只关心宽度跨过换布局的门槛；放到下一帧处理，避免在尺寸回调里同步改尺寸
+  if (typeof ResizeObserver === 'function') {
+    let pending = 0;
+    let lastWidth = -1;
+    new ResizeObserver(() => {
+      const w = screen.clientWidth;
+      if (w === lastWidth || pending) return;
+      lastWidth = w;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        if (last) paint(last);
+      });
+    }).observe(screen);
+  }
+
+  return { paint };
+}
