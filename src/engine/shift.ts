@@ -15,6 +15,21 @@ import {
   type ValveOptions,
   type ValveState,
 } from './binaryValve';
+import {
+  LEVEL_BLAST_DOOR,
+  LEVEL_ESCAPE_UNIVERSAL,
+  analyzeCircuit,
+  isSourcePort,
+  probeCircuit,
+  runSafetyCheck,
+  wireKey,
+  type CircuitBoard,
+  type CircuitLevel,
+  type GateInstance,
+  type ProbeResult,
+  type SelfCheckResult,
+  type Wire,
+} from './circuit';
 import { generateScenario, presentEvidence, trustAssistant, type DutyRule, type Scenario } from './contradiction';
 import {
   advanceTime,
@@ -27,7 +42,7 @@ import {
   type Seed,
 } from './gameState';
 
-export type ShiftBay = 'valve' | 'assistant';
+export type ShiftBay = 'valve' | 'assistant' | 'circuit';
 
 export interface AssistantState {
   readonly round: number;
@@ -37,10 +52,73 @@ export interface AssistantState {
   readonly rules: readonly DutyRule['id'][];
 }
 
+/** 配电板的两段：防爆门 → （主门件烧毁）→ 逃生舱口。 */
+export type CircuitStage = 'blastDoor' | 'escape';
+
+export interface CircuitStageDef {
+  readonly id: CircuitStage;
+  readonly level: CircuitLevel;
+  /** 固定插在板上的元件（含干扰件），玩家只连线。 */
+  readonly gates: readonly GateInstance[];
+}
+
+/**
+ * 两段固定元件表。防爆门：标准接法只要 2 只串联件 + 1 只反相件，
+ * 「并联件 + 2 只反相件」的接法也成立；逃生舱口只剩万能件。
+ */
+export const CIRCUIT_STAGES: Readonly<Record<CircuitStage, CircuitStageDef>> = {
+  blastDoor: {
+    id: 'blastDoor',
+    level: LEVEL_BLAST_DOOR,
+    gates: [
+      { id: 's1', type: 'AND' },
+      { id: 's2', type: 'AND' },
+      { id: 'p1', type: 'OR' },
+      { id: 'v1', type: 'NOT' },
+      { id: 'v2', type: 'NOT' },
+    ],
+  },
+  escape: {
+    id: 'escape',
+    level: LEVEL_ESCAPE_UNIVERSAL,
+    gates: [
+      { id: 'u1', type: 'NAND' },
+      { id: 'u2', type: 'NAND' },
+      { id: 'u3', type: 'NAND' },
+      { id: 'u4', type: 'NAND' },
+    ],
+  },
+};
+
+/** 一块板上最多的导线数（防止连点刷线）。 */
+export const MAX_WIRES = 24;
+
+export interface CircuitBayState {
+  readonly stage: CircuitStage;
+  readonly wires: readonly Wire[];
+  /** 手动试电拨钮：传感器名 → 是否当作来电。不算验收。 */
+  readonly probe: Readonly<Record<string, boolean>>;
+  /** 最近一次自检的结果（含出事的那次），回退后仍保留，供玩家对照改线。 */
+  readonly lastCheck: CircuitCheckRecord | null;
+}
+
+export interface CircuitCheckRecord {
+  /** 这次自检验的是哪一段（防爆门验收通过后，逃生段开工时仍显示它）。 */
+  readonly stage: CircuitStage;
+  readonly result: SelfCheckResult;
+}
+
+/** 正在冒火花（短接）或首尾成环的导线，按 wireKey 列出，供 UI 在拉杆前预警。 */
+export interface CircuitFaults {
+  readonly short: readonly string[];
+  readonly loop: readonly string[];
+}
+
 export interface ShiftState {
   readonly game: GameState;
   readonly valve: ValveState;
   readonly assistant: AssistantState;
+  readonly circuit: CircuitBayState;
   /** 当前演出中的坏结局是哪个工位引起的（氧尽为 null），回退时只重置它。 */
   readonly culprit: ShiftBay | null;
 }
@@ -65,8 +143,14 @@ export function createShift(game: GameState, valveOptions: ValveOptions = {}): S
     game,
     valve: createValve(game.seed, valveOptions),
     assistant: newAssistant(game.seed, 0),
+    circuit: newCircuit('blastDoor'),
     culprit: null,
   };
+}
+
+function newCircuit(stage: CircuitStage): CircuitBayState {
+  const probe = Object.fromEntries(CIRCUIT_STAGES[stage].level.inputs.map((n) => [n, false]));
+  return { stage, wires: [], probe, lastCheck: null };
 }
 
 function idle(s: ShiftState): boolean {
@@ -136,6 +220,114 @@ export function shiftTrust(s: ShiftState, now = 0): ShiftState {
   return fail(s, trustAssistant().ending, 'assistant', now);
 }
 
+// ─────────────── 谜题三 · 防爆门与逃生电路 ───────────────
+
+/** 伪声助手被驳回后，配电板上电。 */
+export function isBoardPowered(s: ShiftState): boolean {
+  return s.game.solved.assistant;
+}
+
+export function canWire(s: ShiftState): boolean {
+  return idle(s) && isBoardPowered(s) && !s.game.solved.escape;
+}
+
+export function circuitStage(s: ShiftState): CircuitStageDef {
+  return CIRCUIT_STAGES[s.circuit.stage];
+}
+
+/** 当前这一段的电路板（固定元件 + 玩家接的导线）。 */
+export function circuitBoard(s: ShiftState): CircuitBoard {
+  const def = circuitStage(s);
+  return { inputs: def.level.inputs, outputs: [def.level.output], gates: def.gates, wires: s.circuit.wires };
+}
+
+/** 本段板上全部合法接头：传感器、门、每只元件的脚与出电口。 */
+export function boardPorts(stage: CircuitStage): string[] {
+  const def = CIRCUIT_STAGES[stage];
+  const ports = def.level.inputs.map((n) => `in:${n}`);
+  for (const g of def.gates) {
+    ports.push(`${g.id}.in0`);
+    if (g.type !== 'NOT') ports.push(`${g.id}.in1`);
+    ports.push(`${g.id}.out`);
+  }
+  ports.push(`out:${def.level.output}`);
+  return ports;
+}
+
+/** 接线：两个接头之间没有线就接上，已有线就拆掉。非法接头、同一个接头、线太多时不动。 */
+export function shiftWire(s: ShiftState, a: string, b: string): ShiftState {
+  if (!canWire(s) || a === b) return s;
+  const ports = boardPorts(s.circuit.stage);
+  if (!ports.includes(a) || !ports.includes(b)) return s;
+  const key = wireKey(a, b);
+  const has = s.circuit.wires.some((w) => wireKey(w.a, w.b) === key);
+  if (!has && s.circuit.wires.length >= MAX_WIRES) return s;
+  const wires = has ? s.circuit.wires.filter((w) => wireKey(w.a, w.b) !== key) : [...s.circuit.wires, { a, b }];
+  return { ...s, circuit: { ...s.circuit, wires } };
+}
+
+/** 手动试电：拨动某个传感器的试电钮。 */
+export function shiftProbe(s: ShiftState, input: string): ShiftState {
+  if (!canWire(s) || !(input in s.circuit.probe)) return s;
+  return { ...s, circuit: { ...s.circuit, probe: { ...s.circuit.probe, [input]: !s.circuit.probe[input] } } };
+}
+
+/** 按试电钮的状态容错求值（导线发光、门灯）。 */
+export function circuitProbe(s: ShiftState): ProbeResult {
+  return probeCircuit(circuitBoard(s), s.circuit.probe);
+}
+
+/** 拉杆之前就能看见的隐患：短接的导线、成环的导线。 */
+export function circuitFaults(s: ShiftState): CircuitFaults {
+  const analysis = analyzeCircuit(circuitBoard(s));
+  const shortPorts = new Set<string>();
+  const loopGates = new Set<string>();
+  for (const issue of analysis.issues) {
+    if (issue.kind === 'short') for (const p of issue.ports) shortPorts.add(p);
+    if (issue.kind === 'cycle') for (const g of issue.gates) loopGates.add(g);
+  }
+  const gateOf = (port: string) => (port.includes('.') ? port.slice(0, port.lastIndexOf('.')) : null);
+  const short: string[] = [];
+  const loop: string[] = [];
+  for (const w of s.circuit.wires) {
+    const key = wireKey(w.a, w.b);
+    const bothSources = isSourcePort(w.a) && isSourcePort(w.b);
+    const sink = isSourcePort(w.a) ? w.b : w.a;
+    if (bothSources || (shortPorts.has(sink) && !isSourcePort(sink))) short.push(key);
+    else {
+      const ga = gateOf(w.a);
+      const gb = gateOf(w.b);
+      if (ga && gb && loopGates.has(ga) && loopGates.has(gb)) loop.push(key);
+    }
+  }
+  return { short, loop };
+}
+
+/** 自检预览：与拉杆提交用同一个判定，供 UI 先播逐行扫描。 */
+export function previewSelfCheck(s: ShiftState): SelfCheckResult {
+  return runSafetyCheck(circuitBoard(s), circuitStage(s).level);
+}
+
+/**
+ * 拉下红色自检拉杆：
+ * - 通过：防爆门段 → 记完成、主门件烧毁、换逃生段新板；逃生段 → 记完成（第一夜收工）。
+ * - 危险工况放行 / 短接成环：盖章，出事工位为配电板，导线与验收表保留。
+ * - 门焊死 / 没接完：不盖章，只记下结论。
+ */
+export function shiftSelfCheck(s: ShiftState, now = 0): ShiftState {
+  if (!canWire(s)) return s;
+  const result = previewSelfCheck(s);
+  if (result.status === 'pass') {
+    if (s.circuit.stage === 'blastDoor') {
+      const lastCheck = { stage: 'blastDoor' as const, result };
+      return { ...s, game: markSolved(s.game, 'blastDoor'), circuit: { ...newCircuit('escape'), lastCheck } };
+    }
+    return { ...s, game: markSolved(s.game, 'escape'), circuit: { ...s.circuit, lastCheck: { stage: 'escape', result } } };
+  }
+  const next = { ...s, circuit: { ...s.circuit, lastCheck: { stage: s.circuit.stage, result } } };
+  return result.status === 'bad-ending' ? fail(next, result.ending, 'circuit', now) : next;
+}
+
 // ─────────────── 时间与回退 ───────────────
 
 /** 氧气流逝；归零触发 #BE-06（不归咎任何工位）。 */
@@ -145,7 +337,10 @@ export function shiftTick(s: ShiftState, elapsedMs: number, now = 0): ShiftState
   return { ...s, game, culprit: game.activeEnding && !s.game.activeEnding ? null : s.culprit };
 }
 
-/** 回退：清掉演出，只重置出事的工位（阀门换新目标、日志换一份），其余进度保留。 */
+/**
+ * 回退：清掉演出，只重置出事的工位（阀门换新目标、日志换一份），其余进度保留。
+ * 配电板出事时导线与验收表原样保留：回到拉杆之前，而不是开工之前。
+ */
 export function shiftRewind(s: ShiftState): ShiftState {
   if (!s.game.activeEnding) return s;
   const game = rewind(s.game);

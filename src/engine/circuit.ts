@@ -420,3 +420,77 @@ export function runSafetyCheck(board: CircuitBoard, level: CircuitLevel): SelfCh
 export function checkUniversalEquivalent(board: CircuitBoard, target: 'NOT' | 'AND'): SelfCheckResult {
   return runSafetyCheck(board, UNIVERSAL_DRILLS[target]);
 }
+
+// ─────────────── 试电（容错求值） ───────────────
+
+/** 端口是否是信号源（传感器输出端或元件出电口）。 */
+export function isSourcePort(id: PortId): boolean {
+  return id.startsWith('in:') || id.endsWith('.out');
+}
+
+/** 无方向导线的规范键：两端排序后拼接，用来判重与拆线。 */
+export function wireKey(a: PortId, b: PortId): string {
+  return a < b ? `${a}~${b}` : `${b}~${a}`;
+}
+
+export interface ProbeResult {
+  /** 信号源键（`in:X` / `<元件>.out`）→ 是否来电；接线未完、短接或成环处为 null。 */
+  readonly sources: Readonly<Record<string, boolean | null>>;
+  /** 执行端键（`out:X`）→ 是否来电；同上。 */
+  readonly outputs: Readonly<Record<string, boolean | null>>;
+}
+
+/**
+ * 容错求值：接线没接完、短接或成环时不抛错，只把受影响的地方记为 null。
+ * 供「手动试电」与导线发光使用；验收判定仍一律走 runSafetyCheck。
+ */
+export function probeCircuit(board: CircuitBoard, inputs: Readonly<Record<string, boolean>>): ProbeResult {
+  const analysis = analyzeCircuit(board);
+  const shorted = new Set<string>();
+  for (const issue of analysis.issues) {
+    if (issue.kind === 'short') for (const p of issue.ports) shorted.add(p);
+  }
+  const memo = new Map<string, boolean | null>();
+  const visiting = new Set<string>();
+  const source = (key: string): boolean | null => {
+    if (shorted.has(key)) return null;
+    if (key.startsWith('in:')) return inputs[key.slice(3)] === true;
+    if (!key.endsWith('.out')) return null;
+    const gate = key.slice(0, -4);
+    const type = analysis.gateTypes.get(gate);
+    if (!type) return null;
+    if (memo.has(key)) return memo.get(key)!;
+    if (visiting.has(key)) return null; // 成环
+    visiting.add(key);
+    const pins: boolean[] = [];
+    let ok = true;
+    for (let pin = 0; pin < GATE_ARITY[type]; pin++) {
+      const sink = `${gate}.in${pin}`;
+      const driver = analysis.drivers.get(sink);
+      const v = driver === undefined || shorted.has(sink) ? null : source(driver);
+      if (v === null) ok = false;
+      else pins.push(v);
+    }
+    visiting.delete(key);
+    const value = ok ? applyGate(type, pins) : null;
+    memo.set(key, value);
+    return value;
+  };
+  // 成环时 memo 里可能记下了环上某段的「部分结果」；环上的元件一律记为 null。
+  const loop = new Set<string>();
+  for (const issue of analysis.issues) {
+    if (issue.kind === 'cycle') for (const g of issue.gates) loop.add(`${g}.out`);
+  }
+  const sources: Record<string, boolean | null> = {};
+  for (const name of board.inputs) sources[`in:${name}`] = source(`in:${name}`);
+  for (const g of analysis.gateTypes.keys()) {
+    sources[`${g}.out`] = loop.has(`${g}.out`) ? null : source(`${g}.out`);
+  }
+  const outputs: Record<string, boolean | null> = {};
+  for (const out of board.outputs) {
+    const key = `out:${out}`;
+    const driver = analysis.drivers.get(key);
+    outputs[key] = driver === undefined || shorted.has(key) ? null : (sources[driver] ?? null);
+  }
+  return { sources, outputs };
+}

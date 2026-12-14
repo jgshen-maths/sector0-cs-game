@@ -2,7 +2,7 @@
  * 值班控制台外壳（UI 层）：只调用引擎接口取文本与状态，不复制任何规则判断。
  *
  * - 顶部状态条：机房铭牌、异常死亡档案徽章（6 盏指示灯）、应急供氧表
- * - 三个谜题工位：B2 通风阀与隔离门监控（WO-03 接通），防爆门配电板（未通电，WO-04 接入）
+ * - 三个谜题工位：B2 通风阀、隔离门监控（WO-03 接通）、防爆门配电板（WO-04 接通）
  * - 计时循环：开机后由引擎推进供氧；坏结局 3 秒盖章演出 → 0.5 秒倒带回到出事前
  * - 牛皮纸守则夹：桌面端常驻右侧，手机端为底部抽屉；按钮 / 折角 / 键盘 / 滑动翻页
  * - CRT 开机字幕：自动淡出，点击或按键立刻跳过
@@ -13,6 +13,7 @@ import {
   archiveBadge,
   endingTitleKey,
   formatClock,
+  isNightCleared,
   isTextKey,
   oxygenRatio,
   resolveText,
@@ -25,11 +26,15 @@ import {
   shiftAutoRewind,
   shiftFlip,
   shiftPresent,
+  shiftProbe,
   shiftPull,
+  shiftSelfCheck,
   shiftTick,
   shiftTrust,
+  shiftWire,
   type ShiftState,
 } from '../engine/shift';
+import { mountCircuitBay, type CircuitAction } from './circuit';
 import { mountLogBay, mountValveBay, type BayView, type ShiftAction } from './puzzles';
 import {
   NIGHT1_RULEBOOK,
@@ -160,7 +165,6 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   const desk = el('main', 'desk');
   const bays = el('section', 'bays');
   const bayTitles: Array<[HTMLElement, TextKey]> = [];
-  const bayStates: HTMLElement[] = [];
   const bayCards: HTMLElement[] = [];
   const bayScreens = new Map<string, HTMLElement>();
   for (const bay of BAYS) {
@@ -172,14 +176,11 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     const h = el('h2', 'bay-title');
     head.append(lamp, h);
     const screen = el('div', 'bay-screen');
-    const off = el('p', 'bay-offline');
-    screen.append(off);
     card.append(head, screen);
     bays.append(card);
     bayTitles.push([h, bay.title]);
     bayCards.push(card);
     bayScreens.set(bay.id, screen);
-    if (bay.id === 'circuit') bayStates.push(off);
   }
 
   // ── 守则夹 ──
@@ -238,11 +239,12 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   // ── 谜题工位 ──
   const bayCtx = {
     t: (key: TextKey, params?: Record<string, string | number>) => t(key, params),
-    dispatch: (action: ShiftAction) => dispatch(action),
+    dispatch: (action: ShiftAction | CircuitAction) => dispatch(action),
   };
   const views: BayView[] = [
     mountValveBay(bayScreens.get('valve')!, bayCtx),
     mountLogBay(bayScreens.get('log')!, bayCtx),
+    mountCircuitBay(bayScreens.get('circuit')!, bayCtx),
   ];
 
   // ── 渲染 ──
@@ -280,9 +282,17 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     const running = root.dataset.booted === 'true';
     const low = running && oxygenRatio(state.oxygen) < LOW_OXYGEN;
     oxygen.dataset.low = String(low);
-    oxState.textContent = t(!running ? 'console.oxygen.idle' : low ? 'console.oxygen.low' : 'console.oxygen.running');
+    oxState.textContent = t(
+      isNightCleared(state)
+        ? 'console.oxygen.safe'
+        : !running
+          ? 'console.oxygen.idle'
+          : low
+            ? 'console.oxygen.low'
+            : 'console.oxygen.running',
+    );
+    oxygen.dataset.safe = String(isNightCleared(state));
     for (const [h, key] of bayTitles) h.textContent = t(key);
-    for (const p of bayStates) p.textContent = t('console.bay.offline');
     for (const card of bayCards) card.dataset.state = bayState(card.dataset.bay!);
     for (const view of views) view.paint(shift);
     paintEnding();
@@ -294,7 +304,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   function bayState(id: string): 'offline' | 'live' | 'solved' {
     if (id === 'valve') return state.solved.valve ? 'solved' : 'live';
     if (id === 'log') return state.solved.assistant ? 'solved' : state.solved.valve ? 'live' : 'offline';
-    return 'offline';
+    return state.solved.escape ? 'solved' : state.solved.assistant ? 'live' : 'offline';
   }
 
   let shownEnding: EndingId | null = null;
@@ -328,7 +338,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     paint();
   }
 
-  function dispatch(action: ShiftAction): void {
+  function dispatch(action: ShiftAction | CircuitAction): void {
     if (root.dataset.booted !== 'true') return;
     const now = performance.now();
     switch (action.type) {
@@ -340,6 +350,12 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
         return commit(shiftPresent(shift, action.lineId, now));
       case 'trust':
         return commit(shiftTrust(shift, now));
+      case 'wire':
+        return commit(shiftWire(shift, action.a, action.b));
+      case 'probe':
+        return commit(shiftProbe(shift, action.input));
+      case 'selfcheck':
+        return commit(shiftSelfCheck(shift, now));
     }
   }
 
