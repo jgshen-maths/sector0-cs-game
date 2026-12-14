@@ -1,0 +1,64 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "board-powered",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-04",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "after-rewind",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "probe",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "escape-start",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "escape-pass",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "short-warning",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-05",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-04/1440-01-board-powered.png",
+    ".duet/screenshots/WO-04/1440-02-ending-BE-04.png",
+    ".duet/screenshots/WO-04/1440-03-after-rewind-red-row.png",
+    ".duet/screenshots/WO-04/1440-04-probe-door-open.png",
+    ".duet/screenshots/WO-04/1440-05-escape-burnt.png",
+    ".duet/screenshots/WO-04/1440-06-escape-pass.png",
+    ".duet/screenshots/WO-04/1440-07-short-spark.png",
+    ".duet/screenshots/WO-04/1440-08-ending-BE-05.png"
+  ]
+}
