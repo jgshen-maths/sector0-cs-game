@@ -5,14 +5,15 @@
 - **强制质量工作流**：每张工单必须走 `ROLES.md` 的 5 步 SOP（温故 → `plans/WO-xx.md` → 按案施工 → 门禁 → 双视角审计），落盘产物缺一即 FAIL。`WO-07` / `WO-14` / `WO-21` 开工前先写 `specs/night-02.md` / `night-03.md` / `night-04.md`。涉及剧情的工单同步更新 `LORE_LEDGER.md`。
 - 2026-12-13 运行认领 `WO-02` 并完成。
 - 2026-12-14（NZDT）运行认领 `WO-03` 并完成。
+- 2026-12-15（NZDT）运行认领 `WO-04` 并完成。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（审计见 `.duet/audit/WO-03.md`，截图见 `.duet/screenshots/WO-03/`）
-- **下一张待领工单**：**WO-04**（TODO）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（审计见 `.duet/audit/WO-04.md`，截图见 `.duet/screenshots/WO-04/`）
+- **下一张待领工单**：**WO-05**（TODO）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-03）**：`npx tsc --noEmit` ✅ · `npx vitest run` 71/71 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 8/8 ✅（0 报错、0 横向溢出）
+- **最近门禁（WO-04）**：`npx tsc --noEmit` ✅ · `npx vitest run` 92/92 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 全部通过 ✅（0 报错、0 横向溢出）
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
 - `gameState.ts`：`createGame` / `triggerEnding` / `rewind` / `advanceTime` / `shouldAutoRewind` / `archiveBadge` / `resolveText`（`locale → skin → key` 字典，`debrief.*` 键才允许术语）
@@ -33,6 +34,12 @@
 - 地址栏 `?seed=…` 可复现一局；不带时每局随机种子。
 - 方向键翻页只在焦点在守则夹内或无焦点时生效（WO-02 备注 1 已处理）；供氧表已走字（备注 2 已处理）。
 
+## 配电板速查（给 WO-05）
+- `src/engine/shift.ts`：`ShiftState.circuit = { stage: 'blastDoor' | 'escape', wires, probe, lastCheck }`；`CIRCUIT_STAGES` 定义两块板的零件；`shiftWire(s, a, b)`（同一对接头再接一次即拆线，上限 `MAX_WIRES = 24`）、`shiftProbe`、`shiftSelfCheck(s, now)`、`previewSelfCheck`、`circuitFaults`、`boardPorts`；`isBoardPowered`（= 伪声助手驳回成立）、`canWire`。坏结局时 `culprit = 'circuit'`，倒带保留接线、阶段与红行。防爆门通过后自动切到逃生舱口；逃生通过即 `solved.escape`，`isNightCleared` 为真，供氧表停走并显示 `console.oxygen.safe`。
+- `src/engine/circuit.ts`：新增 `probeCircuit(board, inputs)`（容错求值，短路 / 悬空 / 成环给 `null`）与 `wireKey(a, b)`。
+- `src/ui/circuit.ts`：`mountCircuitBay(screen, ctx)` 返回 `{ paint(shift) }`，动作 `CircuitAction = wire | probe | selfcheck`；根元素 `data-testid="circuit"`，`data-stage / done / live / sweeping / spark`。
+- `ending.BE-03.caption` / `ending.BE-04.caption` 两种皮肤均已补齐。WO-05 的《异常复盘档案 #01》以 `isNightCleared` 为入口；审计非阻断备注见 `.duet/audit/WO-04.md`（切阶段时旧自检表的处理、拆线命中区、继电器音效）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -47,5 +54,6 @@
 ## PR 与 Tag 记录
 - WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1（已合并）
 - WO-02：https://github.com/jgshen-maths/sector0-cs-game/pull/2（已合并）
-- WO-03：见本单 PR（分支 `wo/03-valve-assistant`）
+- WO-03：https://github.com/jgshen-maths/sector0-cs-game/pull/3（已合并）
+- WO-04：见本单 PR（分支 `wo/04-circuit-board`）
 - Tag：暂无（首个为 `v1.0-night1`，在 WO-06 合并后打）
