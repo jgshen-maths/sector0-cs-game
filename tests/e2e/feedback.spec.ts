@@ -63,8 +63,8 @@ async function shot(page: Page, width: number, name: string): Promise<void> {
 /** 游玩正文 0 术语：复盘档案层之外的全部可见文字。 */
 async function expectNoTermsOutsideDebrief(page: Page): Promise<void> {
   const text = await page.evaluate(() =>
-    Array.from(document.body.children)
-      .flatMap((n) => (n.classList.contains('s0') ? Array.from(n.children) : [n]))
+    // 控制台挂在 #app 里：逐个取 .s0 的直接子层，跳过复盘档案层
+    Array.from(document.querySelector('.s0')?.children ?? [])
       .filter((n) => (n as HTMLElement).dataset.testid !== 'debrief')
       .map((n) => (n as HTMLElement).innerText ?? '')
       .join('\n'),
