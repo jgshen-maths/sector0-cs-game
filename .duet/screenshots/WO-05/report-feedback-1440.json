@@ -1,0 +1,29 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "ending-filed-new",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "wall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "printer-slip",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-05/1440-01-ending-filed-new.png",
+    ".duet/screenshots/WO-05/1440-02-stamp-wall.png",
+    ".duet/screenshots/WO-05/1440-03-printer-slip.png"
+  ]
+}
