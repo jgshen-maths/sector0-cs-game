@@ -18,7 +18,7 @@
 | `WO-02` | DONE | 暗黑工业控制台外壳 + CRT 氛围 + 死亡档案徽章 + 可翻页《值班守则》（019 号批注）+ Playwright 双端截图脚手架（GitHub Actions `gate` 工作流）。 |
 | `WO-03` | DONE | 谜题一（5 位物理开关通风阀）+ 谜题二（语音助手诡辩 & 监控日志拍桌举证与乱码崩溃）。 |
 | `WO-04` | DONE | 谜题三（点击连线 SVG 物理垂坠导线电路板 + 红色全工况安全自检拉杆 + 多解通用万能门连通）。 |
-| `WO-05` | TODO | Web Audio API 拟真工业音效合成器 + 6 个 3 秒 Bad Ending 盖章墙 + 通关黑底琥珀《异常复盘档案 #01》。 |
+| `WO-05` | IN_PROGRESS | Web Audio API 拟真工业音效合成器 + 6 个 3 秒 Bad Ending 盖章墙 + 通关黑底琥珀《异常复盘档案 #01》。 |
 | `WO-06` | TODO | 「深夜值班 / 科技馆断电夜」双氛围皮肤切换 + GitHub Actions 自动部署 GitHub Pages + 第一夜端到端回归。**合并后打 Tag `v1.0-night1`。** |
 
 ## 第二周 · 第二夜《1024 号幽灵节点》（Algorithms / 二分查找）

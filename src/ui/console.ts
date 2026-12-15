@@ -6,6 +6,9 @@
  * - 计时循环：开机后由引擎推进供氧；坏结局 3 秒盖章演出 → 0.5 秒倒带回到出事前
  * - 牛皮纸守则夹：桌面端常驻右侧，手机端为底部抽屉；按钮 / 折角 / 键盘 / 滑动翻页
  * - CRT 开机字幕：自动淡出，点击或按键立刻跳过
+ * - 音效（WO-05）：引擎状态前后对比出声音提示，交给 Web Audio 合成器；第一次点击 / 按键解锁
+ * - 盖章墙（WO-05）：死亡档案徽章即档案柜把手，6 格档案墙；盖章时注明是否新档案入柜
+ * - 交接班打印机（WO-05）：第一夜通关后吐出纸条，点开黑底琥珀《异常复盘档案 #01》
  */
 import {
   ENDING_IDS,
@@ -22,6 +25,16 @@ import {
   type TextKey,
 } from '../engine/gameState';
 import {
+  LOW_OXYGEN_RATIO,
+  deriveCues,
+  endingFiling,
+  humLevel,
+  renderDebrief,
+  stampWall,
+  sweepSchedule,
+  type CueId,
+} from '../engine/feedback';
+import {
   createShift,
   shiftAutoRewind,
   shiftFlip,
@@ -34,6 +47,7 @@ import {
   shiftWire,
   type ShiftState,
 } from '../engine/shift';
+import { createSoundDeck } from './audio';
 import { mountCircuitBay, type CircuitAction } from './circuit';
 import { mountLogBay, mountValveBay, type BayView, type ShiftAction } from './puzzles';
 import {
@@ -52,8 +66,8 @@ const SWIPE_PX = 48;
 /** 计时循环步长；单步最多扣 1 秒，防止后台节流后一次扣掉一大截。 */
 const TICK_MS = 250;
 const MAX_STEP_MS = 1000;
-/** 供氧低于此比例时转为告警。 */
-const LOW_OXYGEN = 0.2;
+/** 通关后交班铃响过多久，打印机吐出复盘档案纸条。 */
+const PRINTER_DELAY_MS = 1200;
 const BAYS: ReadonlyArray<{ id: string; title: TextKey }> = [
   { id: 'valve', title: 'console.bay.valve' },
   { id: 'log', title: 'console.bay.log' },
@@ -142,10 +156,12 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   const plateShift = el('span', 'plate-shift');
   plate.append(plateName, plateShift);
 
-  const archive = el('div', 'archive');
-  archive.setAttribute('role', 'status');
+  const archive = el('button', 'archive');
+  archive.type = 'button';
   archive.dataset.testid = 'archive-badge';
+  archive.setAttribute('aria-haspopup', 'dialog');
   const archiveText = el('span', 'archive-text');
+  archiveText.setAttribute('aria-live', 'polite');
   const lamps = el('span', 'archive-lamps');
   lamps.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < ENDING_IDS.length; i++) lamps.append(el('i'));
@@ -159,7 +175,10 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   oxMeter.append(oxFill);
   const oxState = el('span', 'oxygen-state');
   oxygen.append(oxLabel, oxClock, oxMeter, oxState);
-  bar.append(plate, archive, oxygen);
+  const speaker = el('button', 'speaker');
+  speaker.type = 'button';
+  speaker.dataset.testid = 'speaker';
+  bar.append(plate, archive, oxygen, speaker);
 
   // ── 工位 ──
   const desk = el('main', 'desk');
@@ -182,6 +201,17 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     bayCards.push(card);
     bayScreens.set(bay.id, screen);
   }
+
+  // ── 交接班打印机：第一夜通关后吐出纸条 ──
+  const printer = el('div', 'printer');
+  printer.hidden = true;
+  const slipNote = el('p', 'printer-note');
+  const slip = el('button', 'printer-slip');
+  slip.type = 'button';
+  slip.dataset.testid = 'printer-slip';
+  slip.setAttribute('aria-haspopup', 'dialog');
+  printer.append(slipNote, slip);
+  bays.append(printer);
 
   // ── 守则夹 ──
   const folder = el('aside', 'folder');
@@ -231,15 +261,55 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   const endingStamp = el('p', 'ending-stamp');
   const endingCaption = el('p', 'ending-caption');
   const endingRewind = el('p', 'ending-rewind');
-  ending.append(endingStamp, endingCaption, endingRewind);
+  const endingFiled = el('p', 'ending-filed');
+  ending.append(endingStamp, endingCaption, endingFiled, endingRewind);
 
-  root.append(bar, desk, ending, boot);
+  // ── 异常死亡档案柜（盖章墙） ──
+  const wall = el('div', 'wall');
+  wall.hidden = true;
+  wall.dataset.testid = 'wall';
+  wall.setAttribute('role', 'dialog');
+  wall.setAttribute('aria-modal', 'true');
+  wall.id = 's0-wall';
+  archive.setAttribute('aria-controls', wall.id);
+  const wallPanel = el('div', 'wall-panel');
+  const wallHead = el('header', 'wall-head');
+  const wallTitle = el('h2', 'wall-title');
+  wallTitle.id = 's0-wall-title';
+  wall.setAttribute('aria-labelledby', wallTitle.id);
+  const wallSub = el('p', 'wall-sub');
+  const wallClock = el('p', 'wall-clock');
+  const wallClose = el('button', 'wall-close');
+  wallClose.type = 'button';
+  wallHead.append(wallTitle, wallSub, wallClock, wallClose);
+  const wallGrid = el('ol', 'wall-grid');
+  const wallCards = ENDING_IDS.map((id) => {
+    const card = el('li', 'wall-card');
+    card.dataset.ending = id;
+    card.append(el('span', 'wall-no', `#${id}`), el('p', 'wall-stamp'), el('p', 'wall-caption'));
+    wallGrid.append(card);
+    return card;
+  });
+  wallPanel.append(wallHead, wallGrid);
+  wall.append(wallPanel);
+
+  // ── 《异常复盘档案 #01》 ──
+  const debrief = el('div', 'debrief');
+  debrief.hidden = true;
+  debrief.dataset.testid = 'debrief';
+  debrief.setAttribute('role', 'dialog');
+  debrief.setAttribute('aria-modal', 'true');
+
+  root.append(bar, desk, ending, wall, debrief, boot);
   host.replaceChildren(root);
 
   // ── 谜题工位 ──
   const bayCtx = {
     t: (key: TextKey, params?: Record<string, string | number>) => t(key, params),
     dispatch: (action: ShiftAction | CircuitAction) => dispatch(action),
+    sweep: (rows: number, failAt: number, rowMs: number) => {
+      for (const { cue, at } of sweepSchedule(rows, failAt, rowMs)) sound(cue, at);
+    },
   };
   const views: BayView[] = [
     mountValveBay(bayScreens.get('valve')!, bayCtx),
@@ -280,7 +350,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     oxClock.textContent = formatClock(state.oxygen.remainingMs);
     oxFill.style.width = `${Math.round(oxygenRatio(state.oxygen) * 100)}%`;
     const running = root.dataset.booted === 'true';
-    const low = running && oxygenRatio(state.oxygen) < LOW_OXYGEN;
+    const low = running && oxygenRatio(state.oxygen) < LOW_OXYGEN_RATIO;
     oxygen.dataset.low = String(low);
     oxState.textContent = t(
       isNightCleared(state)
@@ -296,6 +366,10 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     for (const card of bayCards) card.dataset.state = bayState(card.dataset.bay!);
     for (const view of views) view.paint(shift);
     paintEnding();
+    paintSpeaker();
+    paintPrinter();
+    if (!wall.hidden) paintWall();
+    deck.setHum(humLevel(state, running));
     bootLines.forEach((line) => (line.textContent = t(line.dataset.key as TextKey)));
     bootSkip.textContent = t('console.boot.skip');
     paintBook(0);
@@ -307,6 +381,155 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     return state.solved.escape ? 'solved' : state.solved.assistant ? 'live' : 'offline';
   }
 
+  // ── 声音 ──
+  const deck = createSoundDeck();
+  function sound(cue: CueId, delayMs = 0): void {
+    root.dataset.cue = cue;
+    deck.play(cue, delayMs);
+  }
+  function paintSpeaker(): void {
+    root.dataset.audio = deck.status;
+    speaker.hidden = deck.status === 'none';
+    speaker.textContent = t(deck.muted ? 'sound.off' : 'sound.on');
+    speaker.setAttribute('aria-pressed', String(!deck.muted));
+  }
+  function unlockAudio(): void {
+    const before = deck.status;
+    deck.unlock();
+    if (deck.status !== before) paintSpeaker();
+  }
+  document.addEventListener('pointerdown', unlockAudio, true);
+  document.addEventListener('keydown', unlockAudio, true);
+  speaker.addEventListener('click', () => {
+    deck.unlock();
+    deck.setMuted(!deck.muted);
+    paintSpeaker();
+  });
+
+  // ── 档案柜与复盘档案（对话层） ──
+  let opener: HTMLElement | null = null;
+  function openLayer(layer: HTMLElement, from: HTMLElement, focus: HTMLElement): void {
+    opener = from;
+    layer.hidden = false;
+    root.dataset.layer = layer === wall ? 'wall' : 'debrief';
+    focus.focus({ preventScroll: true });
+  }
+  function closeLayers(): boolean {
+    if (wall.hidden && debrief.hidden) return false;
+    if (!wall.hidden) sound('drawer');
+    wall.hidden = true;
+    debrief.hidden = true;
+    delete root.dataset.layer;
+    opener?.focus({ preventScroll: true });
+    opener = null;
+    return true;
+  }
+
+  function paintWall(): void {
+    wallTitle.textContent = t('wall.title');
+    wallSub.textContent = t('wall.sub');
+    wallClock.textContent = t('wall.oxygen', { clock: formatClock(state.oxygen.remainingMs) });
+    wallClose.textContent = t('wall.close');
+    stampWall(state).forEach((slot, i) => {
+      const card = wallCards[i]!;
+      card.dataset.filed = String(slot.filed);
+      const [, stamp, caption] = card.children as unknown as [HTMLElement, HTMLElement, HTMLElement];
+      stamp.textContent = slot.filed ? t(slot.title) : t('wall.empty');
+      caption.textContent = slot.filed ? t(slot.caption) : '';
+      caption.hidden = !slot.filed;
+    });
+  }
+  archive.addEventListener('click', () => {
+    if (root.dataset.booted !== 'true' || state.activeEnding) return;
+    sound('drawer');
+    paintWall();
+    openLayer(wall, archive, wallClose);
+  });
+  wallClose.addEventListener('click', () => closeLayers());
+  wall.addEventListener('click', (e) => {
+    if (e.target === wall) closeLayers();
+  });
+
+  let printed = false;
+  let printerTimer = 0;
+  function paintPrinter(): void {
+    printer.hidden = !(printed && isNightCleared(state));
+    slipNote.textContent = t('printer.slip');
+    slip.textContent = t('printer.take');
+  }
+
+  function buildDebrief(): HTMLButtonElement {
+    const doc = renderDebrief(shift);
+    let i = 0;
+    const line = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) => {
+      const node = el(tag, cls, text);
+      node.style.setProperty('--i', String(i++));
+      return node;
+    };
+    const closeTop = el('button', 'debrief-close', doc.close);
+    closeTop.type = 'button';
+    const closeEnd = el('button', 'debrief-close', doc.close);
+    closeEnd.type = 'button';
+    for (const b of [closeTop, closeEnd]) b.addEventListener('click', () => closeLayers());
+
+    const sheet = el('article', 'debrief-sheet');
+    const title = line('h2', 'debrief-title', doc.title);
+    title.id = 's0-debrief-title';
+    debrief.setAttribute('aria-labelledby', title.id);
+    sheet.append(closeTop, title, line('p', 'debrief-sub', doc.sub), line('p', 'debrief-stats', doc.stats));
+    for (const sec of doc.sections) {
+      const part = el('section', 'debrief-part');
+      part.dataset.part = sec.id;
+      part.append(line('h3', 'debrief-h', sec.heading));
+      const scene = line('p', 'debrief-scene');
+      scene.append(el('b', undefined, `${doc.sceneLabel}　`), sec.scene);
+      part.append(scene);
+      if (sec.bits) {
+        const row = line('p', 'debrief-bits');
+        row.setAttribute('aria-label', sec.bits.text);
+        sec.bits.weights.forEach((w, k) => {
+          const cell = el('span', 'debrief-bit');
+          cell.dataset.on = String(sec.bits!.on[k]);
+          cell.append(el('i', undefined, sec.bits!.on[k] ? '1' : '0'), el('small', undefined, String(w)));
+          row.append(cell);
+        });
+        part.append(row);
+      }
+      sec.notes.forEach((n, k) => {
+        const note = line('p', 'debrief-note');
+        if (k === 0) note.append(el('b', undefined, `${doc.noteLabel}　`));
+        note.append(n);
+        part.append(note);
+      });
+      sheet.append(part);
+    }
+    const lessons = el('section', 'debrief-part');
+    lessons.dataset.part = 'lessons';
+    lessons.append(line('h3', 'debrief-h', doc.lessonsHeading));
+    if (doc.lessons.length === 0) lessons.append(line('p', 'debrief-note', doc.noLessons));
+    for (const l of doc.lessons) {
+      const p = line('p', 'debrief-lesson');
+      p.dataset.ending = l.id;
+      p.append(el('b', undefined, l.title), ` ${l.text}`);
+      lessons.append(p);
+    }
+    sheet.append(lessons);
+    const tail = el('section', 'debrief-tail');
+    tail.append(line('h3', 'debrief-h', doc.tailHeading), ...doc.tail.map((x) => line('p', 'debrief-tail-line', x)));
+    tail.append(line('p', 'debrief-next', doc.next));
+    sheet.append(tail, closeEnd);
+    debrief.replaceChildren(sheet);
+    debrief.scrollTop = 0;
+    return closeTop;
+  }
+  slip.addEventListener('click', () => {
+    if (!isNightCleared(state)) return;
+    sound('printer');
+    const focus = buildDebrief();
+    openLayer(debrief, slip, focus);
+  });
+
+  let filing: 'new' | 'again' | null = null;
   let shownEnding: EndingId | null = null;
   let rewindTimer = 0;
   function paintEnding(): void {
@@ -320,6 +543,11 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
       const cap = captionKey(active);
       endingCaption.textContent = cap ? t(cap) : '';
       endingRewind.textContent = t('ending.rewind');
+      endingFiled.dataset.filed = filing ?? 'again';
+      endingFiled.textContent =
+        filing === 'new'
+          ? t('ending.filed.new', { count: state.collected.length, total: ENDING_IDS.length })
+          : t('ending.filed.again');
     } else {
       // 盖章演出结束 → 0.5 秒倒带
       ending.dataset.phase = 'rewind';
@@ -333,6 +561,19 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
 
   function commit(next: ShiftState): void {
     if (next === shift) return;
+    const cues = deriveCues(shift, next);
+    const filed = endingFiling(shift.game, next.game);
+    if (filed) filing = filed;
+    for (const cue of cues) sound(cue);
+    if (cues.includes('clear')) {
+      window.clearTimeout(printerTimer);
+      printerTimer = window.setTimeout(() => {
+        printed = true;
+        sound('printer');
+        paintPrinter();
+        printer.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      }, PRINTER_DELAY_MS);
+    }
     shift = next;
     state = shift.game;
     paint();
@@ -373,6 +614,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     const nextBook = turnPage(book, direction);
     if (nextBook === book) return;
     book = nextBook;
+    sound('page');
     paintBook(direction);
   }
 
@@ -423,9 +665,10 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
       return;
     }
     if (e.key === 'Escape') {
-      setOpen(false);
+      if (!closeLayers()) setOpen(false);
       return;
     }
+    if (root.dataset.layer) return; // 档案层打开时，方向键不翻守则
     // 方向键只在守则夹里（或没有任何控件获得焦点时）翻页，不和工位上的按键抢
     const focus = document.activeElement;
     const free = !focus || focus === document.body || folder.contains(focus);

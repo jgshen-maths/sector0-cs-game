@@ -30,6 +30,8 @@ export type CircuitAction =
 export interface CircuitContext {
   t(key: TextKey, params?: Record<string, string | number>): string;
   dispatch(action: CircuitAction): void;
+  /** 逐行扫描开始时交出节奏（行数、出事行、行间隔），供控制台排继电器滴答声；不影响判定。 */
+  sweep?(rows: number, failAt: number, rowMs: number): void;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -232,9 +234,10 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
 
   const sheet = el('table', 'sweep');
   sheet.dataset.testid = 'sweep';
+  const sheetCaption = el('caption', 'sweep-caption');
   const sheetHead = el('thead');
   const sheetBody = el('tbody');
-  sheet.append(sheetHead, sheetBody);
+  sheet.append(sheetCaption, sheetHead, sheetBody);
 
   root.append(order, burnt, board, warn, status, foot, sheet);
 
@@ -432,6 +435,14 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
     if (sweeping) return;
     const rec = s.circuit.lastCheck;
     const rows = rec ? rowsOf(rec.result) : [];
+    // 切到逃生段后，表里还是上一块板的记录：加一行标题并淡化，免得看成这块板的结果
+    const previous = rec !== null && rec.stage !== s.circuit.stage;
+    sheet.dataset.previous = String(previous);
+    sheetCaption.hidden = !previous;
+    if (previous) {
+      const output = ctx.t(`circuit.output.${CIRCUIT_STAGES[rec.stage].level.output}` as TextKey);
+      sheetCaption.textContent = ctx.t('circuit.check.previous', { output });
+    }
     const sig = rec ? `${rec.stage}|${rec.result.status}|${rows.length}|${s.game.skin}` : '';
     sheet.hidden = rows.length === 0;
     if (sig === sheetSig) return;
@@ -480,8 +491,11 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
     }
     sheetSig = 'sweeping';
     sheet.hidden = false;
+    sheet.dataset.previous = 'false';
+    sheetCaption.hidden = true;
     const trs = buildSheet(s.circuit.stage, rows);
     const failing = result.status === 'bad-ending' ? result.failingRow : -1;
+    ctx.sweep?.(rows.length, failing, SWEEP_ROW_MS);
     const stopAt = failing >= 0 ? failing : rows.length - 1;
     for (let i = 0; i <= stopAt; i++) {
       sweepTimers.push(
