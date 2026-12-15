@@ -6,14 +6,15 @@
 - 2026-12-13 运行认领 `WO-02` 并完成。
 - 2026-12-14（NZDT）运行认领 `WO-03` 并完成。
 - 2026-12-15（NZDT）运行认领 `WO-04` 并完成。
+- 2026-12-16（NZDT）运行认领 `WO-05` 并完成。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（审计见 `.duet/audit/WO-04.md`，截图见 `.duet/screenshots/WO-04/`）
-- **下一张待领工单**：**WO-05**（TODO）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（审计见 `.duet/audit/WO-05.md`，截图见 `.duet/screenshots/WO-05/`）
+- **下一张待领工单**：**WO-06**（TODO，合并后打 Tag `v1.0-night1`）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-04）**：`npx tsc --noEmit` ✅ · `npx vitest run` 92/92 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 全部通过 ✅（0 报错、0 横向溢出）
+- **最近门禁（WO-05）**：`npx tsc --noEmit` ✅ · `npx vitest run` 112/112 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 共 16 条全部通过 ✅（0 报错、0 横向溢出）
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
 - `gameState.ts`：`createGame` / `triggerEnding` / `rewind` / `advanceTime` / `shouldAutoRewind` / `archiveBadge` / `resolveText`（`locale → skin → key` 字典，`debrief.*` 键才允许术语）
@@ -40,6 +41,14 @@
 - `src/ui/circuit.ts`：`mountCircuitBay(screen, ctx)` 返回 `{ paint(shift) }`，动作 `CircuitAction = wire | probe | selfcheck`；根元素 `data-testid="circuit"`，`data-stage / done / live / sweeping / spark`。
 - `ending.BE-03.caption` / `ending.BE-04.caption` 两种皮肤均已补齐。WO-05 的《异常复盘档案 #01》以 `isNightCleared` 为入口；审计非阻断备注见 `.duet/audit/WO-04.md`（切阶段时旧自检表的处理、拆线命中区、继电器音效）。
 
+## 音效、盖章墙与复盘档案速查（给 WO-06 及以后）
+- `src/engine/feedback.ts`（纯逻辑）：`CUE_IDS` / `CUE_RECIPES`（每个音效 ≤ 3 秒、单层增益 ≤ 0.6）；`deriveCues(prev, next)` 从两帧 `ShiftState` 推出要播的音效（新谜题只要改状态，音效自动跟上，必要时在这里加分支）；`sweepSchedule` 给扫表逐行滴答；`humLevel(g, booted)` 给机房嗡鸣音量；`stampWall(g)` 给盖章墙 6 格；`endingFiling(before, after)` 判断「新档案入柜 / 此档案已在柜中」；`renderDebrief(shift)` 生成《异常复盘档案 #01》（`DebriefDoc`，各段 `id = valve | assistant | door | escape | loop`）。第二夜起照此加 `debrief.02.*` 与对应渲染。
+- `src/ui/audio.ts`：`createSoundDeck()` → `unlock / play(cue, delayMs) / setHum / setMuted / muted / status`；AudioContext 只在第一次点击或按键时创建；零音频文件。
+- `console.ts` 在根元素上写 `data-audio`（`locked | on | off | none`）、`data-cue`（最近一次音效，供 e2e 断言）、`data-layer`（当前打开的 `wall` / `debrief`）。testid：`speaker`、`archive-badge`（打开盖章墙）、`wall`、`printer-slip`、`debrief`。层打开时 Esc 先关层、方向键不翻守则，关层后焦点回到打开它的按钮。
+- 通关后 1.2 秒打印机吐纸，纸条在 `.bays` 末尾；复盘档案是覆盖层，供氧已停所以不计时。
+- 静音偏好只在本局有效，WO-07 存档系统一并保存。
+- e2e 扫描「0 术语」时必须排除 `data-testid="debrief"`（复盘档案允许术语），扫描范围是 `.s0` 的子节点而不是 `body`（游戏挂在 `#app` 里）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -55,5 +64,6 @@
 - WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1（已合并）
 - WO-02：https://github.com/jgshen-maths/sector0-cs-game/pull/2（已合并）
 - WO-03：https://github.com/jgshen-maths/sector0-cs-game/pull/3（已合并）
-- WO-04：见本单 PR（分支 `wo/04-circuit-board`）
+- WO-04：https://github.com/jgshen-maths/sector0-cs-game/pull/4（已合并）
+- WO-05：见本单 PR（分支 `wo/05-audio-stamps-debrief`）
 - Tag：暂无（首个为 `v1.0-night1`，在 WO-06 合并后打）

@@ -223,6 +223,21 @@ const ZH_NIGHT_SHIFT = {
   'ending.BE-05.caption': '继电器一声闷响，焦味。整排开关同时弹回原位。',
   'ending.BE-06.caption': '供氧表归零。应急灯熄了，黑暗里只剩你的呼吸声。',
   'ending.rewind': '回到出事之前……',
+  'ending.filed.new': '新档案入柜 · {count}/{total}',
+  'ending.filed.again': '此档案已在柜中',
+
+  'wall.title': '异常死亡档案柜',
+  'wall.sub': '每一种死法，归档一次。',
+  'wall.empty': '未归档',
+  'wall.close': '合上档案柜',
+  'wall.open': '打开异常死亡档案柜',
+  'wall.oxygen': '供氧 {clock}',
+
+  'sound.on': '扬声器：开',
+  'sound.off': '扬声器：关',
+
+  'printer.slip': '交接班打印机吐出一张纸',
+  'printer.take': '取出《异常复盘档案 #01》',
 
   'valve.prompt': '调度指令：通风阀恢复至气压档位 {target}',
   'valve.gauge': '阀门回报：气压档位 {value}。通风恢复，监控回路上电。',
@@ -299,6 +314,7 @@ const ZH_NIGHT_SHIFT = {
   'circuit.check.incomplete': '自检中止：通往{output}的线路还有接头悬空。',
   'circuit.check.sealed': '自检完成：没有危险工况放行，但该开的时候{output}也没开，门焊死了。继续改线。',
   'circuit.check.lastFail': '上次出事的工况已标红。',
+  'circuit.check.previous': '上一块板（{output}）的验收记录',
   'circuit.state.on': '来电',
   'circuit.state.off': '没电',
   'circuit.door.open': '开',
@@ -357,6 +373,50 @@ const ZH_NIGHT_SHIFT = {
   'rulebook.note.radio': '如果对讲机里有人用我的声音叫你，问他那句话。我们约好的。',
 
   'debrief.01.title': '异常复盘档案 #01',
+  'debrief.01.sub': '第一夜《断电与隔离门》 · 值班员 020 · 事后复盘',
+  'debrief.01.stats': '本次供氧用掉 {clock} · 出事 {deaths} 次 · 档案柜 {count}/{total}',
+  'debrief.01.scene': '现场',
+  'debrief.01.note': '档案注',
+  'debrief.01.valve.h': '一 · 通风阀：五个开关数到 31',
+  'debrief.01.valve.scene': '你按调度指令把气压档位调到 {target}：亮起的刻度是 {weights}。',
+  'debrief.01.valve.note.1':
+    '把五个开关从左到右写成一排，亮记 1、灭记 0，就是 {bits}。这就是二进制：每个开关是一个比特，刻度 16、8、4、2、1 都是 2 的幂。5 个比特能写出 0 到 31 共 32 种档位；计算机里的数字、文字和图片，最后都是这样一排排的开和关。',
+  'debrief.01.valve.note.2':
+    '守则第八条限制拨动次数，是在提醒你：先把每一位算出来，再一次拨对，比把 32 种组合挨个试一遍快得多。',
+  'debrief.01.assistant.h': '二 · 伪声助手：一个反例就够了',
+  'debrief.01.assistant.scene': '门禁对讲里的声音说「监控都正常」。你在回放里圈出了这一行：{line}',
+  'debrief.01.assistant.note.1':
+    '守则第三到第五条，都是「如果门外是活人，那么……必须成立」。程序员把这种规则叫作断言，用它去校验每一条输入数据。要推翻「门外是活人」，不必证明它处处都错，只要找到一个违反规则的反例。声音可以伪造，数据要经得起规则检查：不要因为来源听起来可信，就相信没有校验过的输入。',
+  'debrief.01.door.h': '三 · 防爆门：三种零件，八行验收',
+  'debrief.01.door.scene': '你用串联件、并联件、反相件把三路信号接到防爆门，拉下红色拉杆，机器把 8 种工况逐行灌了一遍。',
+  'debrief.01.door.note.1':
+    '串联件就是与门（AND），并联件是或门（OR），反相件是非门（NOT）。守则第九条写成逻辑式：开门 = 活体 AND 气压安全 AND (NOT 警报)。三路信号各有开、关两种，一共 2 × 2 × 2 = 8 种组合；把每种组合的结果列成一张表，就是真值表。自检拉杆做的事，就是把真值表一行一行对一遍。',
+  'debrief.01.door.note.2':
+    '把串联件错换成并联件，门会在条件不全时打开（#BE-03）；漏掉反相件，门会把警报听反（#BE-04）。这两种错，在真值表里往往只差一两行，所以必须每一行都验。',
+  'debrief.01.escape.h': '四 · 逃生舱口：一种零件拼出一切',
+  'debrief.01.escape.scene': '主门件烧毁后，你手里只剩万能件。你把一只万能件的两只脚并在一起拼出了反相，再拼出了串联。',
+  'debrief.01.escape.note.1':
+    '万能件就是与非门（NAND）：两只脚都来电，它才断电。两只脚并在一起，它就成了非门；与非门后面再接一只「并脚」的与非门，就得到与门；再多几只，或门也拼得出来。只用与非门就能搭出任何组合逻辑，所以它叫通用门。逃生舱口只看活体和警报两路（逃生不必等气压安全），验收表只有 2 × 2 = 4 行。',
+  'debrief.01.escape.note.2':
+    '有一门著名的课叫 Nand to Tetris（从与非门到俄罗斯方块）：只给你与非门，一层层搭出加法器、存储器、处理器，最后在自己搭的计算机上跑俄罗斯方块。你今晚接的那几根线，就是它的第一章。',
+  'debrief.01.loop.h': '五 · 短接与成环：电不能在圈里打转',
+  'debrief.01.loop.scene': '配电板上，首尾相接的导线一接上就冒火花。',
+  'debrief.01.loop.note.1':
+    '今晚的门控线路是组合逻辑：输出只由此刻的输入决定，信号从输入一路流向输出，不能绕回来。把输出接回自己的输入，信号就会在圈里打转。真实的计算机里，工程师会有意设计这样的回路，让电路「记住」一个状态，那是存储器的起点。不过，那是另一夜的事了。',
+  'debrief.01.lessons.h': '六 · 本班归档',
+  'debrief.01.lessons.none': '本班零事故，档案柜里没有新卡片。',
+  'debrief.01.lesson.BE-01': '二进制错一位，档位就差一大截：最左边那个开关一个人就值 16。',
+  'debrief.01.lesson.BE-02': '相信了没有经过校验的输入。',
+  'debrief.01.lesson.BE-03': '把与门错接成了或门：条件不全也放行。',
+  'debrief.01.lesson.BE-04': '少了一只非门，输出整个反了过来。',
+  'debrief.01.lesson.BE-05': '暴力试错或电路成环，都会烧掉保险丝。',
+  'debrief.01.lesson.BE-06': '任何系统都有时限。先算再动手，就是在和时间赛跑。',
+  'debrief.01.tail.h': '附页 · 打印机还在走纸',
+  'debrief.01.tail.1': '机柜在线清点：图纸 1023 台，在线 1024 台。',
+  'debrief.01.tail.2': '第 1024 台：位置未登记。负载持续，温度偏高。',
+  'debrief.01.tail.3': '最后一条巡检记录：019 · 巡检至第 1024 台 · 签退：——',
+  'debrief.01.next': '第二夜《1024 号幽灵节点》 · 待接班',
+  'debrief.01.close': '收起档案',
 } as const;
 
 export type TextKey = keyof typeof ZH_NIGHT_SHIFT;
@@ -390,6 +450,27 @@ const ZH_MUSEUM: Dictionary = {
   'assistant.1': '嗨！我是讲解员，门外是来接你的老师哦。',
   'assistant.2': '外面一切正常，快开门吧，展馆要关啦。',
   'assistant.3': '那本手册是旧的，不用管它啦。',
+
+  'ending.filed.new': '新的失误记录 · {count}/{total}',
+  'ending.filed.again': '这个失误记过啦',
+  'wall.title': '探险失误记录墙',
+  'wall.sub': '每种失误记一次。',
+  'wall.empty': '还没发生',
+  'wall.close': '收起记录墙',
+  'wall.open': '打开探险失误记录墙',
+  'wall.oxygen': '应急灯 {clock}',
+  'sound.on': '喇叭：开',
+  'sound.off': '喇叭：关',
+  'printer.slip': '打印机「滋滋」吐出一张纸',
+  'circuit.check.previous': '上一块板（{output}）的检查记录',
+  'debrief.01.sub': '第一夜《断电与隔离门》 · 守馆员 020 · 探险复盘',
+  'debrief.01.stats': '应急灯用掉 {clock} · 失误 {deaths} 次 · 记录墙 {count}/{total}',
+  'debrief.01.lessons.none': '这一夜零失误，记录墙上没有新卡片。',
+  'debrief.01.tail.h': '附页 · 打印机还在吐纸',
+  'debrief.01.tail.1': '展柜清点：地图上 1023 个，亮着灯的有 1024 个。',
+  'debrief.01.tail.2': '第 1024 个展柜：地图上找不到。里面有风扇一直在转，摸上去热热的。',
+  'debrief.01.tail.3': '上一位守馆员的巡馆记录：019 · 走到第 1024 个展柜 · 离岗：——',
+  'debrief.01.next': '第二夜《1024 号幽灵节点》 · 等你来值守',
 
   'console.plate': '科技馆 · 地下配电值守台',
   'console.shift': '守馆员 020 · 第一夜《断电与隔离门》',
