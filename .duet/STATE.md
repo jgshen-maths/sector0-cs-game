@@ -49,7 +49,7 @@
 ## 已知注意点
 - `CircuitIssue` 只带原因代码，UI 需自行映射到字典文本，切勿直接显示元件英文名。
 - 氧气默认 15 分钟、拨动上限默认 20 次，待试玩调参。
-- GitHub Pages 自动部署在 WO-06 引入（可复用 `gate` 工作流）；`vite-plugin-singlefile` 离线单文件构建移到 WO-28。
+- GitHub Pages 自动部署已由 2026-12-15 插队小工单提前补上：`.github/workflows/deploy-pages.yml` 在 push 到 `main` 与手动触发时构建并发布 `dist`（`vite.config.ts` 保持 `base: './'`）。WO-06 只需做皮肤切换与回归，部署部分核对即可。`vite-plugin-singlefile` 离线单文件构建移到 WO-28。
 
 ## PR 与 Tag 记录
 - WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1（已合并）
