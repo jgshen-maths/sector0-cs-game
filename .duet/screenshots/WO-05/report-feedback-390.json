@@ -19,11 +19,25 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "offenders": []
+    },
+    {
+      "step": "debrief-top",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "debrief-tail",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
     }
   ],
   "screenshots": [
     ".duet/screenshots/WO-05/390-01-ending-filed-new.png",
     ".duet/screenshots/WO-05/390-02-stamp-wall.png",
-    ".duet/screenshots/WO-05/390-03-printer-slip.png"
+    ".duet/screenshots/WO-05/390-03-printer-slip.png",
+    ".duet/screenshots/WO-05/390-04-debrief-top.png",
+    ".duet/screenshots/WO-05/390-05-debrief-tail.png"
   ]
 }
