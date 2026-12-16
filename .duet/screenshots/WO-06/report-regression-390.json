@@ -3,6 +3,36 @@
   "consoleErrors": [],
   "overflow": [
     {
+      "step": "museum-boot",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "museum-ending",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "museum-court",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "museum-printer",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "museum-debrief",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
       "step": "switch-to-museum",
       "scrollWidth": 390,
       "clientWidth": 390,
@@ -22,6 +52,11 @@
     }
   ],
   "screenshots": [
+    ".duet/screenshots/WO-06/390-01-museum-boot.png",
+    ".duet/screenshots/WO-06/390-02-museum-ending.png",
+    ".duet/screenshots/WO-06/390-03-museum-court.png",
+    ".duet/screenshots/WO-06/390-04-museum-printer.png",
+    ".duet/screenshots/WO-06/390-05-museum-debrief.png",
     ".duet/screenshots/WO-06/390-06-switch-to-museum.png",
     ".duet/screenshots/WO-06/390-07-night-cleared.png",
     ".duet/screenshots/WO-06/390-08-museum-cleared.png"
