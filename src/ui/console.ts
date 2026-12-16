@@ -9,6 +9,8 @@
  * - 音效（WO-05）：引擎状态前后对比出声音提示，交给 Web Audio 合成器；第一次点击 / 按键解锁
  * - 盖章墙（WO-05）：死亡档案徽章即档案柜把手，6 格档案墙；盖章时注明是否新档案入柜
  * - 交接班打印机（WO-05）：第一夜通关后吐出纸条，点开黑底琥珀《异常复盘档案 #01》
+ * - 氛围拨杆（WO-06）：「深夜值班 / 科技馆断电夜」一键切换，只换文本与材质，现场进度原样保留；
+ *   拨动时换台闪一下、滑出一张小纸条，并同步地址栏 `?skin=`（不跳转、不留历史）
  */
 import {
   ENDING_IDS,
@@ -18,8 +20,11 @@ import {
   formatClock,
   isNightCleared,
   isTextKey,
+  nextSkin,
   oxygenRatio,
   resolveText,
+  setSkin,
+  SKINS,
   type EndingId,
   type GameState,
   type TextKey,
@@ -68,6 +73,9 @@ const TICK_MS = 250;
 const MAX_STEP_MS = 1000;
 /** 通关后交班铃响过多久，打印机吐出复盘档案纸条。 */
 const PRINTER_DELAY_MS = 1200;
+/** 氛围拨杆：换台闪烁时长、切换纸条停留时长。 */
+const RETUNE_MS = 320;
+const SKIN_NOTE_MS = 2400;
 const BAYS: ReadonlyArray<{ id: string; title: TextKey }> = [
   { id: 'valve', title: 'console.bay.valve' },
   { id: 'log', title: 'console.bay.log' },
@@ -178,7 +186,31 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   const speaker = el('button', 'speaker');
   speaker.type = 'button';
   speaker.dataset.testid = 'speaker';
-  bar.append(plate, archive, oxygen, speaker);
+  // 氛围拨杆：左右两档，刻着两种夜晚的名字
+  const skinSwitch = el('button', 'skin-switch');
+  skinSwitch.type = 'button';
+  skinSwitch.dataset.testid = 'skin-switch';
+  skinSwitch.setAttribute('role', 'switch');
+  const skinLabel = el('span', 'skin-label');
+  const skinTrack = el('span', 'skin-track');
+  const skinOpts = SKINS.map((id) => {
+    const opt = el('span', 'skin-opt');
+    opt.dataset.skin = id;
+    return opt;
+  });
+  const skinKnob = el('i', 'skin-knob');
+  skinKnob.setAttribute('aria-hidden', 'true');
+  skinTrack.append(...skinOpts, skinKnob);
+  skinSwitch.append(skinLabel, skinTrack);
+  const tools = el('div', 'bar-tools');
+  tools.append(skinSwitch, speaker);
+  bar.append(plate, archive, oxygen, tools);
+
+  // 切换后滑出的小纸条（读屏同步播报）
+  const skinNote = el('p', 'skin-note');
+  skinNote.dataset.testid = 'skin-note';
+  skinNote.setAttribute('role', 'status');
+  skinNote.hidden = true;
 
   // ── 工位 ──
   const desk = el('main', 'desk');
@@ -300,7 +332,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   debrief.setAttribute('role', 'dialog');
   debrief.setAttribute('aria-modal', 'true');
 
-  root.append(bar, desk, ending, wall, debrief, boot);
+  root.append(bar, skinNote, desk, ending, wall, debrief, boot);
   host.replaceChildren(root);
 
   // ── 谜题工位 ──
@@ -367,6 +399,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     for (const view of views) view.paint(shift);
     paintEnding();
     paintSpeaker();
+    paintSkinSwitch();
     paintPrinter();
     if (!wall.hidden) paintWall();
     deck.setHum(humLevel(state, running));
@@ -406,12 +439,59 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     paintSpeaker();
   });
 
+  // ── 氛围拨杆 ──
+  /** 盖章演出中、档案层打开时不响应（和档案柜把手同一规则），免得半截演出换了措辞。 */
+  function skinLocked(): boolean {
+    return state.activeEnding !== null || root.dataset.layer !== undefined;
+  }
+  function paintSkinSwitch(): void {
+    const museum = state.skin === 'museum';
+    skinSwitch.setAttribute('aria-checked', String(museum));
+    skinSwitch.dataset.skin = state.skin;
+    skinSwitch.setAttribute('aria-label', t('ui.skin.switch', { name: t(`ui.skin.${state.skin}`) }));
+    skinSwitch.setAttribute('aria-disabled', String(skinLocked()));
+    skinLabel.textContent = t('ui.skin.label');
+    for (const opt of skinOpts) {
+      const id = opt.dataset.skin as (typeof SKINS)[number];
+      opt.textContent = t(`ui.skin.${id}`);
+      opt.dataset.on = String(id === state.skin);
+    }
+  }
+  let retuneTimer = 0;
+  let noteTimer = 0;
+  skinSwitch.addEventListener('click', () => {
+    if (skinLocked()) return;
+    const skin = nextSkin(state.skin);
+    commit({ ...shift, game: setSkin(state, skin) });
+    sound('toggle');
+    // 地址栏同步：刷新后仍是这种夜晚；不跳转、不留历史
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('skin', skin);
+      window.history.replaceState(window.history.state, '', url);
+    } catch {
+      /* 某些嵌入环境不允许改地址，忽略 */
+    }
+    if (!reducedMotion()) {
+      window.clearTimeout(retuneTimer);
+      root.classList.remove('retune');
+      void root.offsetWidth; // 重新触发动画
+      root.classList.add('retune');
+      retuneTimer = window.setTimeout(() => root.classList.remove('retune'), RETUNE_MS);
+    }
+    skinNote.textContent = t('ui.skin.switched', { name: t(`ui.skin.${skin}`) });
+    skinNote.hidden = false;
+    window.clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => (skinNote.hidden = true), SKIN_NOTE_MS);
+  });
+
   // ── 档案柜与复盘档案（对话层） ──
   let opener: HTMLElement | null = null;
   function openLayer(layer: HTMLElement, from: HTMLElement, focus: HTMLElement): void {
     opener = from;
     layer.hidden = false;
     root.dataset.layer = layer === wall ? 'wall' : 'debrief';
+    paintSkinSwitch();
     focus.focus({ preventScroll: true });
   }
   function closeLayers(): boolean {
@@ -420,6 +500,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     wall.hidden = true;
     debrief.hidden = true;
     delete root.dataset.layer;
+    paintSkinSwitch();
     opener?.focus({ preventScroll: true });
     opener = null;
     return true;
