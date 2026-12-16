@@ -7,14 +7,15 @@
 - 2026-12-14（NZDT）运行认领 `WO-03` 并完成。
 - 2026-12-15（NZDT）运行认领 `WO-04` 并完成。
 - 2026-12-16（NZDT）运行认领 `WO-05` 并完成。
+- 2026-12-17（NZDT）运行认领 `WO-06` 并完成（第一夜封版）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（审计见 `.duet/audit/WO-05.md`，截图见 `.duet/screenshots/WO-05/`）
-- **下一张待领工单**：**WO-06**（TODO，合并后打 Tag `v1.0-night1`）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（审计见 `.duet/audit/WO-06.md`，截图见 `.duet/screenshots/WO-06/`）
+- **下一张待领工单**：**WO-07**（TODO，第二夜开篇：开工前必须先写 `.duet/specs/night-02.md`）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-05）**：`npx tsc --noEmit` ✅ · `npx vitest run` 112/112 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 共 16 条全部通过 ✅（0 报错、0 横向溢出）
+- **最近门禁（WO-06）**：`npx tsc --noEmit` ✅ · `npx vitest run` 121/121 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 共 20 条全部通过 ✅（0 报错、0 横向溢出）
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
 - `gameState.ts`：`createGame` / `triggerEnding` / `rewind` / `advanceTime` / `shouldAutoRewind` / `archiveBadge` / `resolveText`（`locale → skin → key` 字典，`debrief.*` 键才允许术语）
@@ -49,21 +50,30 @@
 - 静音偏好只在本局有效，WO-07 存档系统一并保存。
 - e2e 扫描「0 术语」时必须排除 `data-testid="debrief"`（复盘档案允许术语），扫描范围是 `.s0` 的子节点而不是 `body`（游戏挂在 `#app` 里）。
 
+## 氛围皮肤速查（WO-06，给 WO-07 及以后）
+- 引擎：`SKINS`（拨杆两档顺序）、`parseSkin(raw)`（地址栏解析，不认识的值返回 `null`）、`nextSkin(skin)`、`setSkin(state, skin)`（同皮肤返回原对象）。
+- 控制台：顶部 `.bar-tools` 里的氛围拨杆 `[data-testid="skin-switch"]`（`role="switch"`，`aria-checked` = 科技馆），切换纸条 `[data-testid="skin-note"]`（2.4 秒后收起，`pointer-events: none`）。盖章演出中、档案层打开时拨杆不响应（`aria-disabled="true"`）。拨动时改写地址栏 `?skin=`（`replaceState`），`main.ts` 开机读取。
+- 科技馆材质全部写在 `console.css` 末尾的 `.s0[data-skin='museum']` 覆盖里，布局与深夜值班完全相同；第二夜起的新 UI 只要用 CSS 变量（`--panel`、`--phosphor`、`--amber`、`--danger` 等），科技馆就自动换色，额外材质再往末尾加覆盖。
+- WO-07 存档系统保存皮肤偏好时，地址栏 `?skin=` 优先于存档（老师的课堂链接要始终生效）。
+- 回归：`tests/skins.test.ts` 用同一脚本在两种皮肤下逐步比较引擎状态，并扫描科技馆字典里的深夜值班专用叫法；新的夜晚照此把整夜脚本加进去。`tests/e2e/regression.spec.ts` 是两种皮肤的整夜浏览器回归。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
+- **截图机器人的提交说明不要再写 `[skip ci]`**（WO-06 已去掉）：squash 合并会把分支上所有提交标题拼进 `main` 的提交说明，带了 `[skip ci]` 就会让 `main` 上的 Pages 部署整次跳过——WO-05 合并（`105ff82`）就是这样没有上线的。机器人用的是工作流自带令牌，推送本来就不会再触发工作流。Squash 合并时也请手写提交说明。
 - 本地有浏览器时可跑 `npm run e2e`；新的 UI 工单把用例加在 `tests/e2e/` 下。每个 spec 文件的报告要用自己的文件名（如 `report-puzzles-<宽度>.json`），否则会互相覆盖。
 - 震动、平移类动画不要加在整宽元素上（会被越界检查判溢出），只加在有内边距的内层区域。
 
 ## 已知注意点
 - `CircuitIssue` 只带原因代码，UI 需自行映射到字典文本，切勿直接显示元件英文名。
 - 氧气默认 15 分钟、拨动上限默认 20 次，待试玩调参。
-- GitHub Pages 自动部署已由 2026-12-15 插队小工单提前补上：`.github/workflows/deploy-pages.yml` 在 push 到 `main` 与手动触发时构建并发布 `dist`（`vite.config.ts` 保持 `base: './'`）。WO-06 只需做皮肤切换与回归，部署部分核对即可。`vite-plugin-singlefile` 离线单文件构建移到 WO-28。
+- GitHub Pages 自动部署：`.github/workflows/deploy-pages.yml` 在 push 到 `main` 与手动触发时构建并发布 `dist`（`vite.config.ts` 保持 `base: './'`）。WO-06 核对时发现 WO-05 合并没有触发部署（原因见上「Playwright 与 CI」），已修。`vite-plugin-singlefile` 离线单文件构建移到 WO-28。
 
 ## PR 与 Tag 记录
 - WO-01：https://github.com/jgshen-maths/sector0-cs-game/pull/1（已合并）
 - WO-02：https://github.com/jgshen-maths/sector0-cs-game/pull/2（已合并）
 - WO-03：https://github.com/jgshen-maths/sector0-cs-game/pull/3（已合并）
 - WO-04：https://github.com/jgshen-maths/sector0-cs-game/pull/4（已合并）
-- WO-05：见本单 PR（分支 `wo/05-audio-stamps-debrief`）
-- Tag：暂无（首个为 `v1.0-night1`，在 WO-06 合并后打）
+- WO-05：https://github.com/jgshen-maths/sector0-cs-game/pull/6（已合并）
+- WO-06：见本单 PR（分支 `wo/06-skins-regression`）
+- Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

@@ -2246,6 +2246,23 @@ button:focus-visible {
   background: #22190e;
 }
 
+/* 失误记录板：从深红档案柜换成展馆的橙色记录板 */
+.s0[data-skin='museum'] .archive {
+  border-color: #6a4520;
+  background: #1a1309;
+  text-shadow: 0 0 8px rgba(255, 138, 61, 0.45);
+}
+
+.s0[data-skin='museum'] .archive-lamps i {
+  background: #2e2010;
+}
+
+.s0[data-skin='museum'] .voice,
+.s0[data-skin='museum'] .monitor {
+  border-color: #22325a;
+  background: #0a1122;
+}
+
 /* 坏结局：深紫蓝底、橙色章，不震屏 */
 .s0[data-skin='museum'] .ending {
   background: radial-gradient(ellipse at center, rgba(42, 32, 96, 0.86), rgba(6, 8, 24, 0.95));

@@ -194,8 +194,9 @@ test('科技馆断电夜：?skin=museum 开机 → 失误盖章 → 一路修好
   await expect(sw).toHaveAttribute('aria-disabled', 'false');
   await expect(page.getByTestId('archive-badge')).toContainText('探险失误记录 1/6');
 
-  // 通风口 → 大门广播
-  await dial(page, goal);
+  // 通风口 → 大门广播（拉错后任务卡换了新档位，重新读）
+  const goal2 = await target(page);
+  await dial(page, goal2);
   await page.locator('.valve-lever').click();
   await expect(page.getByTestId('court')).toBeVisible();
   await expect(page.locator('.voice-label')).toHaveText('大门广播');
@@ -230,7 +231,7 @@ test('科技馆断电夜：?skin=museum 开机 → 失误盖章 → 一路修好
   await expect(debrief).toContainText('与非门');
   await expect(debrief.locator('.debrief-tail')).toContainText('展柜');
   const bits = await debrief.locator('.debrief-bits').getAttribute('aria-label');
-  expect(bits).toBe(goal.toString(2).padStart(5, '0'));
+  expect(bits).toBe(goal2.toString(2).padStart(5, '0'));
   await page.waitForTimeout(4500);
   await expectNoOverflow(page, 'museum-debrief');
   await shot(page, width, '05-museum-debrief');
