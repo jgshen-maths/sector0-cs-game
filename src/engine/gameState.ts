@@ -186,7 +186,21 @@ export function isNightCleared(state: GameState): boolean {
 }
 
 export function setSkin(state: GameState, skin: Skin): GameState {
-  return { ...state, skin };
+  return state.skin === skin ? state : { ...state, skin };
+}
+
+/** 两种氛围皮肤，顺序即氛围拨杆从左到右的两档。 */
+export const SKINS: readonly Skin[] = ['night-shift', 'museum'];
+
+/** 从地址栏等外部字符串解析皮肤；不认识的值返回 null（调用方回落到默认）。 */
+export function parseSkin(raw: string | null | undefined): Skin | null {
+  const v = (raw ?? '').trim().toLowerCase();
+  return (SKINS as readonly string[]).includes(v) ? (v as Skin) : null;
+}
+
+/** 氛围拨杆拨一下：在两种皮肤之间轮换。 */
+export function nextSkin(skin: Skin): Skin {
+  return SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length]!;
 }
 
 /** 顶部常驻徽章：「异常死亡档案 x/6」。 */
@@ -208,6 +222,9 @@ const ZH_NIGHT_SHIFT = {
   'ui.archiveBadge': '异常死亡档案 {count}/{total}',
   'ui.skin.night-shift': '深夜值班',
   'ui.skin.museum': '科技馆断电夜',
+  'ui.skin.label': '氛围',
+  'ui.skin.switch': '一键切换氛围（当前：{name}）',
+  'ui.skin.switched': '已切换至「{name}」· 现场进度原样保留',
   'ui.oxygen': '氧气余量',
 
   'ending.BE-01': '#BE-01 错码释气',
@@ -425,6 +442,14 @@ type Dictionary = Partial<Record<TextKey, string>>;
 /** 科技馆断电夜：只覆盖需要换语气的键，其余回落到深夜值班。 */
 const ZH_MUSEUM: Dictionary = {
   'ui.archiveBadge': '探险失误记录 {count}/{total}',
+  'ui.skin.switched': '换好啦：{name}。刚才修好的都还在。',
+  'ui.oxygen': '应急灯电量',
+  'assistant.glitch': '我我我——是——讲讲讲——解——员——',
+  'debrief.01.valve.scene': '你照着任务卡把通风口调到档位 {target}：亮起的刻度是 {weights}。',
+  'debrief.01.assistant.h': '二 · 大门广播：一个反例就够了',
+  'debrief.01.assistant.scene': '大门广播里的讲解员说「外面一切正常」。你在监控记录里圈出了这一行：{line}',
+  'debrief.01.door.h': '三 · 大门：三种零件，八行检查',
+  'debrief.01.door.scene': '你用串联件、并联件、反相件把三路信号接到大门，拉下红色拉杆，机器把 8 种情况一种一种试了一遍。',
   'ending.BE-01': '#BE-01 阀门打喷嚏',
   'ending.BE-02': '#BE-02 被录音机骗啦',
   'ending.BE-03': '#BE-03 门开得太随便',
