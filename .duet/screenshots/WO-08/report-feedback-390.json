@@ -1,0 +1,43 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "ending-filed-new",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "wall",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "printer-slip",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "debrief-top",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "debrief-tail",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-08/390-01-ending-filed-new.png",
+    ".duet/screenshots/WO-08/390-02-stamp-wall.png",
+    ".duet/screenshots/WO-08/390-03-printer-slip.png",
+    ".duet/screenshots/WO-08/390-04-debrief-top.png",
+    ".duet/screenshots/WO-08/390-05-debrief-tail.png"
+  ]
+}
