@@ -11,6 +11,8 @@
  * - 交接班打印机（WO-05）：第一夜通关后吐出纸条，点开黑底琥珀《异常复盘档案 #01》
  * - 氛围拨杆（WO-06）：「深夜值班 / 科技馆断电夜」一键切换，只换文本与材质，现场进度原样保留；
  *   拨动时换台闪一下、滑出一张小纸条，并同步地址栏 `?skin=`（不跳转、不留历史）
+ * - 存档与离岗（WO-07）：出事、通关、拨氛围、开关扬声器时回调 `onSave`；顶部「回主控大厅」
+ *   在本层还有未完成的现场时要按两次（3 秒内）才离开；盖章演出与档案层打开时不响应
  */
 import {
   ENDING_IDS,
@@ -76,6 +78,8 @@ const PRINTER_DELAY_MS = 1200;
 /** 氛围拨杆：换台闪烁时长、切换纸条停留时长。 */
 const RETUNE_MS = 320;
 const SKIN_NOTE_MS = 2400;
+/** 「回主控大厅」两次确认的有效时间。 */
+const EXIT_CONFIRM_MS = 3000;
 const BAYS: ReadonlyArray<{ id: string; title: TextKey }> = [
   { id: 'valve', title: 'console.bay.valve' },
   { id: 'log', title: 'console.bay.log' },
@@ -85,6 +89,20 @@ const BAYS: ReadonlyArray<{ id: string; title: TextKey }> = [
 export interface ConsoleHandle {
   update(state: GameState): void;
   readonly root: HTMLElement;
+}
+
+/** 偏好：随存档保存（WO-07）。 */
+export interface ConsolePrefs {
+  readonly muted: boolean;
+}
+
+export interface ConsoleOptions {
+  /** 开局时扬声器是否静音（存档里的偏好）。 */
+  readonly muted?: boolean;
+  /** 档案柜、交班记录、氛围或扬声器有变化时调用，由入口写进存档。 */
+  onSave?(game: GameState, prefs: ConsolePrefs): void;
+  /** 玩家按下「回主控大厅」并确认后调用；不传则不显示这个按钮。 */
+  onExit?(): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -147,7 +165,7 @@ function captionKey(id: EndingId): TextKey | null {
   return isTextKey(key) ? key : null;
 }
 
-export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHandle {
+export function mountConsole(host: HTMLElement, initial: GameState, options: ConsoleOptions = {}): ConsoleHandle {
   let shift: ShiftState = createShift(initial);
   let state = shift.game;
   let book: RulebookState = createRulebook(NIGHT1_RULEBOOK.length);
@@ -202,8 +220,13 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
   skinKnob.setAttribute('aria-hidden', 'true');
   skinTrack.append(...skinOpts, skinKnob);
   skinSwitch.append(skinLabel, skinTrack);
+  // 离岗：回主控大厅（只在入口提供了 onExit 时出现）
+  const exit = el('button', 'exit');
+  exit.type = 'button';
+  exit.dataset.testid = 'exit';
+  exit.hidden = !options.onExit;
   const tools = el('div', 'bar-tools');
-  tools.append(skinSwitch, speaker);
+  tools.append(skinSwitch, speaker, exit);
   bar.append(plate, archive, oxygen, tools);
 
   // 切换后滑出的小纸条（读屏同步播报）
@@ -400,6 +423,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     paintEnding();
     paintSpeaker();
     paintSkinSwitch();
+    paintExit();
     paintPrinter();
     if (!wall.hidden) paintWall();
     deck.setHum(humLevel(state, running));
@@ -416,6 +440,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
 
   // ── 声音 ──
   const deck = createSoundDeck();
+  if (options.muted) deck.setMuted(true);
   function sound(cue: CueId, delayMs = 0): void {
     root.dataset.cue = cue;
     deck.play(cue, delayMs);
@@ -437,6 +462,47 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     deck.unlock();
     deck.setMuted(!deck.muted);
     paintSpeaker();
+    persist();
+  });
+
+  // ── 存档 ──
+  function persist(): void {
+    options.onSave?.(state, { muted: deck.muted });
+  }
+
+  // ── 离岗 ──
+  let exitConfirm = false;
+  let exitTimer = 0;
+  /** 本层是否还有会丢掉的现场：开过工、没交班。 */
+  function hasLiveScene(): boolean {
+    if (isNightCleared(state)) return false;
+    return (
+      state.deathCount > 0 ||
+      Object.values(state.solved).some(Boolean) ||
+      shift.valve.flips > 0 ||
+      shift.circuit.wires.length > 0
+    );
+  }
+  function paintExit(): void {
+    exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
+    exit.dataset.confirm = String(exitConfirm);
+    exit.setAttribute('aria-disabled', String(skinLocked()));
+  }
+  exit.addEventListener('click', () => {
+    if (!options.onExit || skinLocked()) return;
+    if (hasLiveScene() && !exitConfirm) {
+      exitConfirm = true;
+      paintExit();
+      window.clearTimeout(exitTimer);
+      exitTimer = window.setTimeout(() => {
+        exitConfirm = false;
+        paintExit();
+      }, EXIT_CONFIRM_MS);
+      return;
+    }
+    window.clearTimeout(exitTimer);
+    persist();
+    options.onExit();
   });
 
   // ── 氛围拨杆 ──
@@ -492,6 +558,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     layer.hidden = false;
     root.dataset.layer = layer === wall ? 'wall' : 'debrief';
     paintSkinSwitch();
+    paintExit();
     focus.focus({ preventScroll: true });
   }
   function closeLayers(): boolean {
@@ -501,6 +568,7 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
     debrief.hidden = true;
     delete root.dataset.layer;
     paintSkinSwitch();
+    paintExit();
     opener?.focus({ preventScroll: true });
     opener = null;
     return true;
@@ -655,9 +723,17 @@ export function mountConsole(host: HTMLElement, initial: GameState): ConsoleHand
         printer.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
       }, PRINTER_DELAY_MS);
     }
+    const before = shift.game;
     shift = next;
     state = shift.game;
     paint();
+    if (
+      before.collected !== state.collected ||
+      before.skin !== state.skin ||
+      isNightCleared(before) !== isNightCleared(state)
+    ) {
+      persist();
+    }
   }
 
   function dispatch(action: ShiftAction | CircuitAction): void {
