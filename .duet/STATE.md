@@ -1,21 +1,23 @@
 # STATE · 当前进度与交接账本
 
 ## 运行模式
-- **全自动无人值守 27 天模式**：2026-12-13 至 2027-01-08，每天 09:00 NZDT 唤醒一次，每次只做 1 张工单，按 `ROLES.md` 的自动合并硬闸门执行。
+- **全自动无人值守 27 天模式**：2026-12-13 至 2027-01-08，每 8 小时定时唤醒（01:00 / 09:00 / 17:00 NZDT），每次唤醒只做 1 张工单，按 `ROLES.md` 的自动合并硬闸门执行。
 - **强制质量工作流**：每张工单必须走 `ROLES.md` 的 5 步 SOP（温故 → `plans/WO-xx.md` → 按案施工 → 门禁 → 双视角审计），落盘产物缺一即 FAIL。`WO-07` / `WO-14` / `WO-21` 开工前先写 `specs/night-02.md` / `night-03.md` / `night-04.md`。涉及剧情的工单同步更新 `LORE_LEDGER.md`。
 - 2026-12-13 运行认领 `WO-02` 并完成。
 - 2026-12-14（NZDT）运行认领 `WO-03` 并完成。
 - 2026-12-15（NZDT）运行认领 `WO-04` 并完成。
 - 2026-12-16（NZDT）运行认领 `WO-05` 并完成。
 - 2026-12-17（NZDT）运行认领 `WO-06` 并完成（第一夜封版）。
+- 2026-12-17 17:00（NZDT）运行认领 `WO-07` 并完成（第二夜立项 + B1 主控大厅与本地存档）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（审计见 `.duet/audit/WO-06.md`，截图见 `.duet/screenshots/WO-06/`）
-- **下一张待领工单**：**WO-07**（TODO，第二夜开篇：开工前必须先写 `.duet/specs/night-02.md`）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（审计见 `.duet/audit/WO-07.md`，截图见 `.duet/screenshots/WO-07/`）
+- **下一张待领工单**：**WO-08**（TODO，第二夜纯逻辑引擎；规格以 `.duet/specs/night-02.md` §1、§7 为准）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-06）**：`npx tsc --noEmit` ✅ · `npx vitest run` 121/121 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 共 20 条全部通过 ✅（0 报错、0 横向溢出）
+- **最近门禁（WO-07）**：`npx tsc --noEmit` ✅ · `npx vitest run` 149/149 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 共 26 条全部通过 ✅（0 报错、0 横向溢出；第一轮 6 条大厅用例因楼层按钮的 `aria-disabled` 被判禁用而超时，已改用 `data-enter`）
+- **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
 - `gameState.ts`：`createGame` / `triggerEnding` / `rewind` / `advanceTime` / `shouldAutoRewind` / `archiveBadge` / `resolveText`（`locale → skin → key` 字典，`debrief.*` 键才允许术语）
@@ -57,6 +59,13 @@
 - WO-07 存档系统保存皮肤偏好时，地址栏 `?skin=` 优先于存档（老师的课堂链接要始终生效）。
 - 回归：`tests/skins.test.ts` 用同一脚本在两种皮肤下逐步比较引擎状态，并扫描科技馆字典里的深夜值班专用叫法；新的夜晚照此把整夜脚本加进去。`tests/e2e/regression.spec.ts` 是两种皮肤的整夜浏览器回归。
 
+## 主控大厅与存档速查（WO-07，给 WO-08 及以后）
+- 引擎 `src/engine/hub.ts`（纯函数，无 DOM）：`NIGHTS`（四夜的 id / 序号 / `built`）、`NIGHT_ENDINGS`（每夜 6 个，`#BE-01`～`#BE-24`）、`SAVE_KEY = 'sector0.save.v1'`、`parseSave`（坏档、旧版本、陌生字段一律容错为新档）、`recordNight`（档案只并不减，通关不会被撤销，最快用时取小，无变化返回原对象）、`floorStatus`（cleared / open / locked / building）、`parseRoute` / `nightSearch` / `hallSearch`、`startSkin`（地址栏 `?skin=` > 存档 > 默认；带 `?skin=` 的链接不改写存档）、`createSaveStore`（localStorage 不可用或写满时退回内存，大厅显示「这台机器留不住交接记录」提示）。
+- **新的一夜上线时**：把 `NIGHTS` 里该夜的 `built` 改成 `true`，在 `main.ts` 的路由里接上该夜的挂载函数，并在 `hub.ts` 里补一个像 `night1Result` 的结算函数；该夜的结局编号用 `NIGHT_ENDINGS` 里预留的那 6 个。
+- 地址：裸地址 `/` 进大厅；`?night=1` 或旧链接 `?seed=` 直接进第一夜；未建成的夜晚回大厅。切层是整页跳转（`location.assign`），每夜各自挂载，不需要卸载逻辑。
+- 控制台 `mountConsole(host, game, { muted, onSave, onExit })`：出事、通关、拨氛围、开关扬声器时回调 `onSave`；顶部「回主控大厅」`[data-testid="exit"]`，有现场（出过事、解过题、拨过开关或接过线）时要按两次；盖章演出中与档案层打开时不响应。
+- 大厅 `src/ui/hub.ts`：`[data-testid="hall"]`、楼层按钮 `floor-1`～`floor-4`（`data-status`）、状态条 `lift-status`、档案灯 `hall-tally`、撕档 `hall-reset`（两次确认）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -75,5 +84,6 @@
 - WO-03：https://github.com/jgshen-maths/sector0-cs-game/pull/3（已合并）
 - WO-04：https://github.com/jgshen-maths/sector0-cs-game/pull/4（已合并）
 - WO-05：https://github.com/jgshen-maths/sector0-cs-game/pull/6（已合并）
-- WO-06：见本单 PR（分支 `wo/06-skins-regression`）
+- WO-06：https://github.com/jgshen-maths/sector0-cs-game/pull/7（已合并）
+- WO-07：见本单 PR（分支 `wo/07-hub-save`）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

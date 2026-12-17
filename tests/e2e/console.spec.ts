@@ -64,7 +64,7 @@ async function shot(page: Page, width: number, name: string, fullPage = false): 
 }
 
 async function boot(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/?night=1');
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(500); // 开机字幕淡出
 }
@@ -83,7 +83,7 @@ test.afterAll(({}, testInfo) => {
 test('开机字幕 → 控制台外壳：0 报错、0 横向溢出、0 术语', async ({ page }, testInfo) => {
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?night=1');
   await expect(page.locator('.boot-line').first()).toBeVisible();
   await page.waitForTimeout(900);
   await shot(page, width, '01-boot');
