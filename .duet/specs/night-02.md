@@ -117,7 +117,7 @@ B3 机柜间：1024 个机位排成 32 × 32 的矩阵，编号 1–1024（控�
 
 ## 4. 6 个 Bad Ending（编号续第一夜，四夜共 24 个）
 
-统一演出：3 秒盖章 + 0.5 秒倒带，不惩罚已完成进度（已封存的区段保留；`#BE-09` 倒带时补满冷却余量；`#BE-07` 倒带时退回出事前那一钳的次数）。盖章墙 6 格，标题「异常死亡档案柜 · B3」。
+统一演出：3 秒盖章 + 0.5 秒倒带，不惩罚已完成进度（已封存的区段保留；`#BE-09` 倒带时补满冷却余量；`#BE-07` 倒带时回到**第一次夹偏的那一钳之前**，那一钳之后的读数与封存记录撤回，夹偏的那一钳在封存记录上标出——`WO-08` 变更说明：原写「退回出事前那一钳的次数」会让玩家停在「已用 10 钳、还亮着不止 1 台」的死局里）。盖章墙 6 格，标题「异常死亡档案柜 · B3」。
 
 | 编号 | 名称（深夜值班 / 科技馆） | 触发条件 | 3 秒演出 | 盖章短句（深夜值班） | 盖章短句（科技馆） |
 |---|---|---|---|---|---|
@@ -157,19 +157,26 @@ B3 机柜间：1024 个机位排成 32 × 32 的矩阵，编号 1–1024（控�
 - 科技馆：展柜里只有一卷打了孔的纸带和 019 的胸牌（「如果你看到这张胸牌，我在地下四层。」）；附页「地下四层电报展厅：电报机自己响了 41 秒……」「第三夜《被污染的电报》 · 等你来值守」。
 - **未揭示**：纸带上被污染的内容、019 是否在 B4、谁在第三排敲柜门。留给 `WO-14` 写 `night-03.md`。
 
-## 7. 引擎接口草案（给 `WO-08`，可调整但须回写本文件）
+## 7. 引擎接口（`WO-08` 定稿：`src/engine/night2.ts`）
 
 ```ts
-type NightId = 'night-2';
-interface Night2State { lo: number; hi: number; probes: number; sealedLog: SealEntry[]; pending: Reading | null; echoAt: number[]; summoned: boolean; }
-createNight2(seed): Night2State
-clampCounts(s, k): { left: number; right: number }
-probe(s, k): Night2State          // 读数指向更大的一边；按种子在 echoAt 插入回声
-seal(s): Night2State | BE-08 / BE-10
-presentSeal(s, sealIndex): Night2State | BE-10
-pullPlug(s): cleared | BE-11 / BE-10
-delegateToCart(s): BE-07
-isEcho(reading, sealedLog): boolean
+NIGHT2_CABINETS = 1024; NIGHT2_GRID = 32; NIGHT2_PROBE_BUDGET = 10; NIGHT2_COOLING_MS = 12 分钟
+NIGHT2_HOT_CELSIUS = [38.0, 44.9]; NIGHT2_NORMAL_CELSIUS = [21.0, 26.9]   // 读数仪表装饰值，两档不重叠
+NIGHT2_HOT_LOAD = [86, 99]; NIGHT2_NORMAL_LOAD = [8, 34]                   // 只由（种子, 第几钳, 结论）决定，与热源远近无关
+Reading   { index, k, from, to, verdict: 'hot' | 'normal', celsius, load } // 只说钳子左边 [from, to]，to = k
+SealEntry { from, to, probe }
+Night2State { seed, size, budget, lo, hi, probes, pending, readings, sealedLog, history, status: 'searching' | 'fault' | 'cleared', fault, notice, wastedProbe }
+createNight2(seed, { size?, budget? })    // 上限不够收完时拒绝开局
+clampCounts(s, k) / isValidClamp / isBalanced（左右相差 ≤ 1）/ midpointClamp / litCount / probesNeeded(n) = ⌈log₂ n⌉ / isWinnable(s)
+probe(s, k)          // 读数指向台数多的一边；平手由 tieSide(seed, lo, hi, k) 决定。没封存再下钳 / 越界 / 只剩 1 台：只给 notice，不扣钳
+seal(s, 'left' | 'right')   // 封正常段则收窄；封偏热段 → fault 'sealedHot'
+pullPlug(s)          // 剩 1 台 → cleared；否则 fault 'pluggedEarly'
+rewindNight2(s)      // sealedHot / pluggedEarly 只清故障；probeBurnt 倒回第一次夹偏之前并记 wastedProbe
+ghostCabinet(s) / cellOf(n)（编号 → 32×32 行列）/ readingFigures(seed, index, verdict)
+NIGHT2_FAULT_ENDING = { probeBurnt: 'BE-07', sealedHot: 'BE-08', pluggedEarly: 'BE-11' }
 ```
 
-结局 ID：`BE-07` … `BE-12`，挂到 `EndingId` 时按夜分组（`WO-07` 存档已按夜分组保存）。
+与草案的差异（`WO-08` 变更说明）：
+- `seal(s)` 改为 `seal(s, side)`：由玩家决定拉左闸还是右闸（「左边偏热 ⇒ 封右边」这一步反推交给玩家），`#BE-08` 才有触发途径。
+- 第 11 钳不再由 `probe` 直接给结局编号，而是给故障码 `probeBurnt`；`EndingId` 类型扩充到 `BE-07`～`BE-12`、`#BE-09` 冷却超时、`#BE-10` 串线回声（`isEcho` / `presentSeal`）、`#BE-12` 敲柜门（`summoned`）、`delegateToCart` 由 `WO-09` 接上。
+- 结局按夜分组沿用 `hub.NIGHT_ENDINGS['night-2']`。
