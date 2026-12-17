@@ -1,0 +1,50 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "valve-start",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-01",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "valve-restored",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "refuted",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-02",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "after-rewind",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-09/390-01-valve-start.png",
+    ".duet/screenshots/WO-09/390-02-ending-BE-01.png",
+    ".duet/screenshots/WO-09/390-03-valve-restored-court.png",
+    ".duet/screenshots/WO-09/390-04-evidence-circled.png",
+    ".duet/screenshots/WO-09/390-05-refuted-glitch.png",
+    ".duet/screenshots/WO-09/390-06-ending-BE-02.png"
+  ]
+}

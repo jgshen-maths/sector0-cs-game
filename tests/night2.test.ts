@@ -14,11 +14,14 @@ import {
   cellOf,
   clampCounts,
   createNight2,
+  echoConflictRows,
+  isEcho,
   ghostCabinet,
   isBalanced,
   isWinnable,
   litCount,
   midpointClamp,
+  presentSeal,
   probe,
   probesNeeded,
   pullPlug,
@@ -35,9 +38,14 @@ function sealNormal(s: Night2State): Night2State {
   return seal(s, r.verdict === 'hot' ? 'right' : 'left');
 }
 
-/** 一钳：下钳 + 封存正常段。 */
+/**
+ * 一钳：下钳 + 封存正常段。读数若是串线回声（WO-09），先拿冲突的封存记录驳回，再在同一钳位重新下钳。
+ */
 function step(s: Night2State, k: number): Night2State {
-  const after = probe(s, k);
+  let after = probe(s, k);
+  while (after.pending && isEcho(after.pending, after.sealedLog)) {
+    after = probe(presentSeal(after, echoConflictRows(after.pending, after.sealedLog)[0]!), k);
+  }
   return after.pending ? sealNormal(after) : after;
 }
 
@@ -61,10 +69,10 @@ describe('第二夜 · 常量与规格一致', () => {
     expect(NIGHT2_COOLING_MS).toBe(12 * 60 * 1000);
   });
 
-  it('故障映射到第二夜预留的结局编号，互不相同', () => {
+  it('故障映射到第二夜预留的结局编号，6 个编号恰好用满（WO-09：两种听信回声的错共用 #BE-10）', () => {
     const codes = Object.values(NIGHT2_FAULT_ENDING);
-    expect(new Set(codes).size).toBe(codes.length);
-    for (const code of codes) expect(NIGHT_ENDINGS['night-2']).toContain(code);
+    expect([...new Set(codes)].sort()).toEqual([...NIGHT_ENDINGS['night-2']].sort());
+    expect(codes.filter((c) => c === 'BE-10')).toHaveLength(2);
     expect(NIGHT2_FAULT_ENDING.probeBurnt).toBe('BE-07');
     expect(NIGHT2_FAULT_ENDING.sealedHot).toBe('BE-08');
     expect(NIGHT2_FAULT_ENDING.pluggedEarly).toBe('BE-11');

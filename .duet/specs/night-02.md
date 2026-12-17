@@ -43,6 +43,7 @@ B3 机柜间：1024 个机位排成 32 × 32 的矩阵，编号 1–1024（控�
 - 处理：玩家在右侧**封存记录**里点出与回声冲突的那一行，拍「举证驳回」→ 回声被红笔划掉，盖出守则第七条原文，**这一钳不扣次数**，可重新下钳。
 - 选错行举证、把真读数当回声驳回、或按回声去拉闸 / 拔电源 → `#BE-10`。
 - 与第一夜谜题二的变奏：第一夜是在别人的日志里找违规行；第二夜是**拿你自己的封存记录当证据**去驳回读数。
+- `WO-09` 定稿细节：回声顶替这一钳的真读数（计数表照跳一格，驳回成立才退回）；回声说的是**某一行封存记录内部的一截**，所以冲突的封存行唯一；仪表值取偏热档。回声只冲着亲手下钳的值班员（巡检车摸不到回声）。每个钳号的回声只来一次，倒带后不再来；驳回后同一钳号重下一定是真读数。回声挂着时再下钳，提示与真读数挂着时相同（「先处理读数」），不泄题。`#BE-10` 倒带只清故障，回声或真读数原样挂着。
 
 ### 1.5 诡辩角色：巡检车 7 号（深夜值班）/ 导览机器人小圆（科技馆）
 一台自动巡检车停在机柜间门口，用平稳的合成音给建议。它说的每一句都能被守则推翻：
@@ -50,9 +51,11 @@ B3 机柜间：1024 个机位排成 32 × 32 的矩阵，编号 1–1024（控�
 2. 「热源就是 1024 号。铭牌上写着呢，直接拔吧。」——此时若还剩不止 1 台亮着就拔电源，`#BE-11`（守则第八、十一条）。
 3. 回声出现时：「新读数总比旧记录准。照新读数拉闸吧。」——照做即 `#BE-10`（守则第七条）。
 巡检车不会因为举证而崩溃（避免和第一夜伪声助手重复）；它只是在玩家每次做对时安静地说「记录在案」。全夜通关时它说：「巡检完成。……我刚才说的，都不对，对吗？」然后熄灯。
+- `WO-09` 定稿：巡检车每次夹在亮着那段的第一台（左边 1 台），只封正常段，一台一台摸，第 11 台烧穿；只剩 2 台时它收到 1 台就停下，不替玩家拔电源。话头时机（`cartRemark`）：开局与平时说第 1 句；第 5 钳起还没收完时说第 2 句；回声挂着时说第 3 句；封存正常段或驳回回声的那一步说「记录在案」；通关说告别那句；出事的盖章演出里不说话。
 
 ### 1.6 召唤：柜门后的敲击（`#BE-12`）
 冷却余量过半后，机柜间深处传来敲柜门的声音，节奏是「三短一长」，监控画面上第三排某个柜门缝里夹着一张工牌，号码 019。控制台弹出一行：「有人在第三排敲柜门。」并出现「过去看看」按钮（只出现一次，持续到该夜结束）。按下即 `#BE-12`（守则第十条）。019 的批注提醒「它敲柜门的节奏和我一样。那不是我。」——这是对第四夜「用我的声音叫你」的二次铺垫。
+- `WO-09` 定稿：敲门在冷却余量用掉一半的那一刻开始（`NIGHT2_KNOCK_AT_MS`），之后一直敲到该夜结束（`#BE-09` 补满冷却、`#BE-12` 倒带后都还在）；`#BE-12` 倒带只清故障，不扣冷却余量。柜门位置 `knockCabinet(seed)` 在第三排（65–96 号）。
 
 ## 2. 《夜班巡检守则 #02》全文（给 `WO-11`）
 
@@ -180,3 +183,29 @@ NIGHT2_FAULT_ENDING = { probeBurnt: 'BE-07', sealedHot: 'BE-08', pluggedEarly: '
 - `seal(s)` 改为 `seal(s, side)`：由玩家决定拉左闸还是右闸（「左边偏热 ⇒ 封右边」这一步反推交给玩家），`#BE-08` 才有触发途径。
 - 第 11 钳不再由 `probe` 直接给结局编号，而是给故障码 `probeBurnt`；`EndingId` 类型扩充到 `BE-07`～`BE-12`、`#BE-09` 冷却超时、`#BE-10` 串线回声（`isEcho` / `presentSeal`）、`#BE-12` 敲柜门（`summoned`）、`delegateToCart` 由 `WO-09` 接上。
 - 结局按夜分组沿用 `hub.NIGHT_ENDINGS['night-2']`。
+
+`WO-09` 进阶机制定稿：
+
+```ts
+NIGHT2_KNOCK_AT_MS = NIGHT2_COOLING_MS / 2; NIGHT2_ECHO_FROM_PROBE = 3
+NIGHT2_ENDING_IDS = ['BE-07', 'BE-08', 'BE-09', 'BE-10', 'BE-11', 'BE-12']; type Night2EndingId
+Night2State += { coolingMs, coolingTotalMs, echoAt, echoesHeard, struck: StruckEcho[], knocked }
+Night2Options += { coolingMs?, echoAt? }        // echoAt: [] 关闭回声（测试用）
+Night2Fault = probeBurnt | sealedHot | overheated | echoHeeded | echoMisjudged | pluggedEarly | leftPost
+Night2Notice += nothingToPresent | noSuchRow
+NIGHT2_FAULT_ENDING: 7 个故障码 → 6 个编号（echoHeeded、echoMisjudged 都是 BE-10）；night2Ending(s)
+echoPlan(seed, budget)                    // 1–2 个钳号，取自第 3 钳到上限
+isEcho(reading, sealedLog) / echoConflictRows(reading, sealedLog)
+presentSeal(s, row)                       // 驳回成立：钳数、读数、倒带快照精确退回，struck 记一笔
+seal / pullPlug 遇回声 → echoHeeded       // 照回声拉闸 / 拔电源
+tickNight2(s, dtMs)                       // 只在巡检中走字；过半锁存 knocked；归零 overheated
+answerKnock(s)                            // knocked 之后 → leftPost
+cartStep(s) / delegateToCart(s)           // 巡检车，第 11 台 probeBurnt
+cartRemark(prev, next)                    // offerSweep | nameplate | trustNew | noted | farewell | null
+knockCabinet(seed)                        // 第三排的柜门
+rewindNight2                              // overheated 补满冷却；probeBurnt 连同之后划掉的回声一起撤回
+```
+
+与草案的差异（`WO-09` 变更说明）：
+- 不扩充第一夜的 `EndingId` / `ENDING_IDS`（它驱动第一夜 6 格盖章墙与存档清洗），第二夜另设 `Night2EndingId`，与 `hub.NIGHT_ENDINGS['night-2']` 逐项对齐并单测；控制台如何同时承载两夜的盖章由 `WO-10` 决定。
+- `#BE-10` 拆成两个故障码：`echoHeeded`（照回声行动）与 `echoMisjudged`（举证举错），结局相同，供复盘档案区分教训。
