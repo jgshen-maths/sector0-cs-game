@@ -10,14 +10,15 @@
 - 2026-12-17（NZDT）运行认领 `WO-06` 并完成（第一夜封版）。
 - 2026-12-17 17:00（NZDT）运行认领 `WO-07` 并完成（第二夜立项 + B1 主控大厅与本地存档）。
 - 2026-12-18 01:00（NZDT）运行认领 `WO-08` 并完成（第二夜纯逻辑引擎）。
+- 2026-12-18 09:00（NZDT）运行认领 `WO-09` 并完成（第二夜进阶机制与 6 个结局判定）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（审计见 `.duet/audit/WO-08.md`）
-- **下一张待领工单**：**WO-09**（TODO，第二夜进阶机制：串线回声与举证、冷却超时、巡检车、敲柜门、6 个结局判定；规格以 `.duet/specs/night-02.md` §1.4–§1.6、§3、§4、§7 为准）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（审计见 `.duet/audit/WO-09.md`）
+- **下一张待领工单**：**WO-10**（TODO，第二夜机柜矩阵可视化控制台 UI：32×32 灯阵、分段钳与计数表、封存记录与举证、冷却余量、巡检车与敲门；接口见下「第二夜进阶机制速查」）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-08）**：`npx tsc --noEmit` ✅ · `npx vitest run` 174/174 ✅（新增 `tests/night2.test.ts` 25 条）· `npm run build` ✅ · GitHub Actions `gate` 见本单 PR（纯引擎工单，无新增浏览器用例）
+- **最近门禁（WO-09）**：`npx tsc --noEmit` ✅ · `npx vitest run` 199/199 ✅（新增 `tests/night2-advanced.test.ts` 25 条）· `npm run build` ✅ · GitHub Actions `gate` 见本单 PR（纯引擎工单，无新增浏览器用例）
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
@@ -76,6 +77,15 @@
 - WO-09 接回声时注意：`readings` 与 `probes` 一一对应（烧穿那一钳没有读数），回声那一钳「不算次数」，需要让 `probes` 回退且不进 `history`，否则 `rewindNight2` 的落点会错；`isWinnable` 的单调性依赖「读数总指向多的一边」，回声不能改这条。
 - 读数仪表：`celsius` / `load` 只由（种子, 第几钳, 结论）决定，两档区间不重叠；不要在 UI 上把数值做成「越近越热」。
 
+## 第二夜进阶机制速查（WO-09，给 WO-10 及以后）
+- 接口全文见 `.duet/specs/night-02.md` §7「WO-09 进阶机制定稿」。全部在 `src/engine/night2.ts`，仍无 DOM、无玩家文本。
+- 结局：`night2Ending(s)` 给 `BE-07`～`BE-12`（`Night2EndingId`，**不是**第一夜的 `EndingId`）。第一夜 `gameState.ENDING_IDS` 未改；WO-10 接控制台时决定第二夜的盖章层与档案墙怎么取（`hub.NIGHT_ENDINGS['night-2']` 与 `NIGHT2_ENDING_IDS` 逐项相同）。字典要补 `ending.BE-07`～`BE-12` 名称与短句（两种皮肤，原文见规格 §4）。
+- 回声：`isEcho(s.pending, s.sealedLog)` 为真时就是回声，但 **UI 不得据此给任何提示**（回声挂着时再下钳的提示与真读数相同 `sealFirst`），只用于演出（如驳回后的红笔）。举证 `presentSeal(s, row)`，`row` 是封存记录下标（从 0 起）；驳回成立后 `struck` 多一条、钳数退回，盖第七条原文。
+- 冷却：控制台计时循环调 `tickNight2(s, dt)`（和第一夜一样单步最多 1 秒、页面隐藏时暂停）；`coolingMs / coolingTotalMs` 驱动顶部冷却表；`knocked` 从假变真时播敲门声、显示「过去看看」按钮（建议离主操作区远一点，防误触），按下调 `answerKnock`。
+- 巡检车：「交给巡检车」按钮可以逐步调 `cartStep` 做动画（每步一钳，计数表跳一格），也可以直接 `delegateToCart`。话头 `cartRemark(prev, next)`。
+- 倒带：一律 `rewindNight2`。`#BE-09` 补满冷却；`#BE-07` 回到第一次夹偏之前（`wastedProbe`），划掉的回声跟着撤回；其余只清故障，挂着的读数原样挂着。
+- WO-08 审计的非阻断建议（夹偏后的轻微征兆）仍可用 `isWinnable(s)` 实现，WO-10 / WO-12 自行决定，不要直说「你夹偏了」。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -96,5 +106,6 @@
 - WO-05：https://github.com/jgshen-maths/sector0-cs-game/pull/6（已合并）
 - WO-06：https://github.com/jgshen-maths/sector0-cs-game/pull/7（已合并）
 - WO-07：https://github.com/jgshen-maths/sector0-cs-game/pull/8（已合并）
-- WO-08：见本单 PR（分支 `wo/08-night2-engine`）
+- WO-08：https://github.com/jgshen-maths/sector0-cs-game/pull/9（已合并）
+- WO-09：见本单 PR（分支 `wo/09-night2-advanced`）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

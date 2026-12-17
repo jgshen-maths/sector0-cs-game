@@ -9,8 +9,11 @@
  * 每次下钳，读数指向台数更多的那一边；两边一样多时由 (种子, lo, hi, k) 决定。
  * 于是夹正中 10 钳必收到 1 台，任何一钳夹偏都会在第 11 钳烧穿。
  *
- * 本文件不含玩家可见文本，也不碰 DOM。串线回声、冷却超时、巡检车、敲柜门与
- * 6 个结局的完整判定由 WO-09 接上；这里的故障码经 NIGHT2_FAULT_ENDING 映射到结局编号。
+ * WO-09 接上进阶机制：串线回声与举证驳回（第七条）、冷却余量超时（第二条）、
+ * 巡检车「一台一台摸」（第三、九条）、柜门后的敲击（第十条），以及 6 个结局的完整判定。
+ *
+ * 本文件不含玩家可见文本，也不碰 DOM。故障码经 NIGHT2_FAULT_ENDING 映射到结局编号；
+ * 巡检车该说哪句话只给话头代码（cartRemark），文本由 UI 工单走字典。
  */
 import { createRng, type Seed } from './gameState';
 
@@ -20,8 +23,15 @@ export const NIGHT2_CABINETS = 1024;
 export const NIGHT2_GRID = 32;
 /** 分段钳每晚只能下 10 次（守则第三条）；第 11 次探针烧穿。 */
 export const NIGHT2_PROBE_BUDGET = 10;
-/** 冷却余量（守则第二条）。超时判定在 WO-09。 */
+/** 冷却余量（守则第二条）。归零即 #BE-09。 */
 export const NIGHT2_COOLING_MS = 12 * 60 * 1000;
+/** 冷却余量用掉一半时，柜门后开始敲（只按开局总量算，补满冷却后不再重敲）。 */
+export const NIGHT2_KNOCK_AT_MS = NIGHT2_COOLING_MS / 2;
+/** 串线回声最早出现在第几钳：此时封存记录至少已有 2 行。 */
+export const NIGHT2_ECHO_FROM_PROBE = 3;
+/** 第二夜的 6 个结局编号（与 hub.NIGHT_ENDINGS['night-2'] 对齐）。 */
+export const NIGHT2_ENDING_IDS = ['BE-07', 'BE-08', 'BE-09', 'BE-10', 'BE-11', 'BE-12'] as const;
+export type Night2EndingId = (typeof NIGHT2_ENDING_IDS)[number];
 
 /** 读数仪表的装饰区间（闭区间）。两档互不重叠，看数字也能读出结论，但数字与热源离多远无关。 */
 export const NIGHT2_HOT_CELSIUS = [38.0, 44.9] as const;
@@ -53,15 +63,37 @@ export interface SealEntry {
   readonly probe: number;
 }
 
-/** 违反守则的故障：第 11 钳（第三条）/ 封了偏热的一段（第六条）/ 没收到 1 台就拔电源（第八条）。 */
-export type Night2Fault = 'probeBurnt' | 'sealedHot' | 'pluggedEarly';
+/**
+ * 违反守则的故障：
+ * - probeBurnt：第 11 钳（第三条），含巡检车一路摸到第 11 台；
+ * - sealedHot：封了偏热的一段（第六条）；
+ * - overheated：冷却余量归零（第二条）；
+ * - echoHeeded：照串线回声拉闸 / 拔电源（第七条）；
+ * - echoMisjudged：举证举错——把真读数当回声驳回，或点错了封存记录行（第七条）；
+ * - pluggedEarly：没收到 1 台就拔电源（第八条）；
+ * - leftPost：听见敲柜门，离开控制台过去看（第十条）。
+ */
+export type Night2Fault =
+  | 'probeBurnt'
+  | 'sealedHot'
+  | 'overheated'
+  | 'echoHeeded'
+  | 'echoMisjudged'
+  | 'pluggedEarly'
+  | 'leftPost';
 
 /** 只给提示、不出事、不扣钳的拒绝。 */
-export type Night2Notice = 'sealFirst' | 'nothingToSeal' | 'onlyOne' | 'outOfRange';
+export type Night2Notice = 'sealFirst' | 'nothingToSeal' | 'onlyOne' | 'outOfRange' | 'nothingToPresent' | 'noSuchRow';
 
 export type Night2Status = 'searching' | 'fault' | 'cleared';
 
 /** 每一钳下去之前的现场快照（倒带用）。 */
+/** 被举证驳回、红笔划掉的一条串线回声，以及驳回它用的是第几行封存记录（从 0 起）。 */
+export interface StruckEcho {
+  readonly reading: Reading;
+  readonly row: number;
+}
+
 export interface Night2Snapshot {
   readonly lo: number;
   readonly hi: number;
@@ -87,20 +119,44 @@ export interface Night2State {
   readonly notice: Night2Notice | null;
   /** 最近一次烧穿时，夹偏的是第几钳（倒带后仍保留，供 UI 标出）；没有则为 null。 */
   readonly wastedProbe: number | null;
+  /** 冷却余量（毫秒）。 */
+  readonly coolingMs: number;
+  readonly coolingTotalMs: number;
+  /** 本夜会出串线回声的钳号（开局由种子定）。 */
+  readonly echoAt: readonly number[];
+  /** 已经驳回过回声的钳号：同一钳号的回声只来一次，倒带后也不再来。 */
+  readonly echoesHeard: readonly number[];
+  /** 被划掉的回声（复盘与封存记录旁的红笔用）。 */
+  readonly struck: readonly StruckEcho[];
+  /** 柜门后开始敲了（冷却余量过半那一刻锁存，持续到该夜结束）。 */
+  readonly knocked: boolean;
 }
 
 /** 故障码 → 第二夜结局编号（与 hub.NIGHT_ENDINGS['night-2'] 对齐）。 */
-export const NIGHT2_FAULT_ENDING: Readonly<Record<Night2Fault, string>> = {
+export const NIGHT2_FAULT_ENDING: Readonly<Record<Night2Fault, Night2EndingId>> = {
   probeBurnt: 'BE-07',
   sealedHot: 'BE-08',
+  overheated: 'BE-09',
+  echoHeeded: 'BE-10',
+  echoMisjudged: 'BE-10',
   pluggedEarly: 'BE-11',
+  leftPost: 'BE-12',
 };
+
+/** 当前出事对应的结局编号；没出事为 null。 */
+export function night2Ending(s: Pick<Night2State, 'status' | 'fault'>): Night2EndingId | null {
+  return s.status === 'fault' && s.fault ? NIGHT2_FAULT_ENDING[s.fault] : null;
+}
 
 export interface Night2Options {
   /** 机位数，默认 1024（测试可缩小）。 */
   size?: number;
   /** 下钳上限，默认 10。 */
   budget?: number;
+  /** 冷却余量（毫秒），默认 12 分钟。 */
+  coolingMs?: number;
+  /** 指定会出回声的钳号（测试用；传 [] 关闭回声）。默认由种子定。 */
+  echoAt?: readonly number[];
 }
 
 /** 收到 1 台至少要几钳：⌈log₂ n⌉。 */
@@ -122,6 +178,8 @@ export function createNight2(seed: Seed, options: Night2Options = {}): Night2Sta
   if (!Number.isInteger(budget) || budget < probesNeeded(size)) {
     throw new RangeError(`下钳上限 ${budget} 不够收完 ${size} 台（至少 ${probesNeeded(size)}）`);
   }
+  const coolingMs = options.coolingMs ?? NIGHT2_COOLING_MS;
+  if (!Number.isFinite(coolingMs) || coolingMs <= 0) throw new RangeError(`冷却余量必须为正：${coolingMs}`);
   return {
     seed,
     size,
@@ -137,7 +195,31 @@ export function createNight2(seed: Seed, options: Night2Options = {}): Night2Sta
     fault: null,
     notice: null,
     wastedProbe: null,
+    coolingMs,
+    coolingTotalMs: coolingMs,
+    echoAt: options.echoAt ? [...new Set(options.echoAt)].sort((a, b) => a - b) : echoPlan(seed, budget),
+    echoesHeard: [],
+    struck: [],
+    knocked: false,
   };
+}
+
+/**
+ * 本夜哪几钳会出串线回声：1–2 个，取自第 3 钳到上限，互不相同，只由 (种子, 上限) 决定。
+ * 上限不到 3 钳的小现场没有回声。
+ */
+export function echoPlan(seed: Seed, budget: number = NIGHT2_PROBE_BUDGET): readonly number[] {
+  const slots: number[] = [];
+  for (let i = NIGHT2_ECHO_FROM_PROBE; i <= budget; i++) slots.push(i);
+  if (slots.length === 0) return [];
+  const rng = createRng(`night2|echoplan|${typeof seed}:${seed}|${budget}`);
+  const count = Math.min(slots.length, rng() < 0.5 ? 1 : 2);
+  const picked: number[] = [];
+  for (let n = 0; n < count; n++) {
+    const at = Math.floor(rng() * slots.length);
+    picked.push(slots.splice(at, 1)[0]!);
+  }
+  return picked.sort((a, b) => a - b);
 }
 
 export function litCount(s: Pick<Night2State, 'lo' | 'hi'>): number {
@@ -200,10 +282,17 @@ function withNotice(s: Night2State, notice: Night2Notice): Night2State {
 
 /**
  * 下钳：夹在第 k 台，温度表回报 [lo, k] 是否偏热。
- * 读数没封存前不能再下钳；只剩 1 台不能下钳；第 budget + 1 钳烧穿。
+ * 读数没处理前不能再下钳；只剩 1 台不能下钳；第 budget + 1 钳烧穿。
+ * 值班员亲手下钳、钳号在回声计划里且没驳回过、封存记录已有 ≥ 2 行时，
+ * 温度表回来的是一条串线回声（照扣钳，驳回成立才退回）。
  */
 export function probe(s: Night2State, k: number): Night2State {
+  return probeBy(s, k, 'player');
+}
+
+function probeBy(s: Night2State, k: number, by: 'player' | 'cart'): Night2State {
   if (s.status !== 'searching') return s;
+  // 回声挂着时也只给同一句「先处理读数」，不泄露它是回声。
   if (s.pending) return withNotice(s, 'sealFirst');
   if (litCount(s) < 2) return withNotice(s, 'onlyOne');
   if (!isValidClamp(s, k)) return withNotice(s, 'outOfRange');
@@ -215,11 +304,76 @@ export function probe(s: Night2State, k: number): Night2State {
     return { ...s, probes, history, status: 'fault', fault: 'probeBurnt', notice: null };
   }
 
+  const echoDue =
+    by === 'player' &&
+    s.echoAt.includes(probes) &&
+    !s.echoesHeard.includes(probes) &&
+    s.sealedLog.length >= NIGHT2_ECHO_FROM_PROBE - 1;
+  const reading = echoDue ? echoReading(s, probes, k) : trueReading(s, probes, k);
+  return { ...s, probes, history, pending: reading, readings: [...s.readings, reading], notice: null };
+}
+
+function trueReading(s: Night2State, index: number, k: number): Reading {
   const { left, right } = clampCounts(s, k);
   const ghostSide: ClampSide = left > right ? 'left' : right > left ? 'right' : tieSide(s.seed, s.lo, s.hi, k);
   const verdict: Verdict = ghostSide === 'left' ? 'hot' : 'normal';
-  const reading: Reading = { index: probes, k, from: s.lo, to: k, verdict, ...readingFigures(s.seed, probes, verdict) };
-  return { ...s, probes, history, pending: reading, readings: [...s.readings, reading], notice: null };
+  return { index, k, from: s.lo, to: k, verdict, ...readingFigures(s.seed, index, verdict) };
+}
+
+/**
+ * 串线回声：说某一行封存记录内部的一截 [a, b] 偏热。
+ * 只由 (种子, 第几钳, 封存记录条数) 决定；仪表值取偏热档，但和同一钳的真读数用不同的随机流。
+ */
+function echoReading(s: Night2State, index: number, k: number): Reading {
+  const rng = createRng(`night2|echo|${typeof s.seed}:${s.seed}|${index}|${s.sealedLog.length}`);
+  const row = s.sealedLog[Math.floor(rng() * s.sealedLog.length)]!;
+  const span = row.to - row.from + 1;
+  const a = row.from + Math.floor(rng() * span);
+  const b = a + Math.floor(rng() * (row.to - a + 1));
+  const figures = readingFigures(`echo|${typeof s.seed}:${s.seed}`, index, 'hot');
+  return { index, k, from: a, to: b, verdict: 'hot', ...figures };
+}
+
+/** 读数说的那一段和哪几行封存记录相交（行号从 0 起）。 */
+export function echoConflictRows(reading: Pick<Reading, 'from' | 'to'>, sealedLog: readonly SealEntry[]): number[] {
+  const rows: number[] = [];
+  sealedLog.forEach((e, i) => {
+    if (reading.from <= e.to && e.from <= reading.to) rows.push(i);
+  });
+  return rows;
+}
+
+/**
+ * 守则第七条的规则化判定：说「偏热」、且所指区段与封存记录相交的读数，就是串线回声。
+ * 真读数永远只说当前亮着的那段，与任何封存记录都不相交。
+ */
+export function isEcho(reading: Pick<Reading, 'from' | 'to' | 'verdict'>, sealedLog: readonly SealEntry[]): boolean {
+  return reading.verdict === 'hot' && echoConflictRows(reading, sealedLog).length > 0;
+}
+
+/**
+ * 举证驳回：拿第 row 行封存记录（从 0 起）驳回待处理的读数。
+ * - 读数是回声、且这一行与它冲突：划掉回声，这一钳不算次数（钳数、读数、倒带快照精确退回）；
+ * - 读数是真读数，或点的行与它不冲突：举证举错 → 故障 echoMisjudged（#BE-10），现场不变。
+ */
+export function presentSeal(s: Night2State, row: number): Night2State {
+  if (s.status !== 'searching') return s;
+  const r = s.pending;
+  if (!r) return withNotice(s, 'nothingToPresent');
+  if (!Number.isInteger(row) || row < 0 || row >= s.sealedLog.length) return withNotice(s, 'noSuchRow');
+  if (!isEcho(r, s.sealedLog) || !echoConflictRows(r, s.sealedLog).includes(row)) {
+    return { ...s, status: 'fault', fault: 'echoMisjudged', notice: null };
+  }
+  return {
+    ...s,
+    probes: s.probes - 1,
+    history: s.history.slice(0, -1),
+    readings: s.readings.slice(0, -1),
+    pending: null,
+    struck: [...s.struck, { reading: r, row }],
+    echoesHeard: [...s.echoesHeard, r.index],
+    notice: null,
+  };
 }
 
 /**
@@ -230,6 +384,7 @@ export function seal(s: Night2State, side: ClampSide): Night2State {
   if (s.status !== 'searching') return s;
   const r = s.pending;
   if (!r) return withNotice(s, 'nothingToSeal');
+  if (isEcho(r, s.sealedLog)) return { ...s, status: 'fault', fault: 'echoHeeded', notice: null };
   const leftIsHot = r.verdict === 'hot';
   const sealingHot = side === 'left' ? leftIsHot : !leftIsHot;
   if (sealingHot) return { ...s, status: 'fault', fault: 'sealedHot', notice: null };
@@ -240,9 +395,10 @@ export function seal(s: Night2State, side: ClampSide): Night2State {
   return { ...s, lo, hi, pending: null, sealedLog: [...s.sealedLog, entry], notice: null };
 }
 
-/** 拔电源：只剩 1 台时通关；否则违反守则第八条 → 故障 pluggedEarly，现场不变。 */
+/** 拔电源：只剩 1 台时通关；否则违反守则第八条 → 故障 pluggedEarly，现场不变；照回声拔 → echoHeeded。 */
 export function pullPlug(s: Night2State): Night2State {
   if (s.status !== 'searching') return s;
+  if (s.pending && isEcho(s.pending, s.sealedLog)) return { ...s, status: 'fault', fault: 'echoHeeded', notice: null };
   if (litCount(s) === 1) return { ...s, status: 'cleared', notice: null };
   return { ...s, status: 'fault', fault: 'pluggedEarly', notice: null };
 }
@@ -254,13 +410,16 @@ export function ghostCabinet(s: Night2State): number | null {
 
 /**
  * 倒带（回到出事之前）。
- * - sealedHot / pluggedEarly：这两步没有改动现场，只清掉故障。
+ * - overheated：补满冷却余量，现场与进度原样。
+ * - sealedHot / pluggedEarly / echoHeeded / echoMisjudged / leftPost：这几步没有改动现场，只清掉故障
+ *   （回声或真读数若还挂着，原样挂着，玩家可以重新处理）。
  * - probeBurnt：倒回最后一个「剩下的钳数还够」的现场，也就是第一次夹偏的那一钳之前；
- *   那一钳之后的读数与封存记录一并撤回，wastedProbe 记下夹偏的是第几钳。
+ *   那一钳之后的读数、封存记录与划掉的回声一并撤回，wastedProbe 记下夹偏的是第几钳。
  * 「够不够」一旦变成不够就再也回不来（读数总指向台数多的一边），所以这个落点唯一。
  */
 export function rewindNight2(s: Night2State): Night2State {
   if (s.status !== 'fault') return s;
+  if (s.fault === 'overheated') return { ...s, status: 'searching', fault: null, notice: null, coolingMs: s.coolingTotalMs };
   if (s.fault !== 'probeBurnt') return { ...s, status: 'searching', fault: null, notice: null };
 
   let at = -1;
@@ -281,6 +440,8 @@ export function rewindNight2(s: Night2State): Night2State {
     pending: null,
     readings: s.readings.slice(0, snap.probes),
     sealedLog: s.sealedLog.slice(0, snap.sealed),
+    // 划掉的回声跟着撤回（它引用的封存行可能已撤回）；echoesHeard 保留，同一钳号的回声不会再来。
+    struck: s.struck.filter((e) => e.reading.index <= snap.probes),
     history: s.history.slice(0, at),
     status: 'searching',
     fault: null,
@@ -295,4 +456,78 @@ export function cellOf(cabinet: number, grid: number = NIGHT2_GRID): { row: numb
     throw new RangeError(`没有第 ${cabinet} 号机位`);
   }
   return { row: Math.floor((cabinet - 1) / grid) + 1, col: ((cabinet - 1) % grid) + 1 };
+}
+
+// ─────────────────────────── 冷却余量与敲柜门 ───────────────────────────
+
+/**
+ * 冷却余量走字：只在巡检中走（出事的 3 秒演出、通关后都停表）。
+ * 用掉一半的那一刻柜门后开始敲（knocked 锁存）；归零 → 故障 overheated（#BE-09）。
+ */
+export function tickNight2(s: Night2State, dtMs: number): Night2State {
+  if (s.status !== 'searching' || !(dtMs > 0)) return s;
+  const coolingMs = Math.max(0, s.coolingMs - dtMs);
+  const knocked = s.knocked || s.coolingTotalMs - coolingMs >= s.coolingTotalMs / 2;
+  if (coolingMs === 0) return { ...s, coolingMs, knocked, status: 'fault', fault: 'overheated', notice: null };
+  return { ...s, coolingMs, knocked };
+}
+
+/** 「过去看看」：敲门开始之后按下即离岗（#BE-12）；还没敲时没有这个按钮，现场不变。 */
+export function answerKnock(s: Night2State): Night2State {
+  if (s.status !== 'searching' || !s.knocked) return s;
+  return { ...s, status: 'fault', fault: 'leftPost', notice: null };
+}
+
+/** 敲门的柜门在第三排（65–96 号），夹着 019 的工牌；只做画面用，由种子决定。 */
+export function knockCabinet(seed: Seed): number {
+  const row = 3;
+  const col = Math.floor(createRng(`night2|knock|${typeof seed}:${seed}`)() * NIGHT2_GRID) + 1;
+  return (row - 1) * NIGHT2_GRID + col;
+}
+
+// ─────────────────────────── 巡检车 7 号 ───────────────────────────
+
+/**
+ * 巡检车摸一台：夹在当前亮着那段的第一台（左边 1 台），读数回来后封存正常的一段。
+ * 它不会违反第六条，只是慢——每摸一台算一钳，第 11 台探针烧穿（#BE-07）。
+ * 回声只冲着亲手下钳的值班员，巡检车摸不到回声。读数挂着、只剩 1 台、出事或通关时不动。
+ */
+export function cartStep(s: Night2State): Night2State {
+  if (s.status !== 'searching') return s;
+  if (s.pending) return withNotice(s, 'sealFirst');
+  if (litCount(s) < 2) return withNotice(s, 'onlyOne');
+  const after = probeBy(s, s.lo, 'cart');
+  const r = after.pending;
+  if (!r) return after;
+  return seal(after, r.verdict === 'hot' ? 'right' : 'left');
+}
+
+/** 交给巡检车：一台一台摸下去，直到出事、只剩 1 台或被拦下。 */
+export function delegateToCart(s: Night2State): Night2State {
+  let cur = s;
+  for (let guard = 0; guard <= cur.budget + 1; guard++) {
+    if (cur.status !== 'searching' || cur.pending || litCount(cur) < 2) break;
+    cur = cartStep(cur);
+  }
+  return cur;
+}
+
+/**
+ * 巡检车的话头（文本由 UI 走字典）。prev → next 是刚发生的一步。
+ * - farewell：巡检完成（「我刚才说的，都不对，对吗？」）；
+ * - trustNew：回声挂着（「新读数总比旧记录准」）；
+ * - noted：这一步做对了——封存了正常段，或驳回了回声（「记录在案」）；
+ * - nameplate：第 5 钳起还没收完（「热源就是 1024 号，直接拔吧」）；
+ * - offerSweep：其余时候（「从 1 号开始一台一台摸，要我替你查吗？」）。
+ * 出事时为 null（盖章演出期间巡检车不说话）。
+ */
+export type CartRemark = 'offerSweep' | 'nameplate' | 'trustNew' | 'noted' | 'farewell';
+
+export function cartRemark(prev: Night2State | null, next: Night2State): CartRemark | null {
+  if (next.status === 'fault') return null;
+  if (next.status === 'cleared') return 'farewell';
+  if (next.pending && isEcho(next.pending, next.sealedLog)) return 'trustNew';
+  if (prev && (next.sealedLog.length > prev.sealedLog.length || next.struck.length > prev.struck.length)) return 'noted';
+  if (next.probes >= 5 && litCount(next) > 1) return 'nameplate';
+  return 'offerSweep';
 }
