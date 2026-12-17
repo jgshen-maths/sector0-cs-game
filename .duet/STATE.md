@@ -16,7 +16,8 @@
 - **下一张待领工单**：**WO-08**（TODO，第二夜纯逻辑引擎；规格以 `.duet/specs/night-02.md` §1、§7 为准）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-07）**：`npx tsc --noEmit` ✅ · `npx vitest run` 149/149 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 见本单审计 `.duet/audit/WO-07.md`
+- **最近门禁（WO-07）**：`npx tsc --noEmit` ✅ · `npx vitest run` 149/149 ✅ · `npm run build` ✅ · GitHub Actions Playwright 1440 / 390 共 26 条全部通过 ✅（0 报错、0 横向溢出；第一轮 6 条大厅用例因楼层按钮的 `aria-disabled` 被判禁用而超时，已改用 `data-enter`）
+- **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
 - `gameState.ts`：`createGame` / `triggerEnding` / `rewind` / `advanceTime` / `shouldAutoRewind` / `archiveBadge` / `resolveText`（`locale → skin → key` 字典，`debrief.*` 键才允许术语）
@@ -59,7 +60,7 @@
 - 回归：`tests/skins.test.ts` 用同一脚本在两种皮肤下逐步比较引擎状态，并扫描科技馆字典里的深夜值班专用叫法；新的夜晚照此把整夜脚本加进去。`tests/e2e/regression.spec.ts` 是两种皮肤的整夜浏览器回归。
 
 ## 主控大厅与存档速查（WO-07，给 WO-08 及以后）
-- 引擎 `src/engine/hub.ts`（纯函数，无 DOM）：`NIGHTS`（四夜的 id / 序号 / `built`）、`NIGHT_ENDINGS`（每夜 6 个，`#BE-01`～`#BE-24`）、`SAVE_KEY = 'sector0.save.v1'`、`parseSave`（坏档、旧版本、陌生字段一律容错为新档）、`recordNight`（档案只并不减，通关不会被撤销，最快用时取小，无变化返回原对象）、`floorStatus`（cleared / open / locked / building）、`parseRoute` / `nightSearch` / `hallSearch`、`startSkin`（地址栏 `?skin=` > 存档 > 默认；带 `?skin=` 的链接不改写存档）、`createSaveStore`（localStorage 不可用或写满时退回内存，大厅显示「这台机器记不住交接记录」）。
+- 引擎 `src/engine/hub.ts`（纯函数，无 DOM）：`NIGHTS`（四夜的 id / 序号 / `built`）、`NIGHT_ENDINGS`（每夜 6 个，`#BE-01`～`#BE-24`）、`SAVE_KEY = 'sector0.save.v1'`、`parseSave`（坏档、旧版本、陌生字段一律容错为新档）、`recordNight`（档案只并不减，通关不会被撤销，最快用时取小，无变化返回原对象）、`floorStatus`（cleared / open / locked / building）、`parseRoute` / `nightSearch` / `hallSearch`、`startSkin`（地址栏 `?skin=` > 存档 > 默认；带 `?skin=` 的链接不改写存档）、`createSaveStore`（localStorage 不可用或写满时退回内存，大厅显示「这台机器留不住交接记录」提示）。
 - **新的一夜上线时**：把 `NIGHTS` 里该夜的 `built` 改成 `true`，在 `main.ts` 的路由里接上该夜的挂载函数，并在 `hub.ts` 里补一个像 `night1Result` 的结算函数；该夜的结局编号用 `NIGHT_ENDINGS` 里预留的那 6 个。
 - 地址：裸地址 `/` 进大厅；`?night=1` 或旧链接 `?seed=` 直接进第一夜；未建成的夜晚回大厅。切层是整页跳转（`location.assign`），每夜各自挂载，不需要卸载逻辑。
 - 控制台 `mountConsole(host, game, { muted, onSave, onExit })`：出事、通关、拨氛围、开关扬声器时回调 `onSave`；顶部「回主控大厅」`[data-testid="exit"]`，有现场（出过事、解过题、拨过开关或接过线）时要按两次；盖章演出中与档案层打开时不响应。
