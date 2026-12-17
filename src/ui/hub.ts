@@ -159,7 +159,8 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
         'aria-label',
         t('hall.floor.label', { floor: floorName(night.id), title: t(`hall.title.${night.id}` as TextKey), status: stateText }),
       );
-      btn.setAttribute('aria-disabled', String(!canEnter(save, night.id)));
+      // 不用 aria-disabled：锁着的楼层照样能按，按下要说明原因（状态写在 aria-label 里）
+      btn.dataset.enter = String(canEnter(save, night.id));
     });
     const sum = hallTally(save);
     tallyText.textContent = t('hall.tally', { count: sum.count, total: sum.total });

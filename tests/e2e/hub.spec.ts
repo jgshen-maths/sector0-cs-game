@@ -121,6 +121,9 @@ test('大厅 → 锁层原因 → 下到 B2 → 出事入柜 → 两次确认离
   await expect(page.locator('.plate-name')).toHaveText('0号地下机房 · B1 主控大厅');
   await expect(page.getByTestId('floor-1')).toHaveAttribute('data-status', 'open');
   for (const n of [2, 3, 4]) await expect(page.getByTestId(`floor-${n}`)).toHaveAttribute('data-status', 'locked');
+  // 锁着的楼层不是禁用按钮：照样能按，按下说明原因
+  await expect(page.getByTestId('floor-3')).toHaveAttribute('data-enter', 'false');
+  await expect(page.getByTestId('floor-3')).not.toHaveAttribute('aria-disabled', /.*/);
   await expect(page.getByTestId('floor-2')).toContainText('第二夜《1024 号幽灵节点》');
   await expect(page.locator('.tally-text')).toHaveText('异常死亡档案 · 四层合计 0/24');
   await expect(page.locator('.hall-nostore')).toBeHidden();

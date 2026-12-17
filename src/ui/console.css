@@ -2478,7 +2478,7 @@ button:focus-visible {
   pointer-events: none;
 }
 
-.floor:hover:not([aria-disabled='true']) {
+.floor:hover:not([data-enter='false']) {
   border-color: var(--amber);
 }
 
