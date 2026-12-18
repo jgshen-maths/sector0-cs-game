@@ -3,6 +3,36 @@
   "consoleErrors": [],
   "overflow": [
     {
+      "step": "console",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "stamp-BE-11",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "reading",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "overrule",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "cleared",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
       "step": "cart-running",
       "scrollWidth": 390,
       "clientWidth": 390,
@@ -28,6 +58,13 @@
     }
   ],
   "screenshots": [
+    ".duet/screenshots/WO-10/390-n2-01-boot.png",
+    ".duet/screenshots/WO-10/390-n2-02-console.png",
+    ".duet/screenshots/WO-10/390-n2-03-stamp-BE-11.png",
+    ".duet/screenshots/WO-10/390-n2-04-reading.png",
+    ".duet/screenshots/WO-10/390-n2-05-stamp-BE-08.png",
+    ".duet/screenshots/WO-10/390-n2-06-overrule.png",
+    ".duet/screenshots/WO-10/390-n2-07-cleared.png",
     ".duet/screenshots/WO-10/390-n2-08-cart-running.png",
     ".duet/screenshots/WO-10/390-n2-09-stamp-BE-07.png",
     ".duet/screenshots/WO-10/390-n2-10-wasted.png",
@@ -37,5 +74,7 @@
     ".duet/screenshots/WO-10/390-n2-14-museum.png",
     ".duet/screenshots/WO-10/390-n2-15-museum-stamp.png"
   ],
-  "probes": []
+  "probes": [
+    10
+  ]
 }
