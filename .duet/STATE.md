@@ -12,14 +12,15 @@
 - 2026-12-18 01:00（NZDT）运行认领 `WO-08` 并完成（第二夜纯逻辑引擎）。
 - 2026-12-18 09:00（NZDT）运行认领 `WO-09` 并完成（第二夜进阶机制与 6 个结局判定）。
 - 2026-12-18 17:00（NZDT）运行认领 `WO-10` 并完成（第二夜 B3 机柜间控制台 UI，预览直链 `?night=2`）。
+- 2026-12-19（NZDT）用户亲自下发纠偏插单 `WO-10A` 并完成（标准门名豁免、逻辑门标准化、逃生关分级提示与守则练习台）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（审计见 `.duet/audit/WO-10.md`）
-- **下一张待领工单**：**WO-11**（TODO，第二夜可翻页《夜班巡检守则 #02》与举证交互；控制台接口见下「第二夜控制台速查」）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）
+- **下一张待领工单**：**WO-10B**（TODO，纠偏插单：二进制阀门改纯 0/1、手册补位权引导、连续答对 3 个数）；之后 WO-10C（中英一键切换 + Web Audio 合成 BGM），再 WO-11
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-10）**：`npx tsc --noEmit` ✅ · `npx vitest run` 217/217 ✅（新增 `tests/night2-console.test.ts` 17 条、`tests/hub.test.ts` +1）· `npm run build` ✅ · GitHub Actions `gate` 双端 Playwright 见本单 PR（新增 `tests/e2e/night2.spec.ts` 4 条，报告 `report-night2-<宽度>.json`）
+- **最近门禁（WO-10A）**：`npx tsc --noEmit` ✅ · `npx vitest run` 232/232 ✅（新增 `tests/gate-standard.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` run 50292681675 ✅（16 份报告 0 控制台报错、0 横向溢出；新增 `tests/e2e/drill.spec.ts`，报告 `report-drill-<宽度>.json`）
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
@@ -94,6 +95,14 @@
 - 字典键：`n2.*`（两种皮肤）与 `ending.BE-07`～`ending.BE-12`（+ `.caption`）。守则夹 #02（`WO-11`）建议沿用第一夜 `.folder` 抽屉，放在 `.n2-desk` 里；第七条原文已在 `n2.overrule`，改守则原文时两处一起改。
 - 留给 `WO-12`：档案墙（顶部 `n2-archive` 现在只是计数 + 6 盏灯，不可点）、音效（敲门声、盖章底噪）、交班后的复盘档案 #02 与纸带演出。`WO-13`：控制台内的氛围拨杆（现在只认开局皮肤）。
 
+## 标准门与守则附页速查（WO-10A，给 WO-10B 及以后）
+- **门名规则**：电路元件一律画标准门符号、用固定名 AND / OR / NOT / NAND（`circuit.GATE_LABEL`，不进字典，不随皮肤或语言变）。旧叫法「万能件 / 反相件 / 串联件 / 并联件」已列为禁词，所有测试的 `BANNED_CASE_SENSITIVE` 都会拦。「逻辑门 / 与门 / 真值表」等讲解词仍只许出现在 `debrief.*`。
+- 门符号：`ui/circuit.ts` 导出 `gateSymbol(type, cx, cy, reach, rotate: 0 | 90)` 与 `SYMBOL_LEG`；第二夜以后有门就复用它。零件 `data-kind` = 小写门名，`data-gate` = 门名，铭牌键 `circuit.plate.<门名>`。
+- 练习台（引擎纯函数，`engine/circuit.ts`）：`BenchState { gate, left, right, tied, chained }`、`BENCH_START`、`readBench` → `{ legs, first, out, rightLive }`、`cycleBenchGate`、`toggleBench`。NOT 只有一只脚；并脚时右脚跟左脚；`chained` = 后面再接一只并脚 NAND。
+- 守则附页（`engine/rulebook.ts`）：第一夜 8 页，顺序 …防爆门 → `bench` 练习台 → `slips` 019 的草稿 → 签名。`SlipsState { unlocked, opened }`、`unlockSlips`（只解不锁，`state.solved.blastDoor` 为真时解锁）、`peelSlip`（只能按 1 → 2 → 3 撕）。
+- `ui/console.ts` 的 `paintBook` 改为按签名重绘（页码、皮肤、语言、练习台、纸条），签名不变不动 DOM；按钮带 `data-act` / `data-focus`，重绘后焦点回到原按钮。新加可按的东西照此写。testid：`bench`（`data-gate`、`data-lamp`）、`bench-reading`、`slips`（`data-locked`）、`li.slip[data-open]`。
+- CI：`ci.yml` 的工单号正则支持带字母的插单分支（`wo/10b-*` → `WO-10B`）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -102,7 +111,7 @@
 - 震动、平移类动画不要加在整宽元素上（会被越界检查判溢出），只加在有内边距的内层区域。
 
 ## 已知注意点
-- `CircuitIssue` 只带原因代码，UI 需自行映射到字典文本，切勿直接显示元件英文名。
+- `CircuitIssue` 只带原因代码，UI 需自行映射到字典文本；元件名只用 `GATE_LABEL` 的固定门名（WO-10A 起），不要另起叫法。
 - 氧气默认 15 分钟、拨动上限默认 20 次，待试玩调参。
 - GitHub Pages 自动部署：`.github/workflows/deploy-pages.yml` 在 push 到 `main` 与手动触发时构建并发布 `dist`（`vite.config.ts` 保持 `base: './'`）。WO-06 核对时发现 WO-05 合并没有触发部署（原因见上「Playwright 与 CI」），已修。`vite-plugin-singlefile` 离线单文件构建移到 WO-28。
 
@@ -116,5 +125,6 @@
 - WO-07：https://github.com/jgshen-maths/sector0-cs-game/pull/8（已合并）
 - WO-08：https://github.com/jgshen-maths/sector0-cs-game/pull/9（已合并）
 - WO-09：https://github.com/jgshen-maths/sector0-cs-game/pull/10（已合并）
-- WO-10：见本单 PR（分支 `wo/10-night2-console`）
+- WO-10：https://github.com/jgshen-maths/sector0-cs-game/pull/11（已合并）
+- WO-10A：https://github.com/jgshen-maths/sector0-cs-game/pull/12（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

@@ -71,7 +71,9 @@ import {
 
 /** 游玩正文禁止出现的计算机术语（复盘档案除外）。 */
 const BANNED_CASE_INSENSITIVE = /二进制|逻辑门|与门|或门|非门|与非|真值表|布尔|比特|位运算|算法|binary|truth table|logic gate|boolean|\bbits?\b|\bcpu\b/i;
-const BANNED_CASE_SENSITIVE = /\b(NAND|AND|OR|NOT|XOR)\b/;
+// WO-10A 标准门名豁免：AND / OR / NOT / NAND 是元件的固定标准名称，允许出现在游玩正文；
+// 反过来，为迎合题目给门改的旧称（万能件 / 反相件 / 串联件 / 并联件）一律不许再出现。
+const BANNED_CASE_SENSITIVE = /\bXOR\b|万能件|反相件|串联件|并联件/;
 
 function containsCsTerm(text: string): boolean {
   return BANNED_CASE_INSENSITIVE.test(text) || BANNED_CASE_SENSITIVE.test(text);
@@ -1036,8 +1038,12 @@ describe('全局状态 · 死亡收集墙、氧气、皮肤与字典', () => {
 
   it('0 术语红线：全部皮肤 / 语言的游玩正文不含计算机术语（复盘档案除外）', () => {
     expect(containsCsTerm('二进制')).toBe(true);
-    expect(containsCsTerm('万能件 NAND')).toBe(true);
-    expect(containsCsTerm('万能件')).toBe(false);
+    // WO-10A：标准门名放行，随题改的旧称拦下。
+    expect(containsCsTerm('NAND 2 号')).toBe(false);
+    expect(containsCsTerm('AND、OR、NOT')).toBe(false);
+    expect(containsCsTerm('万能件')).toBe(true);
+    expect(containsCsTerm('反相件')).toBe(true);
+    expect(containsCsTerm('逻辑门')).toBe(true);
     for (const ctx of CONTEXTS) {
       for (const key of TEXT_KEYS.filter(isPlayTextKey)) {
         const text = resolveText(key, ctx);

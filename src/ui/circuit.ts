@@ -2,13 +2,14 @@
  * 第一夜谜题三工位（UI 层）：防爆门配电板 → 逃生舱口。
  *
  * - SVG 电路板：固定插好的元件、传感器端子、门；点接头 A → 点接头 B 接线，点导线拆线。
+ * - 元件一律画标准门符号、印固定标准名称（AND / OR / NOT / NAND），名称取自引擎常量，不随皮肤或题目改名。
  * - 导线是向下坠的软线，刚接上时晃两下；带电发琥珀光，短接 / 成环变红冒火花。
  * - 手动试电拨钮：只看不判，不会盖章。
  * - 红色全工况安全自检拉杆：先取引擎的同一份判定播逐行扫描，播完再把动作交给引擎提交。
  *
  * 能不能接、带不带电、验收过不过，一律由 `engine/shift.ts` / `engine/circuit.ts` 判定。
  */
-import { isSourcePort, wireKey, type GateType, type SelfCheckResult, type SelfCheckRow } from '../engine/circuit';
+import { GATE_LABEL, isSourcePort, wireKey, type GateType, type SelfCheckResult, type SelfCheckRow } from '../engine/circuit';
 import { isNightCleared, type TextKey } from '../engine/gameState';
 import {
   CIRCUIT_STAGES,
@@ -45,20 +46,48 @@ const SWEEP_SPARK_MS = 360;
 /** 新导线晃动时长。 */
 const SWAY_MS = 700;
 
-const PART_NAME: Readonly<Record<GateType, TextKey>> = {
-  AND: 'circuit.part.series',
-  OR: 'circuit.part.parallel',
-  NOT: 'circuit.part.invert',
-  NAND: 'circuit.part.universal',
-};
 const PART_PLATE: Readonly<Record<GateType, TextKey>> = {
-  AND: 'circuit.plate.series',
-  OR: 'circuit.plate.parallel',
-  NOT: 'circuit.plate.invert',
-  NAND: 'circuit.plate.universal',
+  AND: 'circuit.plate.AND',
+  OR: 'circuit.plate.OR',
+  NOT: 'circuit.plate.NOT',
+  NAND: 'circuit.plate.NAND',
 };
-/** 只用来给样式挂钩，不会显示出来。 */
-const PART_KIND: Readonly<Record<GateType, string>> = { AND: 'series', OR: 'parallel', NOT: 'invert', NAND: 'universal' };
+
+/** 门符号的局部坐标：输入在左，输出在右，两只输入脚在 y = ±SYMBOL_LEG。 */
+export const SYMBOL_LEG = 12;
+
+/**
+ * 标准逻辑门符号（特征形状）：AND 半圆头、OR 弯弓、NOT 三角加小圈、NAND 半圆头加小圈。
+ * 画在以 (cx, cy) 为中心的局部坐标里；`rotate` 为 90 时整体顺时针转 90°（输入朝上、输出朝下）。
+ * 同时画出从符号到两侧接头的短引线，`reach` 是接头离符号中心的距离。
+ */
+export function gateSymbol(type: GateType, cx: number, cy: number, reach = 32, rotate: 0 | 90 = 0): SVGGElement {
+  const g = svg('g', {
+    class: 'gate-symbol',
+    'data-gate': type,
+    transform: `translate(${cx} ${cy})${rotate ? ' rotate(90)' : ''}`,
+  });
+  const legs = type === 'NOT' ? [0] : [-SYMBOL_LEG, SYMBOL_LEG];
+  const bodyLeft = type === 'NOT' ? -20 : type === 'OR' ? -19 : -24;
+  for (const y of legs) g.append(svg('line', { class: 'gate-lead', x1: -reach, y1: y, x2: bodyLeft, y2: y }));
+  const tip = type === 'NAND' ? 32 : type === 'NOT' ? 28 : 24;
+  if (reach > tip) g.append(svg('line', { class: 'gate-lead', x1: tip, y1: 0, x2: reach, y2: 0 }));
+  switch (type) {
+    case 'AND':
+    case 'NAND':
+      g.append(svg('path', { class: 'gate-body', d: 'M-24 -18 H6 A18 18 0 0 1 6 18 H-24 Z' }));
+      break;
+    case 'OR':
+      g.append(svg('path', { class: 'gate-body', d: 'M-26 -18 Q-14 0 -26 18 Q6 18 24 0 Q6 -18 -26 -18 Z' }));
+      break;
+    case 'NOT':
+      g.append(svg('path', { class: 'gate-body', d: 'M-20 -17 L20 0 L-20 17 Z' }));
+      break;
+  }
+  if (type === 'NAND') g.append(svg('circle', { class: 'gate-bubble', cx: 28, cy: 0, r: 4 }));
+  if (type === 'NOT') g.append(svg('circle', { class: 'gate-bubble', cx: 24, cy: 0, r: 4 }));
+  return g;
+}
 
 type Layout = 'wide' | 'tall';
 
@@ -75,6 +104,12 @@ interface PartBox {
   readonly y: number;
   readonly w: number;
   readonly h: number;
+  /** 门符号中心与朝向。 */
+  readonly sx: number;
+  readonly sy: number;
+  readonly rotate: 0 | 90;
+  /** 引线从符号中心伸到接头的长度。 */
+  readonly reach: number;
 }
 
 interface Geometry {
@@ -104,7 +139,7 @@ function geometry(stage: CircuitStage, layout: Layout): Geometry {
       return { name, port, label: { x: 104, y: y + 5 }, anchor: 'end' as const };
     });
     const w = 156;
-    const h = 72;
+    const h = 84;
     const parts = def.gates.map((g, i) => {
       const n = (counters.get(g.type) ?? 0) + 1;
       counters.set(g.type, n);
@@ -114,13 +149,15 @@ function geometry(stage: CircuitStage, layout: Layout): Geometry {
       const cy = (height * (row + 1)) / (rows + 1) + (col === 1 ? 18 : -18);
       const x = cx - w / 2;
       const y = cy - h / 2;
-      if (g.type === 'NOT') ports.set(`${g.id}.in0`, { x, y: cy });
+      // 符号中心比盒子中心略低，给顶上的铭牌留位置；接头与符号的引脚对齐。
+      const sy = cy + 2;
+      if (g.type === 'NOT') ports.set(`${g.id}.in0`, { x, y: sy });
       else {
-        ports.set(`${g.id}.in0`, { x, y: y + h / 3 });
-        ports.set(`${g.id}.in1`, { x, y: y + (2 * h) / 3 });
+        ports.set(`${g.id}.in0`, { x, y: sy - SYMBOL_LEG });
+        ports.set(`${g.id}.in1`, { x, y: sy + SYMBOL_LEG });
       }
-      ports.set(`${g.id}.out`, { x: x + w, y: cy });
-      return { id: g.id, type: g.type, n, x, y, w, h };
+      ports.set(`${g.id}.out`, { x: x + w, y: sy });
+      return { id: g.id, type: g.type, n, x, y, w, h, sx: cx, sy, rotate: 0 as const, reach: w / 2 };
     });
     const oy = height / 2;
     const output = { name: out, port: { x: 640, y: oy }, x: 640, y: oy - 44, w: 104, h: 88 };
@@ -139,7 +176,7 @@ function geometry(stage: CircuitStage, layout: Layout): Geometry {
     return { name, port, label: { x, y: 30 }, anchor: 'middle' as const };
   });
   const w = 156;
-  const h = 76;
+  const h = 88;
   const parts = def.gates.map((g, i) => {
     const n = (counters.get(g.type) ?? 0) + 1;
     counters.set(g.type, n);
@@ -149,13 +186,15 @@ function geometry(stage: CircuitStage, layout: Layout): Geometry {
     const cy = top + rowGap * row + rowGap / 2 + (col === 1 ? 14 : 0);
     const x = cx - w / 2;
     const y = cy - h / 2;
-    if (g.type === 'NOT') ports.set(`${g.id}.in0`, { x: cx, y });
+    // 竖排：符号转 90°，输入脚朝上、输出朝下；铭牌放在符号左侧。
+    const sx = cx + 40;
+    if (g.type === 'NOT') ports.set(`${g.id}.in0`, { x: sx, y });
     else {
-      ports.set(`${g.id}.in0`, { x: x + w / 3, y });
-      ports.set(`${g.id}.in1`, { x: x + (2 * w) / 3, y });
+      ports.set(`${g.id}.in0`, { x: sx - SYMBOL_LEG, y });
+      ports.set(`${g.id}.in1`, { x: sx + SYMBOL_LEG, y });
     }
-    ports.set(`${g.id}.out`, { x: cx, y: y + h });
-    return { id: g.id, type: g.type, n, x, y, w, h };
+    ports.set(`${g.id}.out`, { x: sx, y: y + h });
+    return { id: g.id, type: g.type, n, x, y, w, h, sx, sy: cy, rotate: 90 as const, reach: h / 2 };
   });
   const oy = height - 92;
   const output = { name: out, port: { x: width / 2, y: oy }, x: width / 2 - 60, y: oy, w: 120, h: 70 };
@@ -257,7 +296,7 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
 
   // ── 文本 ──
   function partLabel(p: PartBox): string {
-    return `${ctx.t(PART_NAME[p.type])} ${p.n}`;
+    return `${GATE_LABEL[p.type]} ${p.n}`;
   }
 
   function portLabel(port: string): string {
@@ -267,7 +306,7 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
     const part = geo.parts.find((p) => p.id === id);
     if (!part) return port;
     return ctx.t('circuit.port.part', {
-      part: ctx.t(PART_NAME[part.type]),
+      part: GATE_LABEL[part.type],
       n: part.n,
       leg: ctx.t(`circuit.port.${leg}` as TextKey),
     });
@@ -297,13 +336,34 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
     }
 
     for (const p of geo.parts) {
-      const g = svg('g', { class: 'part', 'data-part': p.id, 'data-kind': PART_KIND[p.type] });
+      const g = svg('g', { class: 'part', 'data-part': p.id, 'data-kind': p.type.toLowerCase(), 'data-gate': p.type });
       g.append(svg('rect', { class: 'part-body', x: p.x, y: p.y, width: p.w, height: p.h, rx: 4 }));
-      const name = svg('text', { class: 'part-name', x: p.x + p.w / 2, y: p.y + p.h / 2 - 4, 'text-anchor': 'middle' });
+      g.append(gateSymbol(p.type, p.sx, p.sy, p.reach, p.rotate));
+      const tall = p.rotate === 90;
+      // 铭牌：宽屏在符号上方居中；竖排在符号左侧。
+      const name = svg('text', {
+        class: 'part-name',
+        x: tall ? p.x + 8 : p.x + p.w / 2,
+        y: tall ? p.y + p.h / 2 - 10 : p.y + 15,
+        'text-anchor': tall ? 'start' : 'middle',
+      });
       name.textContent = partLabel(p);
-      const plate = svg('text', { class: 'part-plate', x: p.x + p.w / 2, y: p.y + p.h / 2 + 15, 'text-anchor': 'middle' });
-      plate.textContent = ctx.t(PART_PLATE[p.type]);
-      g.append(name, plate);
+      g.append(name);
+      const plateText = ctx.t(PART_PLATE[p.type]);
+      if (tall) {
+        // 窄屏：说明在铭牌下方，逗号处断成两行。
+        const cut = plateText.search(/[，,]/);
+        const lines = cut > 0 ? [plateText.slice(0, cut + 1), plateText.slice(cut + 1)] : [plateText];
+        lines.forEach((line, i) => {
+          const t = svg('text', { class: 'part-plate', x: p.x + 8, y: p.y + p.h / 2 + 8 + i * 14, 'text-anchor': 'start' });
+          t.textContent = line;
+          g.append(t);
+        });
+      } else {
+        const plate = svg('text', { class: 'part-plate', x: p.x + p.w / 2, y: p.y + p.h - 7, 'text-anchor': 'middle' });
+        plate.textContent = plateText;
+        g.append(plate);
+      }
       gParts.append(g);
     }
 

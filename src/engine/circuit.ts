@@ -20,6 +20,20 @@ export type GateType = 'AND' | 'OR' | 'NOT' | 'NAND';
 
 export const GATE_ARITY: Readonly<Record<GateType, number>> = { AND: 2, OR: 2, NOT: 1, NAND: 2 };
 
+/** 全部门型，按试电练习台切换的顺序排列。 */
+export const GATE_TYPES: readonly GateType[] = ['AND', 'OR', 'NOT', 'NAND'];
+
+/**
+ * 门的固定标准名称（WO-10A 标准门名豁免）。
+ * 铭牌一律印这个名字，不进文案字典、不随皮肤或题目改名。
+ */
+export const GATE_LABEL: Readonly<Record<GateType, string>> = {
+  AND: 'AND',
+  OR: 'OR',
+  NOT: 'NOT',
+  NAND: 'NAND',
+};
+
 export function applyGate(type: GateType, inputs: readonly boolean[]): boolean {
   const [a = false, b = false] = inputs;
   switch (type) {
@@ -265,7 +279,7 @@ export const LEVEL_BLAST_DOOR: CircuitLevel = {
   maxGates: 6,
 };
 
-/** 后半段 · 逃生电路：主门件烧毁，只剩万能件；活体在线 且 无警报（4 种工况）。 */
+/** 后半段 · 逃生电路：主门件烧毁，只剩 NAND；活体在线 且 无警报（4 种工况）。 */
 export const LEVEL_ESCAPE_UNIVERSAL: CircuitLevel = {
   id: 'night1-escape',
   inputs: ['LIFE', 'ALARM'],
@@ -278,7 +292,7 @@ export const LEVEL_ESCAPE_UNIVERSAL: CircuitLevel = {
   maxGates: 6,
 };
 
-/** 判定「只用万能件拼出反相件 / 串联件」的练习关。 */
+/** 判定「只用 NAND 拼出 NOT / AND」的练习关。 */
 export const UNIVERSAL_DRILLS: Readonly<Record<'NOT' | 'AND', CircuitLevel>> = {
   NOT: {
     id: 'drill-universal-not',
@@ -416,7 +430,7 @@ export function runSafetyCheck(board: CircuitBoard, level: CircuitLevel): SelfCh
   return verdict;
 }
 
-/** 专用接口：只用万能件拼出的电路是否等价于反相件 / 串联件。 */
+/** 专用接口：只用 NAND 拼出的电路是否等价于 NOT / AND。 */
 export function checkUniversalEquivalent(board: CircuitBoard, target: 'NOT' | 'AND'): SelfCheckResult {
   return runSafetyCheck(board, UNIVERSAL_DRILLS[target]);
 }
@@ -493,4 +507,63 @@ export function probeCircuit(board: CircuitBoard, inputs: Readonly<Record<string
     outputs[key] = driver === undefined || shorted.has(key) ? null : (sources[driver] ?? null);
   }
   return { sources, outputs };
+}
+
+// ─────────────── 试电练习台（守则里的沙盒，WO-10A） ───────────────
+
+/**
+ * 守则里的「试电练习台」：一只插座插一只标准门，两只脚各接一个拨钮。
+ * 「并脚」把左拨钮同时接到两只脚；「串接」在后面再接一只并脚 NAND。
+ * 练习台只是一只门加一只可选的翻转件，不会拼出逃生舱口的完整接法。
+ */
+export interface BenchState {
+  readonly gate: GateType;
+  readonly left: boolean;
+  readonly right: boolean;
+  readonly tied: boolean;
+  readonly chained: boolean;
+}
+
+export type BenchSwitch = 'left' | 'right' | 'tied' | 'chained';
+
+export const BENCH_START: BenchState = {
+  gate: 'AND',
+  left: false,
+  right: false,
+  tied: false,
+  chained: false,
+};
+
+export interface BenchReading {
+  /** 插座门的两只脚实际收到的电平（NOT 只有一只脚）。 */
+  readonly legs: readonly boolean[];
+  /** 插座门自己的输出。 */
+  readonly first: boolean;
+  /** 练习台末端的灯：串接时是后面那只并脚 NAND 的输出。 */
+  readonly out: boolean;
+  /** 当前门型下右拨钮是否接在电路里（NOT 或并脚时不接）。 */
+  readonly rightLive: boolean;
+}
+
+export function readBench(state: BenchState): BenchReading {
+  const oneLeg = GATE_ARITY[state.gate] === 1;
+  const rightLive = !oneLeg && !state.tied;
+  const legs = oneLeg ? [state.left] : [state.left, state.tied ? state.left : state.right];
+  const first = applyGate(state.gate, legs);
+  const out = state.chained ? applyGate('NAND', [first, first]) : first;
+  return { legs, first, out, rightLive };
+}
+
+/** 把插座换成下一种门（AND → OR → NOT → NAND → AND），拨钮保持原位。 */
+export function cycleBenchGate(state: BenchState): BenchState {
+  const next = GATE_TYPES[(GATE_TYPES.indexOf(state.gate) + 1) % GATE_TYPES.length] ?? 'AND';
+  return { ...state, gate: next };
+}
+
+/** 拨动一只拨钮。NOT 只有一只脚，此时「并脚」与右拨钮不起作用，保持不动。 */
+export function toggleBench(state: BenchState, key: BenchSwitch): BenchState {
+  const oneLeg = GATE_ARITY[state.gate] === 1;
+  if (oneLeg && (key === 'tied' || key === 'right')) return state;
+  if (key === 'right' && state.tied) return state;
+  return { ...state, [key]: !state[key] };
 }

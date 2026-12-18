@@ -32,7 +32,7 @@ jobs:
       - name: 工单号
         run: |
           BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          NUM="$(echo "$BRANCH" | sed -nE 's#^wo/([0-9]+).*#\1#p')"
+          NUM="$(echo "$BRANCH" | sed -nE 's#^wo/([0-9]+[a-zA-Z]?).*#\1#p' | tr 'a-z' 'A-Z')"
           echo "WO_ID=WO-${NUM:-00}" >> "$GITHUB_ENV"
           echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
 
