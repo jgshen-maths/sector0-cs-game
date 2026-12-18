@@ -1,0 +1,766 @@
+/**
+ * 第二夜《1024 号幽灵节点》· B3 机柜间控制台（WO-10，UI 层）。
+ *
+ * 只调用 `src/engine/night2.ts` 的接口，不复制任何规则判断：
+ * - 顶部状态条：铭牌、B3 档案灯 6 盏、冷却余量表、回主控大厅（有现场时按两次）
+ * - 灯阵（32 × 32）：亮着 / 封存（暗）/ 钳子左段 / 钳子右段；温度表读数所说的那一段描框（回声也照它说的描）
+ * - 仪表台：钳臂滑轨 + 微调钮 + 点灯阵定位，左右台数明牌；下钳；计数表；温度表；左右闸刀；带护盖的拔电源
+ * - 记录台：封存记录（可点选一行举证驳回）、红笔划掉的回声、倒带落点、巡检车 7 号的话头与「交给巡检车」、
+ *   敲柜门与「过去看看」（放在离主操作最远的地方）
+ * - 出事：3 秒盖章（结局名 + 短句 + 是否新档案入柜）→ 0.5 秒倒带（`rewindNight2`）
+ *
+ * 档案墙、音效、复盘档案 #02 与守则夹 #02 由 WO-11 / WO-12 接上。
+ *
+ * 本文件顶层导出的纯函数不碰 DOM，供 Vitest 在 node 环境里单测。
+ */
+import {
+  BAD_ENDING_DURATION_MS,
+  REWIND_DURATION_MS,
+  formatClock,
+  resolveText,
+  type Locale,
+  type Skin,
+  type TextKey,
+} from '../engine/gameState';
+import {
+  NIGHT2_ENDING_IDS,
+  NIGHT2_GRID,
+  answerKnock,
+  cartRemark,
+  cartStep,
+  clampCounts,
+  isValidClamp,
+  knockCabinet,
+  litCount,
+  night2Ending,
+  presentSeal,
+  probe,
+  pullPlug,
+  rewindNight2,
+  seal,
+  tickNight2,
+  type CartRemark,
+  type ClampSide,
+  type Night2EndingId,
+  type Night2Notice,
+  type Night2State,
+} from '../engine/night2';
+
+// ─────────────────────────── 纯函数（不碰 DOM） ───────────────────────────
+
+/** 灯阵一格：暗（封存）/ 钳子左段 / 钳子右段 / 亮着（只剩 1 台、或钳子用不上时）。 */
+export type CellKind = 'sealed' | 'left' | 'right' | 'lit';
+
+export interface CellView {
+  readonly kind: CellKind;
+  /** 落在温度表读数所说的那一段里（原样照读数的 from–to，回声也一样）。 */
+  readonly framed: boolean;
+  /** 钳口那一台。 */
+  readonly clamp: boolean;
+  /** 柜门后正在敲的那一格。 */
+  readonly knock: boolean;
+}
+
+/**
+ * 第 n 台的画法。读数挂着时，钳子停在读数的钳位；否则跟着玩家正在挪的钳子。
+ * 只画引擎给的事实（亮着的段、钳位、读数区段），不判断读数真假。
+ */
+export function cellState(
+  s: Pick<Night2State, 'lo' | 'hi' | 'pending' | 'knocked'>,
+  n: number,
+  clampK: number | null,
+  knockAt: number | null,
+): CellView {
+  const k = s.pending ? s.pending.k : clampK;
+  const sealed = n < s.lo || n > s.hi;
+  const kind: CellKind = sealed ? 'sealed' : k === null || !isValidClamp(s, k) ? 'lit' : n <= k ? 'left' : 'right';
+  const framed = s.pending !== null && n >= s.pending.from && n <= s.pending.to;
+  return { kind, framed, clamp: k !== null && n === k, knock: s.knocked && n === knockAt };
+}
+
+/** 把一格的画法压成一个短字符串（灯阵按格缓存，只改变化的格）。 */
+export function cellCode(v: CellView): string {
+  return `${v.kind}${v.framed ? ' f' : ''}${v.clamp ? ' c' : ''}${v.knock ? ' k' : ''}`;
+}
+
+/**
+ * 钳子该停在哪：读数挂着时停在读数的钳位；原来的钳位仍合法就不动；
+ * 否则（开局、每次封存后、倒带后）退回亮着那段的第一台。只剩 1 台时没有钳位。
+ * 绝不默认放在正中：把钳子推到哪里，是玩家自己的推理。
+ */
+export function clampAfter(s: Pick<Night2State, 'lo' | 'hi' | 'pending'>, prevK: number | null): number | null {
+  if (litCount(s) < 2) return null;
+  if (s.pending) return s.pending.k;
+  if (prevK !== null && isValidClamp(s, prevK)) return prevK;
+  return s.lo;
+}
+
+/** 微调钮 / 滑轨：把钳位夹紧在 [lo, hi − 1] 里。 */
+export function stepClamp(s: Pick<Night2State, 'lo' | 'hi'>, k: number, delta: number): number | null {
+  if (litCount(s) < 2) return null;
+  const want = Math.round(k + delta);
+  return Math.min(s.hi - 1, Math.max(s.lo, want));
+}
+
+/** 出事入柜：档案柜按编号排序、去重；注明是新档案还是已在柜中。 */
+export function fileNight2Ending(
+  collected: readonly Night2EndingId[],
+  id: Night2EndingId,
+): { collected: readonly Night2EndingId[]; filing: 'new' | 'again' } {
+  const filing = collected.includes(id) ? 'again' : 'new';
+  const set = new Set<Night2EndingId>([...collected, id]);
+  return { collected: NIGHT2_ENDING_IDS.filter((e) => set.has(e)), filing };
+}
+
+export function noticeKey(n: Night2Notice): TextKey {
+  return `n2.notice.${n}` as TextKey;
+}
+
+export function remarkKey(r: CartRemark): TextKey {
+  return `n2.cart.${r}` as TextKey;
+}
+
+export function endingKeys(id: Night2EndingId): { title: TextKey; caption: TextKey } {
+  return { title: `ending.${id}` as TextKey, caption: `ending.${id}.caption` as TextKey };
+}
+
+/** 本层是否还有会丢掉的现场：开过工、没交班。 */
+export function hasLiveNight2(s: Pick<Night2State, 'status' | 'probes' | 'sealedLog' | 'struck'>, deaths: number): boolean {
+  if (s.status === 'cleared') return false;
+  return deaths > 0 || s.probes > 0 || s.sealedLog.length > 0 || s.struck.length > 0;
+}
+
+// ─────────────────────────── 控制台 ───────────────────────────
+
+const BOOT_MS = 1600;
+const BOOT_MS_REDUCED = 700;
+const TICK_MS = 250;
+const MAX_STEP_MS = 1000;
+/** 巡检车摸一台的间隔。 */
+const CART_STEP_MS = 280;
+/** 驳回成立后，第七条原文停留多久。 */
+const OVERRULE_MS = 4500;
+const EXIT_CONFIRM_MS = 3000;
+/** 冷却余量低于这个比例时转红。 */
+const LOW_COOLING_RATIO = 0.2;
+const NUDGES = [-100, -10, -1, 1, 10, 100] as const;
+
+export interface Night2Report {
+  readonly collected: readonly Night2EndingId[];
+  readonly cleared: boolean;
+  readonly usedMs: number;
+}
+
+export interface Night2Options {
+  readonly skin: Skin;
+  readonly locale?: Locale;
+  /** 档案柜里已有的第二夜结局（存档）。 */
+  readonly collected?: readonly Night2EndingId[];
+  /** 出事入柜、交班时调用，由入口写进存档。 */
+  onSave?(report: Night2Report): void;
+  /** 「回主控大厅」确认后调用；不传则不显示这个按钮。 */
+  onExit?(): void;
+}
+
+export interface Night2Handle {
+  readonly root: HTMLElement;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(className: string, testid?: string): HTMLButtonElement {
+  const b = el('button', className);
+  b.type = 'button';
+  if (testid) b.dataset.testid = testid;
+  return b;
+}
+
+function reducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function mountNight2(host: HTMLElement, initial: Night2State, options: Night2Options): Night2Handle {
+  let s = initial;
+  const ctx = { locale: options.locale ?? ('zh-CN' as Locale), skin: options.skin };
+  const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, ctx, params);
+  const knockAt = knockCabinet(s.seed);
+
+  let clampK = clampAfter(s, null);
+  let selectedRow: number | null = null;
+  let collected: readonly Night2EndingId[] = [...(options.collected ?? [])];
+  let deaths = 0;
+  let ending: { id: Night2EndingId; at: number; filing: 'new' | 'again' } | null = null;
+  let remark: CartRemark | null = cartRemark(null, s);
+  let cartRunning = false;
+  let cartTimer = 0;
+  let overruleUntil = 0;
+  let booted = false;
+
+  const root = el('div', 's0 n2');
+  root.dataset.skin = ctx.skin;
+  root.dataset.night = '2';
+  root.append(el('div', 'crt-layer crt-scan'), el('div', 'crt-layer crt-vignette'));
+
+  // ── 顶部状态条 ──
+  const bar = el('header', 'bar');
+  const plate = el('div', 'plate');
+  const plateName = el('strong', 'plate-name');
+  const plateShift = el('span', 'plate-shift');
+  plate.append(plateName, plateShift);
+
+  const archive = el('div', 'archive n2-archive');
+  archive.dataset.testid = 'n2-archive';
+  const archiveText = el('span', 'archive-text');
+  archiveText.setAttribute('aria-live', 'polite');
+  const lamps = el('span', 'archive-lamps');
+  lamps.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < NIGHT2_ENDING_IDS.length; i++) lamps.append(el('i'));
+  archive.append(archiveText, lamps);
+
+  const cooling = el('div', 'oxygen n2-cooling');
+  cooling.dataset.testid = 'n2-cooling';
+  const coolLabel = el('span', 'oxygen-label');
+  const coolClock = el('span', 'oxygen-clock');
+  const coolMeter = el('span', 'oxygen-meter');
+  const coolFill = el('i');
+  coolMeter.append(coolFill);
+  const coolState = el('span', 'oxygen-state');
+  cooling.append(coolLabel, coolClock, coolMeter, coolState);
+
+  const exit = button('exit', 'exit');
+  exit.hidden = !options.onExit;
+  const tools = el('div', 'bar-tools');
+  tools.append(exit);
+  bar.append(plate, archive, cooling, tools);
+
+  // ── 三块台面 ──
+  const desk = el('main', 'n2-desk');
+  const bays = el('div', 'n2-bays');
+  const panel = (id: string): [HTMLElement, HTMLElement, HTMLElement] => {
+    const card = el('section', 'bay n2-bay');
+    card.dataset.bay = id;
+    const head = el('header', 'bay-head');
+    const lamp = el('span', 'bay-lamp');
+    lamp.setAttribute('aria-hidden', 'true');
+    const h = el('h2', 'bay-title');
+    head.append(lamp, h);
+    const inner = el('div', 'n2-screen');
+    card.append(head, inner);
+    bays.append(card);
+    return [card, h, inner];
+  };
+
+  // 灯阵
+  const [matrixCard, matrixTitle, matrixInner] = panel('matrix');
+  const litLine = el('p', 'n2-lit');
+  litLine.dataset.testid = 'n2-lit';
+  const grid = el('div', 'n2-grid');
+  grid.dataset.testid = 'n2-matrix';
+  grid.setAttribute('role', 'img');
+  grid.style.setProperty('--cols', String(NIGHT2_GRID));
+  const cells: HTMLElement[] = [];
+  const cellCache: string[] = [];
+  for (let n = 1; n <= s.size; n++) {
+    const c = el('i', 'n2-cell');
+    c.dataset.n = String(n);
+    cells.push(c);
+    cellCache.push('');
+    grid.append(c);
+  }
+  const nameplate = el('p', 'n2-nameplate');
+  matrixInner.append(litLine, grid, nameplate);
+
+  // 仪表台
+  const [gaugeCard, gaugeTitle, gaugeInner] = panel('gauge');
+  const clampBox = el('div', 'n2-clamp');
+  const clampAt = el('p', 'n2-clamp-at');
+  clampAt.dataset.testid = 'n2-clamp-at';
+  const counts = el('p', 'n2-counts');
+  const countLeft = el('span', 'n2-count-left');
+  const countRight = el('span', 'n2-count-right');
+  counts.append(countLeft, countRight);
+  const slider = el('input', 'n2-slider');
+  slider.type = 'range';
+  slider.step = '1';
+  slider.dataset.testid = 'n2-clamp';
+  const nudgeRow = el('div', 'n2-nudges');
+  const nudges = NUDGES.map((d) => {
+    const b = button('n2-nudge');
+    b.dataset.delta = String(d);
+    b.textContent = d > 0 ? `+${d}` : String(d);
+    nudgeRow.append(b);
+    return b;
+  });
+  const probeRow = el('div', 'n2-probe-row');
+  const probeBtn = button('n2-probe', 'n2-probe');
+  const budget = el('div', 'n2-budget');
+  budget.dataset.testid = 'n2-budget';
+  const budgetText = el('span', 'n2-budget-text');
+  const budgetTicks = el('span', 'n2-ticks');
+  budgetTicks.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < s.budget; i++) budgetTicks.append(el('i'));
+  budget.append(budgetText, budgetTicks);
+  probeRow.append(probeBtn, budget);
+  clampBox.append(clampAt, counts, slider, nudgeRow, probeRow);
+
+  const meter = el('div', 'n2-meter');
+  const meterTitle = el('p', 'n2-meter-title');
+  const reading = el('p', 'n2-reading');
+  reading.dataset.testid = 'n2-reading';
+  reading.setAttribute('aria-live', 'polite');
+  const figures = el('p', 'n2-figures');
+  meter.append(meterTitle, reading, figures);
+
+  const levers = el('div', 'n2-levers');
+  const sealLeft = button('n2-lever', 'n2-seal-left');
+  sealLeft.dataset.side = 'left';
+  const sealRight = button('n2-lever', 'n2-seal-right');
+  sealRight.dataset.side = 'right';
+  levers.append(sealLeft, sealRight);
+
+  const notice = el('p', 'n2-notice');
+  notice.dataset.testid = 'n2-notice';
+  notice.setAttribute('role', 'status');
+  const overrule = el('p', 'n2-overrule');
+  overrule.dataset.testid = 'n2-overrule';
+  const cleared = el('p', 'n2-cleared');
+  cleared.dataset.testid = 'n2-cleared';
+
+  const plugBox = el('div', 'n2-plug-box');
+  const plugCover = el('span', 'n2-plug-cover');
+  plugCover.setAttribute('aria-hidden', 'true');
+  const plug = button('n2-plug', 'n2-plug');
+  plugBox.append(plugCover, plug);
+  gaugeInner.append(clampBox, meter, levers, notice, overrule, cleared, plugBox);
+
+  // 记录台
+  const [recordCard, recordTitle, recordInner] = panel('record');
+  const logBox = el('div', 'n2-log');
+  const logTitle = el('h3', 'n2-log-title');
+  const logList = el('ol', 'n2-rows');
+  logList.dataset.testid = 'n2-log';
+  const logEmpty = el('p', 'n2-log-empty');
+  const wasted = el('p', 'n2-wasted');
+  wasted.dataset.testid = 'n2-wasted';
+  const presentRow = el('div', 'n2-present-row');
+  const present = button('objection n2-present', 'n2-present');
+  const presentHint = el('p', 'n2-present-hint');
+  presentRow.append(present, presentHint);
+  logBox.append(logTitle, logEmpty, logList, wasted, presentRow);
+
+  const cart = el('div', 'n2-cart');
+  const cartName = el('p', 'n2-cart-name');
+  const cartLine = el('p', 'n2-cart-line');
+  cartLine.dataset.testid = 'n2-remark';
+  cartLine.setAttribute('aria-live', 'polite');
+  const cartBtn = button('n2-cart-go', 'n2-cart');
+  cart.append(cartName, cartLine, cartBtn);
+
+  const knock = el('div', 'n2-knock');
+  knock.dataset.testid = 'n2-knock';
+  const knockLine = el('p', 'n2-knock-line');
+  const knockBtn = button('n2-knock-go', 'n2-knock-go');
+  knock.append(knockLine, knockBtn);
+  recordInner.append(logBox, cart, knock);
+
+  desk.append(bays);
+
+  // ── 开机字幕 ──
+  const boot = el('div', 'boot');
+  boot.setAttribute('aria-hidden', 'true');
+  const bootLines = (['n2.boot.1', 'n2.boot.2', 'n2.boot.3'] as const).map((k, i) => {
+    const line = el('p', 'boot-line', t(k));
+    line.style.setProperty('--i', String(i));
+    return line;
+  });
+  boot.append(...bootLines, el('p', 'boot-skip', t('console.boot.skip')));
+
+  // ── 盖章层 ──
+  const endingLayer = el('div', 'ending');
+  endingLayer.setAttribute('role', 'alert');
+  endingLayer.dataset.testid = 'ending';
+  const endingStamp = el('p', 'ending-stamp');
+  const endingCaption = el('p', 'ending-caption');
+  const endingFiled = el('p', 'ending-filed');
+  const endingRewind = el('p', 'ending-rewind');
+  endingLayer.append(endingStamp, endingCaption, endingFiled, endingRewind);
+
+  root.append(bar, desk, endingLayer, boot);
+  host.replaceChildren(root);
+
+  // ── 渲染 ──
+  function locked(): boolean {
+    return !booted || ending !== null || cartRunning || s.status !== 'searching';
+  }
+
+  function paintCells(): void {
+    for (let i = 0; i < cells.length; i++) {
+      // 交班后最后一盏也熄掉，和交班那句话对上
+      const code = s.status === 'cleared' ? 'sealed' : cellCode(cellState(s, i + 1, clampK, knockAt));
+      if (code !== cellCache[i]) {
+        cellCache[i] = code;
+        cells[i]!.className = `n2-cell ${code}`;
+      }
+    }
+  }
+
+  function paintCooling(): void {
+    const ratio = s.coolingTotalMs > 0 ? s.coolingMs / s.coolingTotalMs : 0;
+    const low = booted && s.status !== 'cleared' && ratio < LOW_COOLING_RATIO;
+    coolLabel.textContent = t('n2.cooling');
+    coolClock.textContent = formatClock(s.coolingMs);
+    coolFill.style.width = `${Math.round(ratio * 100)}%`;
+    cooling.dataset.low = String(low);
+    cooling.dataset.safe = String(s.status === 'cleared');
+    coolState.textContent = t(
+      s.status === 'cleared' ? 'n2.cooling.safe' : !booted ? 'n2.cooling.idle' : low ? 'n2.cooling.low' : 'n2.cooling.running',
+    );
+  }
+
+  let logSig = '';
+  function paintLog(): void {
+    const sig = [ctx.skin, s.sealedLog.length, s.struck.length, selectedRow, locked(), s.wastedProbe].join('|');
+    if (sig === logSig) return;
+    logSig = sig;
+    logTitle.textContent = t('n2.log.title');
+    logEmpty.textContent = t('n2.log.empty');
+    logEmpty.hidden = s.sealedLog.length > 0;
+    const items: HTMLElement[] = [];
+    s.sealedLog.forEach((row, i) => {
+      const li = el('li', 'n2-row-item');
+      const b = button('n2-row', 'n2-row');
+      b.dataset.row = String(i);
+      b.dataset.from = String(row.from);
+      b.dataset.to = String(row.to);
+      b.setAttribute('aria-pressed', String(selectedRow === i));
+      b.disabled = locked();
+      b.append(el('span', 'n2-row-no', `#${i + 1}`), ` ${t('n2.log.row', { from: row.from, to: row.to, probe: row.probe })}`);
+      b.addEventListener('click', () => {
+        if (locked()) return;
+        selectedRow = selectedRow === i ? null : i;
+        paint();
+      });
+      li.append(b);
+      for (const hit of s.struck.filter((x) => x.row === i)) {
+        const strike = el('p', 'n2-struck');
+        strike.append(el('del', 'ink-strike', t('n2.log.struck', { from: hit.reading.from, to: hit.reading.to })));
+        li.append(strike);
+      }
+      items.push(li);
+    });
+    logList.replaceChildren(...items);
+    wasted.hidden = s.wastedProbe === null;
+    wasted.textContent = s.wastedProbe === null ? '' : t('n2.log.wasted', { n: s.wastedProbe });
+    present.textContent = t('n2.present');
+    present.disabled = locked();
+    presentHint.textContent = t('n2.present.pick');
+  }
+
+  function paint(): void {
+    const n = litCount(s);
+    root.dataset.lo = String(s.lo);
+    root.dataset.hi = String(s.hi);
+    root.dataset.probes = String(s.probes);
+    root.dataset.status = s.status;
+    root.dataset.cart = cartRunning ? 'running' : 'idle';
+    root.dataset.knocked = String(s.knocked);
+    root.dataset.booted = String(booted);
+    plateName.textContent = t('n2.plate');
+    plateShift.textContent = t('n2.shift');
+    archiveText.textContent = t('n2.archive', { count: collected.length, total: NIGHT2_ENDING_IDS.length });
+    [...lamps.children].forEach((lamp, i) => lamp.classList.toggle('lit', i < collected.length));
+    paintCooling();
+    paintExit();
+
+    matrixTitle.textContent = t('n2.bay.matrix');
+    gaugeTitle.textContent = t('n2.bay.gauge');
+    recordTitle.textContent = t('n2.bay.log');
+    matrixCard.dataset.state = s.status === 'cleared' ? 'solved' : 'live';
+    gaugeCard.dataset.state = s.pending ? 'live' : s.status === 'cleared' ? 'solved' : 'live';
+    recordCard.dataset.state = s.knocked && s.status === 'searching' ? 'live' : s.status === 'cleared' ? 'solved' : 'live';
+
+    litLine.textContent = s.status === 'cleared' ? t('n2.lit.done', { lo: s.lo }) : n === 1 ? t('n2.lit.one', { lo: s.lo }) : t('n2.lit', { count: n, lo: s.lo, hi: s.hi });
+    grid.setAttribute('aria-label', t('n2.matrix.label', { count: n, lo: s.lo, hi: s.hi }));
+    nameplate.textContent = t('n2.nameplate');
+    paintCells();
+
+    // 钳子
+    const k = clampK;
+    const sliderLive = !locked() && k !== null && !s.pending;
+    if (k !== null) {
+      const { left, right } = clampCounts(s, k);
+      clampAt.textContent = t('n2.clamp.at', { k });
+      countLeft.textContent = t('n2.clamp.left', { n: left });
+      countRight.textContent = t('n2.clamp.right', { n: right });
+      slider.min = String(s.lo);
+      slider.max = String(Math.max(s.lo, s.hi - 1));
+      slider.value = String(k);
+    } else {
+      clampAt.textContent = t('n2.clamp.none');
+      countLeft.textContent = '';
+      countRight.textContent = '';
+    }
+    counts.hidden = k === null;
+    slider.hidden = k === null;
+    nudgeRow.hidden = k === null;
+    slider.disabled = !sliderLive;
+    slider.setAttribute('aria-label', t('n2.clamp.slider'));
+    nudges.forEach((b) => {
+      b.disabled = !sliderLive;
+      b.setAttribute('aria-label', t('n2.clamp.step', { n: b.dataset.delta! }));
+    });
+    probeBtn.textContent = t('n2.probe');
+    probeBtn.disabled = locked();
+    budgetText.textContent = t('n2.probes', { used: s.probes, limit: s.budget });
+    [...budgetTicks.children].forEach((tick, i) => tick.classList.toggle('used', i < s.probes));
+    budget.dataset.used = String(s.probes);
+
+    // 温度表：一律照引擎给的 from–to 显示
+    meterTitle.textContent = t('n2.gauge.title');
+    const r = s.pending;
+    if (r) {
+      reading.textContent = t(r.verdict === 'hot' ? 'n2.reading.hot' : 'n2.reading.normal', { from: r.from, to: r.to });
+      reading.dataset.from = String(r.from);
+      reading.dataset.to = String(r.to);
+      reading.dataset.verdict = r.verdict;
+      figures.textContent = t('n2.reading.figures', { celsius: r.celsius.toFixed(1), load: r.load });
+    } else {
+      reading.textContent = t('n2.reading.none');
+      delete reading.dataset.from;
+      delete reading.dataset.to;
+      delete reading.dataset.verdict;
+      figures.textContent = '';
+    }
+    meter.dataset.verdict = r ? r.verdict : 'none';
+
+    // 闸刀：读数挂着时写出各自封存哪一段（这是钳位推出的明牌，不是读数真假）
+    if (r) {
+      sealLeft.textContent = t('n2.seal.left', { from: s.lo, to: r.k });
+      sealRight.textContent = t('n2.seal.right', { from: r.k + 1, to: s.hi });
+    } else {
+      sealLeft.textContent = t('n2.seal.leftIdle');
+      sealRight.textContent = t('n2.seal.rightIdle');
+    }
+    sealLeft.disabled = locked();
+    sealRight.disabled = locked();
+    levers.dataset.armed = String(r !== null);
+
+    notice.textContent = s.notice ? t(noticeKey(s.notice)) : '';
+    notice.hidden = s.notice === null;
+    const showOverrule = performance.now() < overruleUntil && s.status === 'searching';
+    overrule.hidden = !showOverrule;
+    overrule.textContent = t('n2.overrule');
+    cleared.hidden = s.status !== 'cleared';
+    cleared.textContent = t('n2.cleared');
+    plug.textContent = t('n2.plug');
+    plug.disabled = locked();
+    plugCover.textContent = t('n2.plug.cover');
+
+    paintLog();
+
+    cartName.textContent = t('n2.cart.name');
+    cartLine.textContent = remark ? t(remarkKey(remark)) : '';
+    cartLine.dataset.remark = remark ?? 'none';
+    cartBtn.textContent = t(cartRunning ? 'n2.cart.running' : 'n2.cart.go');
+    cartBtn.disabled = locked();
+
+    knock.hidden = !s.knocked;
+    knockLine.textContent = t('n2.knock.line');
+    knockBtn.textContent = t('n2.knock.go');
+    knockBtn.disabled = locked();
+  }
+
+  // ── 盖章层 ──
+  let rewindTimer = 0;
+  function paintEnding(): void {
+    if (ending) {
+      window.clearTimeout(rewindTimer);
+      root.dataset.ending = ending.id;
+      endingLayer.dataset.phase = 'stamp';
+      const keys = endingKeys(ending.id);
+      endingStamp.textContent = t(keys.title);
+      endingCaption.textContent = t(keys.caption);
+      endingRewind.textContent = t('ending.rewind');
+      endingFiled.dataset.filed = ending.filing;
+      endingFiled.textContent =
+        ending.filing === 'new'
+          ? t('ending.filed.new', { count: collected.length, total: NIGHT2_ENDING_IDS.length })
+          : t('ending.filed.again');
+    } else if (endingLayer.dataset.phase === 'stamp') {
+      endingLayer.dataset.phase = 'rewind';
+      rewindTimer = window.setTimeout(() => {
+        delete root.dataset.ending;
+        delete endingLayer.dataset.phase;
+      }, REWIND_DURATION_MS);
+    }
+  }
+
+  // ── 存档与离岗 ──
+  function persist(): void {
+    options.onSave?.({ collected, cleared: s.status === 'cleared', usedMs: s.coolingTotalMs - s.coolingMs });
+  }
+
+  let exitConfirm = false;
+  let exitTimer = 0;
+  function paintExit(): void {
+    exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
+    exit.dataset.confirm = String(exitConfirm);
+    exit.setAttribute('aria-disabled', String(ending !== null || cartRunning));
+  }
+  exit.addEventListener('click', () => {
+    if (!options.onExit || ending !== null || cartRunning) return;
+    if (hasLiveNight2(s, deaths) && !exitConfirm) {
+      exitConfirm = true;
+      paintExit();
+      window.clearTimeout(exitTimer);
+      exitTimer = window.setTimeout(() => {
+        exitConfirm = false;
+        paintExit();
+      }, EXIT_CONFIRM_MS);
+      return;
+    }
+    window.clearTimeout(exitTimer);
+    persist();
+    options.onExit();
+  });
+
+  // ── 状态推进 ──
+  /** 一步操作（或一次计时）之后的现场。`action` 为真时更新巡检车的话头。 */
+  function commit(next: Night2State, action: boolean): void {
+    if (next === s) return;
+    const prev = s;
+    s = next;
+    const now = performance.now();
+    if (action) remark = cartRemark(prev, next);
+    if (next.struck.length > prev.struck.length) overruleUntil = now + OVERRULE_MS;
+    if (next.sealedLog !== prev.sealedLog || next.pending === null) selectedRow = null;
+    clampK = clampAfter(next, clampK);
+    if (next.status === 'fault' && prev.status !== 'fault') {
+      const id = night2Ending(next)!;
+      const filed = fileNight2Ending(collected, id);
+      collected = filed.collected;
+      deaths += 1;
+      ending = { id, at: now, filing: filed.filing };
+      stopCart();
+      paintEnding();
+      persist();
+    }
+    if (next.status === 'cleared' && prev.status !== 'cleared') {
+      stopCart();
+      persist();
+    }
+    paint();
+  }
+
+  function stopCart(): void {
+    cartRunning = false;
+    window.clearTimeout(cartTimer);
+  }
+
+  function cartTick(): void {
+    if (!cartRunning) return;
+    const next = cartStep(s);
+    const done = next === s || next.status !== 'searching' || next.pending !== null || litCount(next) < 2 || next.notice !== null;
+    if (done) cartRunning = false;
+    commit(next, true);
+    if (!done) cartTimer = window.setTimeout(cartTick, CART_STEP_MS);
+    else paint();
+  }
+
+  let lastTick = 0;
+  function tick(): void {
+    const now = performance.now();
+    const step = Math.min(MAX_STEP_MS, Math.max(0, now - lastTick));
+    lastTick = now;
+    if (ending) {
+      if (now - ending.at >= BAD_ENDING_DURATION_MS) {
+        ending = null;
+        paintEnding();
+        const back = rewindNight2(s);
+        s = back;
+        clampK = clampAfter(s, null); // 倒带后钳子同样退回段首（读数挂着时仍停在读数钳位）
+        selectedRow = null;
+        remark = cartRemark(null, s);
+        paint();
+      }
+      return;
+    }
+    if (document.hidden) return; // 切到别的页面时暂停冷却
+    const next = tickNight2(s, step);
+    if (next.status !== s.status || next.knocked !== s.knocked) {
+      commit(next, false); // 出事（冷却归零）或开始敲门：整块重画
+      return;
+    }
+    s = next; // 平时只走冷却表，不重建记录台（免得按到一半按钮被换掉）
+    paintCooling();
+    if (!overrule.hidden && now >= overruleUntil) paint();
+  }
+
+  // ── 交互 ──
+  function act(next: Night2State): void {
+    if (locked()) return;
+    commit(next, true);
+  }
+
+  function setClamp(k: number | null): void {
+    if (k === null || locked() || s.pending) return;
+    if (!isValidClamp(s, k) || k === clampK) return;
+    clampK = k;
+    paint();
+  }
+
+  slider.addEventListener('input', () => setClamp(Number(slider.value)));
+  nudges.forEach((b) =>
+    b.addEventListener('click', () => {
+      if (clampK === null) return;
+      setClamp(stepClamp(s, clampK, Number(b.dataset.delta)));
+    }),
+  );
+  grid.addEventListener('click', (e) => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('.n2-cell');
+    if (!cell) return;
+    const n = Number(cell.dataset.n);
+    // 点到最后一台（不能夹）时，夹在它前面一台
+    setClamp(isValidClamp(s, n) ? n : n === s.hi ? stepClamp(s, n, 0) : null);
+  });
+  probeBtn.addEventListener('click', () => act(probe(s, clampK ?? s.lo)));
+  const sealSide = (side: ClampSide) => () => act(seal(s, side));
+  sealLeft.addEventListener('click', sealSide('left'));
+  sealRight.addEventListener('click', sealSide('right'));
+  plug.addEventListener('click', () => act(pullPlug(s)));
+  present.addEventListener('click', () => act(presentSeal(s, selectedRow ?? -1)));
+  knockBtn.addEventListener('click', () => act(answerKnock(s)));
+  cartBtn.addEventListener('click', () => {
+    if (locked()) return;
+    if (s.pending || litCount(s) < 2) {
+      act(cartStep(s)); // 只会给提示（先处理读数 / 只剩一台）
+      return;
+    }
+    cartRunning = true;
+    paint();
+    cartTick();
+  });
+
+  function endBoot(): void {
+    if (booted) return;
+    booted = true;
+    boot.classList.add('gone');
+    window.setTimeout(() => boot.remove(), 400);
+    lastTick = performance.now();
+    window.setInterval(tick, TICK_MS);
+    paint();
+  }
+  boot.addEventListener('click', endBoot);
+  window.setTimeout(endBoot, reducedMotion() ? BOOT_MS_REDUCED : BOOT_MS);
+  document.addEventListener('keydown', () => {
+    if (!booted) endBoot();
+  });
+
+  paint();
+  return { root };
+}

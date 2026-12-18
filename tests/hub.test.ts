@@ -28,6 +28,8 @@ import {
   hallTally,
   night1Collected,
   night1Result,
+  night2Collected,
+  night2Result,
   nightSearch,
   parseRoute,
   parseSave,
@@ -71,8 +73,10 @@ describe('楼层表与结局编号', () => {
     expect(all).toEqual(Array.from({ length: 24 }, (_, i) => `BE-${String(i + 1).padStart(2, '0')}`));
   });
 
-  it('本阶段只有第一夜施工完成', () => {
+  it('本阶段只有第一夜施工完成；第二夜只开预览直链（大厅仍显示检修中）', () => {
     expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1']);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-2']);
+    expect(canEnter(emptySave(), 'night-2')).toBe(false);
   });
 });
 
@@ -169,6 +173,17 @@ describe('并入一局结果', () => {
     expect(createGame().collected).toEqual([]);
   });
 
+  it('第二夜（WO-10 预览）：只收 BE-07～BE-12，并入存档；交班不改大厅的检修中状态', () => {
+    const r = night2Result(['BE-10', 'BE-03', 'BE-07', 'BE-10', 'BE-99'], true, 61_000.4);
+    expect(r).toEqual({ collected: ['BE-07', 'BE-10'], cleared: true, usedMs: 61_000.4 });
+    const save = recordNight(emptySave(), 'night-2', r);
+    expect(night2Collected(save)).toEqual(['BE-07', 'BE-10']);
+    expect(save.nights['night-2'].bestMs).toBe(61_000);
+    expect(night2Collected(emptySave())).toEqual([]);
+    const opened = recordNight(emptySave(), 'night-1', { collected: [], cleared: true, usedMs: 1000 });
+    expect(floorStatus(recordNight(opened, 'night-2', r), 'night-2')).toBe('building');
+  });
+
   it('偏好：皮肤与扬声器，没有变化时返回原对象', () => {
     const s = emptySave();
     expect(setSkinPref(s, 'museum').skin).toBe('museum');
@@ -239,7 +254,9 @@ describe('路由与开局皮肤', () => {
     expect(parseRoute('?night=night-1&skin=museum')).toEqual({ view: 'night', night: 'night-1' });
     expect(parseRoute('?seed=wo03-a')).toEqual({ view: 'night', night: 'night-1' });
     expect(parseRoute('?seed=')).toEqual({ view: 'hall' });
-    expect(parseRoute('?night=2')).toEqual({ view: 'hall' });
+    expect(parseRoute('?night=2')).toEqual({ view: 'night', night: 'night-2' }); // WO-10 预览直链
+    expect(parseRoute('?night=night-2&skin=museum')).toEqual({ view: 'night', night: 'night-2' });
+    expect(parseRoute('?night=3')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=9')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=abc&seed=x')).toEqual({ view: 'night', night: 'night-1' });
     const future: NightFloor[] = NIGHTS.map((n) => ({ ...n, built: true }));
