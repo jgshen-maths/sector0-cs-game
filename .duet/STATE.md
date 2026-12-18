@@ -13,14 +13,15 @@
 - 2026-12-18 09:00（NZDT）运行认领 `WO-09` 并完成（第二夜进阶机制与 6 个结局判定）。
 - 2026-12-18 17:00（NZDT）运行认领 `WO-10` 并完成（第二夜 B3 机柜间控制台 UI，预览直链 `?night=2`）。
 - 2026-12-19（NZDT）用户亲自下发纠偏插单 `WO-10A` 并完成（标准门名豁免、逻辑门标准化、逃生关分级提示与守则练习台）。
+- 2026-12-19 09:00（NZDT）运行认领纠偏插单 `WO-10B` 并完成（二进制阀门改纯 0 / 1、守则第七条讲位置算法、三段连续加压）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）
-- **下一张待领工单**：**WO-10B**（TODO，纠偏插单：二进制阀门改纯 0/1、手册补位权引导、连续答对 3 个数）；之后 WO-10C（中英一键切换 + Web Audio 合成 BGM），再 WO-11
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）
+- **下一张待领工单**：**WO-10C**（TODO，纠偏插单：中英一键切换 + Web Audio 合成 BGM）；之后 WO-11（从此起文案工单同步维护 `zh-CN` 与 `en`）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-10A）**：`npx tsc --noEmit` ✅ · `npx vitest run` 232/232 ✅（新增 `tests/gate-standard.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` run 50292681675 ✅（16 份报告 0 控制台报错、0 横向溢出；新增 `tests/e2e/drill.spec.ts`，报告 `report-drill-<宽度>.json`）
+- **最近门禁（WO-10B）**：`npx tsc --noEmit` ✅ · `npx vitest run` 240/240 ✅（新增 `tests/valve-streak.test.ts` 8 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（16 份报告 0 控制台报错、0 横向溢出；puzzles 新增 `valve-stage-1` 检查点，console 新增守则阀门页截图 `04b-rulebook-valve`）
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
@@ -103,6 +104,15 @@
 - `ui/console.ts` 的 `paintBook` 改为按签名重绘（页码、皮肤、语言、练习台、纸条），签名不变不动 DOM；按钮带 `data-act` / `data-focus`，重绘后焦点回到原按钮。新加可按的东西照此写。testid：`bench`（`data-gate`、`data-lamp`）、`bench-reading`、`slips`（`data-locked`）、`li.slip[data-open]`。
 - CI：`ci.yml` 的工单号正则支持带字母的插单分支（`wo/10b-*` → `WO-10B`）。
 
+## 三段通风阀速查（WO-10B，给 WO-10C 及以后）
+- 引擎 `engine/binaryValve.ts`：`VALVE_STREAK = 3`（连续到位几段才算通风恢复）；`ValveState` 多了 `cleared`（已到位各段的档位，按顺序）与 `streakGoal`；`createValve(seed, { streakGoal? })`。`pullValve`：拨错 → `BE-01`；对了但没满 → 仍是 `adjusting`，`round + 1`、换新目标（`nextTarget(seed, round, avoid)` 保证不与已到位的重复）、开关全回 0、本段拨动计数归零；满了 → `restored`，开关保留末段。`retryValve` 从第 1 段重来并换题。拨动上限 `DEFAULT_FLIP_BUDGET = 20` 按**每段**计。
+- `engine/shift.ts`：`shiftPull` 段间不出事、不上电监控；`valveProgress(s)` → `{ done, goal, last }`。
+- UI `ui/puzzles.ts` 的 `mountValveBay`：开关灯面只写 0 / 1（不再有 16 / 8 / 4 等刻度）；`.valve-stages` 三颗 `.valve-pip`（`lit` = 已到位）；`.valve-hint` 指向守则第七条；根元素 `data-streak`（已到位段数）、`data-round`；回读行 `data-kind = idle | stage | restored`。
+- 音效：`feedback.ts` 新增 `valveStage`（每段到位一声泄气），最后一段仍是 `valveOpen` + `knock`。
+- 守则第一夜阀门页：第七条（位置算法 + 三段从头）→ 019 批注 `note.read`（0 0 1 1 0 读成 6）→ `note.dial`（19 拨成 1 0 0 1 1）→ 第八条（每段 20 次）→ `note.flip`。例子里的数字串用不换行空格（U+00A0），改文案时别换成普通空格，否则手机上会从中间断开；测试已按两种空格都认。
+- e2e：`puzzles / feedback / regression` 三个 spec 都有 `solveValve(page)` 助手（读 `data-streak` 循环三段，返回末段档位），新的整夜回归照此调用，别再假设拉一次闸就通风。
+- 复盘档案阀门段用 `{targets}` 列出三段档位（`19 → 6 → 27` 这样）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -126,5 +136,6 @@
 - WO-08：https://github.com/jgshen-maths/sector0-cs-game/pull/9（已合并）
 - WO-09：https://github.com/jgshen-maths/sector0-cs-game/pull/10（已合并）
 - WO-10：https://github.com/jgshen-maths/sector0-cs-game/pull/11（已合并）
-- WO-10A：https://github.com/jgshen-maths/sector0-cs-game/pull/12（本单）
+- WO-10A：https://github.com/jgshen-maths/sector0-cs-game/pull/12（已合并）
+- WO-10B：https://github.com/jgshen-maths/sector0-cs-game/pull/13（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

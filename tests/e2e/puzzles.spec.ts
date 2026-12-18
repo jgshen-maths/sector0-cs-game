@@ -85,13 +85,25 @@ async function dial(page: Page, value: number): Promise<void> {
   }
 }
 
+/** WO-10B 三段加压：从当前进度起逐段读指令、拨开关、拉阀；返回最后一段的档位。 */
+async function solveValve(page: Page): Promise<number> {
+  let goal = 0;
+  const from = Number(await page.getByTestId('valve').getAttribute('data-streak'));
+  for (let k = from; k < 3; k++) {
+    goal = Number(await page.locator('.valve-order').getAttribute('data-target'));
+    await dial(page, goal);
+    await page.locator('.valve-lever').click();
+    if (k < 2) await expect(page.getByTestId('valve')).toHaveAttribute('data-streak', String(k + 1));
+  }
+  return goal;
+}
+
 async function waitRewind(page: Page): Promise<void> {
   await expect(page.getByTestId('ending')).toBeHidden({ timeout: 6000 });
 }
 
 async function restoreValve(page: Page): Promise<void> {
-  await dial(page, await target(page));
-  await page.locator('.valve-lever').click();
+  await solveValve(page);
   await expect(page.locator('.valve-readback')).toContainText('阀门回报');
 }
 
@@ -101,7 +113,7 @@ test.afterAll(({}, testInfo) => {
   writeFileSync(join(OUT, `report-puzzles-${width}.json`), `${JSON.stringify(report, null, 2)}\n`);
 });
 
-test('通风阀：错码盖章并回退换新指令；按刻度拨对后阀门回报、监控上电；圈出破绽拍桌，助手乱码崩溃', async ({ page }, testInfo) => {
+test('通风阀：错码盖章并回退换新指令；开关只亮 0 / 1，三段加压逐段到位后阀门回报、监控上电；圈出破绽拍桌，助手乱码崩溃', async ({ page }, testInfo) => {
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
   await boot(page, 'wo03-a');
@@ -127,7 +139,30 @@ test('通风阀：错码盖章并回退换新指令；按刻度拨对后阀门�
   await expect(page.locator('.valve-relay')).toContainText('已拨 0 / 20 次');
   await expect(page.locator('.toggle[aria-pressed="true"]')).toHaveCount(0);
 
-  // 按刻度拨对 → 阀门回报，监控上电
+  // WO-10B：开关灯上只有 0 / 1，没有刻度；工位只指路到守则第七条
+  await expect(page.locator('.toggle-lamp')).toHaveText(['0', '0', '0', '0', '0']);
+  await expect(page.locator('.valve-hint')).toContainText('守则第七条');
+  await expect(page.getByTestId('valve')).toHaveAttribute('data-streak', '0');
+
+  // 第一段拨对 → 加压灯亮一盏、开关弹回 0、计数归零、指令报第二段；监控仍未上电
+  const seg1 = await target(page);
+  await dial(page, seg1);
+  await expect(page.locator('.toggle-lamp')).toHaveText(
+    WEIGHTS.map((w) => ((seg1 & w) !== 0 ? '1' : '0')),
+  );
+  await page.locator('.valve-lever').click();
+  await expect(page.getByTestId('valve')).toHaveAttribute('data-streak', '1');
+  await expect(page.locator('.valve-pip.lit')).toHaveCount(1);
+  await expect(page.locator('.valve-readback')).toContainText(`第 1 段到位：气压档位 ${seg1}`);
+  await expect(page.locator('.valve-order')).toContainText('第 2 段');
+  await expect(page.locator('.toggle[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.valve-relay')).toContainText('已拨 0 / 20 次');
+  await expect(page.locator('.bay[data-bay="log"] .bay-offline')).toBeVisible();
+  await expectNoTerms(page);
+  await expectNoOverflow(page, 'valve-stage-1');
+  await shot(page, width, '02b-valve-stage-1');
+
+  // 后两段拨对 → 阀门回报，监控上电
   await restoreValve(page);
   await expect(page.locator('.bay[data-bay="valve"]')).toHaveAttribute('data-state', 'solved');
   await expect(page.getByTestId('court')).toBeVisible();

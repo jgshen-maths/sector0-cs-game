@@ -5,7 +5,7 @@
  * 能不能拨、能不能拉、举证对不对，一律由 `engine/shift.ts` 判定。
  * DOM 只建一次，之后每次刷新只改属性；日志只在换场景（或换皮肤）时重建。
  */
-import { SWITCH_WEIGHTS } from '../engine/binaryValve';
+import { SWITCH_COUNT, VALVE_STREAK } from '../engine/binaryValve';
 import { ASSISTANT_SCRIPT, DUTY_RULES, renderLine } from '../engine/contradiction';
 import type { TextKey } from '../engine/gameState';
 import {
@@ -13,6 +13,7 @@ import {
   canFlip,
   canPull,
   isMonitorPowered,
+  valveProgress,
   valveReadback,
   type ShiftState,
 } from '../engine/shift';
@@ -54,22 +55,34 @@ function button(className: string): HTMLButtonElement {
 
 // ─────────────────────────── 谜题一 · 通风阀 ───────────────────────────
 
+/**
+ * WO-10B：开关灯上只显示 0 / 1，不印任何刻度；每一格值多少只写在守则第七条。
+ * 三段加压：上方三盏加压灯，每段拉对亮一盏，开关弹回 0、指令报下一段。
+ */
 export function mountValveBay(screen: HTMLElement, ctx: BayContext): BayView {
   const root = el('div', 'valve');
   root.dataset.testid = 'valve';
   const order = el('p', 'valve-order');
+  const stages = el('div', 'valve-stages');
+  stages.setAttribute('role', 'img');
+  const pips = Array.from({ length: VALVE_STREAK }, () => {
+    const pip = el('span', 'valve-pip');
+    stages.append(pip);
+    return pip;
+  });
   const bank = el('div', 'valve-bank');
-  const toggles = SWITCH_WEIGHTS.map((weight, index) => {
+  const toggles = Array.from({ length: SWITCH_COUNT }, (_, index) => {
     const b = button('toggle');
     b.dataset.index = String(index);
-    const lamp = el('span', 'toggle-lamp', String(weight));
+    const lamp = el('span', 'toggle-lamp', '0');
     const track = el('span', 'toggle-track');
     track.append(el('span', 'toggle-knob'));
     b.append(lamp, track);
     b.addEventListener('click', () => ctx.dispatch({ type: 'flip', index }));
     bank.append(b);
-    return b;
+    return { b, lamp };
   });
+  const hint = el('p', 'valve-hint');
   const foot = el('div', 'valve-foot');
   const relay = el('p', 'valve-relay');
   const lever = button('valve-lever');
@@ -79,21 +92,30 @@ export function mountValveBay(screen: HTMLElement, ctx: BayContext): BayView {
   foot.append(relay, lever);
   const readback = el('p', 'valve-readback');
   readback.setAttribute('role', 'status');
-  root.append(order, bank, foot, readback);
+  root.append(order, stages, bank, hint, foot, readback);
   screen.replaceChildren(root);
 
   return {
     paint(s) {
       const v = s.valve;
+      const progress = valveProgress(s);
       const locked = !canFlip(s);
-      order.textContent = ctx.t('valve.prompt', { target: v.target });
+      const step = Math.min(progress.done + 1, progress.goal);
+      order.textContent = ctx.t('valve.prompt', { target: v.target, step, goal: progress.goal });
       order.dataset.target = String(v.target);
-      toggles.forEach((b, i) => {
+      root.dataset.streak = String(progress.done);
+      root.dataset.round = String(v.round);
+      stages.setAttribute('aria-label', ctx.t('valve.stages', { done: progress.done, goal: progress.goal }));
+      pips.forEach((pip, i) => pip.classList.toggle('lit', i < progress.done));
+      toggles.forEach(({ b, lamp }, i) => {
         const on = v.switches[i] === true;
+        const digit = on ? '1' : '0';
         b.setAttribute('aria-pressed', String(on));
-        b.setAttribute('aria-label', ctx.t('valve.switch', { weight: SWITCH_WEIGHTS[i]! }));
+        b.setAttribute('aria-label', ctx.t('valve.switch', { index: i + 1, state: digit }));
+        if (lamp.textContent !== digit) lamp.textContent = digit;
         b.disabled = locked;
       });
+      hint.textContent = ctx.t('valve.hint');
       const left = v.flipBudget - v.flips;
       relay.textContent = ctx.t('valve.relay', { count: v.flips, limit: v.flipBudget });
       relay.dataset.warn = String(v.status === 'adjusting' && left <= RELAY_WARN_LEFT);
@@ -101,7 +123,14 @@ export function mountValveBay(screen: HTMLElement, ctx: BayContext): BayView {
       lever.disabled = !canPull(s);
       root.dataset.status = v.status;
       const value = valveReadback(s);
-      readback.textContent = value === null ? '' : ctx.t('valve.gauge', { value });
+      if (value !== null) {
+        readback.textContent = ctx.t('valve.gauge', { value, goal: progress.goal });
+      } else if (progress.last !== null && v.status === 'adjusting') {
+        readback.textContent = ctx.t('valve.stage', { step: progress.done, value: progress.last });
+      } else {
+        readback.textContent = '';
+      }
+      readback.dataset.kind = value !== null ? 'restored' : progress.last !== null ? 'stage' : 'idle';
     },
   };
 }

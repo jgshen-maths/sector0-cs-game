@@ -89,6 +89,19 @@ async function dial(page: Page, value: number): Promise<void> {
   }
 }
 
+/** WO-10B 三段加压：从当前进度起逐段读指令、拨开关、拉阀；返回最后一段的档位。 */
+async function solveValve(page: Page): Promise<number> {
+  let goal = 0;
+  const from = Number(await page.getByTestId('valve').getAttribute('data-streak'));
+  for (let k = from; k < 3; k++) {
+    goal = Number(await page.locator('.valve-order').getAttribute('data-target'));
+    await dial(page, goal);
+    await page.locator('.valve-lever').click();
+    if (k < 2) await expect(page.getByTestId('valve')).toHaveAttribute('data-streak', String(k + 1));
+  }
+  return goal;
+}
+
 async function target(page: Page): Promise<number> {
   return Number(await page.locator('.valve-order').getAttribute('data-target'));
 }
@@ -181,9 +194,7 @@ test('第一夜通关 → 交班铃 → 打印机吐出纸条 → 黑底琥珀�
   await page.locator('.plate').click();
 
   // 谜题一
-  const goal = await target(page);
-  await dial(page, goal);
-  await page.locator('.valve-lever').click();
+  const goal = await solveValve(page);
   await expect(page.getByTestId('court')).toBeVisible();
   // 谜题二
   await page.waitForTimeout(2600);

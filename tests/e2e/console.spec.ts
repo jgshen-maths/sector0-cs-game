@@ -133,6 +133,14 @@ test('守则夹：翻遍全部页面，划改、批注与签到表都能看到',
     await folder.locator('.paper-corner').click();
     await page.waitForTimeout(450);
     await expectNoOverflow(page, `rulebook-p${i + 3}`);
+    if (i === 1) {
+      // WO-10B：第 4 页通风阀，第七条讲最右一格记 1、往左翻倍，019 页边两道换算例子
+      await expect(folder.locator('.folder-count')).toHaveText('第 4 / 8 页');
+      await expect(folder).toContainText('最右边一格记 1');
+      await expect(folder).toContainText(/19 就是 1[\s\u00a0]0[\s\u00a0]0[\s\u00a0]1[\s\u00a0]1/);
+      await expect(folder.locator('.ink-note')).toHaveCount(3);
+      await shot(page, width, '04b-rulebook-valve');
+    }
   }
   await expect(folder.locator('.folder-count')).toHaveText('第 8 / 8 页');
   await expect(folder.locator('[data-dir="next"]')).toBeDisabled();

@@ -63,8 +63,9 @@ function fresh(seed: string | number = 7, skin: Skin = 'night-shift'): ShiftStat
 }
 
 function restored(seed: string | number = 7, skin: Skin = 'night-shift'): ShiftState {
-  const s = fresh(seed, skin);
-  return shiftPull(dial(s, gaugeToBank(s.valve.target)));
+  let s = fresh(seed, skin);
+  while (!s.game.solved.valve) s = shiftPull(dial(s, gaugeToBank(s.valve.target)));
+  return s;
 }
 
 function powered(seed: string | number = 7, skin: Skin = 'night-shift'): ShiftState {
@@ -129,11 +130,19 @@ describe('声音配方', () => {
 });
 
 describe('状态 → 声音', () => {
-  it('拨一次开关咔哒一声；拉对阀门：通风 + 敲门', () => {
+  it('拨一次开关咔哒一声；前两段到位一声吸合，第三段：通风 + 敲门', () => {
     const s = fresh();
     expect(deriveCues(s, shiftFlip(s, 0))).toEqual(['toggle']);
-    const ready = dial(s, gaugeToBank(s.valve.target));
-    expect(deriveCues(ready, shiftPull(ready))).toEqual(['valveOpen', 'knock']);
+    // WO-10B 三段加压：前两段到位是一声继电器吸合 + 进气，第三段才是通风 + 敲门
+    let cur = s;
+    for (let step = 1; step <= 3; step++) {
+      const ready = dial(cur, gaugeToBank(cur.valve.target));
+      const next = shiftPull(ready);
+      expect(deriveCues(ready, next)).toEqual(step < 3 ? ['valveStage'] : ['valveOpen', 'knock']);
+      cur = next;
+    }
+    // 开关弹回 0 不算拨动，不响咔哒
+    expect(cur.game.solved.valve).toBe(true);
   });
 
   it('同一帧（没有变化）不响；氧气正常流逝不响', () => {
@@ -283,6 +292,9 @@ describe('《异常复盘档案 #01》', () => {
       expect(valve.bits?.weights).toEqual([16, 8, 4, 2, 1]);
       expect(valve.bits!.on.reduce((sum, on, i) => sum + (on ? valve.bits!.weights[i]! : 0), 0)).toBe(target);
       expect(valve.scene).toContain(String(target));
+      // 三段档位依次写进现场
+      expect(s.valve.cleared).toHaveLength(3);
+      expect(valve.scene).toContain(s.valve.cleared.join(' → '));
       expect(valve.notes[0]).toContain(expected);
     }
   });

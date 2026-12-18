@@ -110,14 +110,16 @@ describe('谜题一 · 通风阀（5 位拨动开关）', () => {
     expect(() => gaugeToBank(2.5)).toThrow();
   });
 
-  it('穷举：每个目标档位下 32 种组合，恰好 1 种恢复、其余 31 种全部触发 #BE-01', () => {
+  it('穷举：每个目标档位下 32 种组合，恰好 1 种让这一段到位、其余 31 种全部触发 #BE-01', () => {
     for (let target = MIN_TARGET; target <= MAX_TARGET; target++) {
       let restored = 0;
       for (let v = 0; v <= 31; v++) {
         const start: ValveState = { ...createValve('exhaustive'), target };
         const result = pullValve(setSwitches(start, gaugeToBank(v)));
         if (v === target) {
-          expect(result.status).toBe('restored');
+          // WO-10B 三段加压：拉对一段即这一段到位（还没满三段，阀门仍在调整中）
+          expect(result.status).toBe('adjusting');
+          expect(result.cleared).toEqual([target]);
           expect(result.ending).toBeNull();
           restored++;
         } else {
@@ -164,7 +166,7 @@ describe('谜题一 · 通风阀（5 位拨动开关）', () => {
     for (let t = MIN_TARGET; t <= MAX_TARGET; t++) {
       const v = setSwitches({ ...createValve(1), target: t }, gaugeToBank(t));
       expect(v.flips).toBeLessThanOrEqual(SWITCH_COUNT);
-      expect(pullValve(v).status).toBe('restored');
+      expect(pullValve(v).cleared).toEqual([t]);
     }
   });
 

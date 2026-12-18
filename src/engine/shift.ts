@@ -183,7 +183,21 @@ export function shiftPull(s: ShiftState, now = 0): ShiftState {
   if (!canPull(s)) return s;
   const valve = pullValve(s.valve);
   if (valve.status === 'restored') return { ...s, valve, game: markSolved(s.game, 'valve') };
+  // 这一段到位，还没满段数：开关已弹回 0，报下一段（WO-10B 三段加压）
+  if (valve.status === 'adjusting') return { ...s, valve };
   return fail({ ...s, valve }, valve.ending ?? 'BE-01', 'valve', now);
+}
+
+/** 三段加压的进度：已到位几段、一共几段、上一段到位时的档位（还没有则为 null）。 */
+export interface ValveProgress {
+  readonly done: number;
+  readonly goal: number;
+  readonly last: number | null;
+}
+
+export function valveProgress(s: ShiftState): ValveProgress {
+  const { cleared, streakGoal } = s.valve;
+  return { done: cleared.length, goal: streakGoal, last: cleared.length ? cleared[cleared.length - 1]! : null };
 }
 
 /** 阀门恢复后回报的实际档位。 */
