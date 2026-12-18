@@ -682,7 +682,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
         paintEnding();
         const back = rewindNight2(s);
         s = back;
-        clampK = clampAfter(s, clampK);
+        clampK = clampAfter(s, null); // 倒带后钳子同样退回段首（读数挂着时仍停在读数钳位）
         selectedRow = null;
         remark = cartRemark(null, s);
         paint();

@@ -149,10 +149,10 @@ test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证�
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
 
-  // 大厅不变：电梯还不停 B3
+  // 大厅不变：电梯还不停 B3（新档是锁层，交完 B2 也只是检修中）
   await page.goto('/');
   await page.getByTestId('hall').waitFor();
-  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'building');
+  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-enter', 'false');
 
   await openB3(page, 'seed=wo10-e2e');
   await expect(page.locator('.boot')).toBeVisible();
@@ -247,7 +247,7 @@ test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证�
   // 交班后离开不用确认；档案留在存档里
   await page.getByTestId('exit').click();
   await page.getByTestId('hall').waitFor();
-  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'building');
+  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-enter', 'false');
   await openB3(page, 'seed=wo10-e2e-again');
   await waitBooted(page);
   await expect(page.getByTestId('n2-archive')).toContainText('3/6');
@@ -276,6 +276,7 @@ test('交给巡检车：一台一台摸到烧穿（BE-07），倒带标出夹偏
   await expect(page.getByTestId('n2-wasted')).toBeVisible();
   await expect(page.getByTestId('n2-wasted')).toContainText('第');
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-cart', 'idle');
+  await expect(page.getByTestId('n2-clamp')).toHaveValue(String((await lohi(page))[0])); // 倒带后钳子回到段首
   await expectClean(page, 'night-shift');
   await expectNoOverflow(page, 'wasted');
   await shot(page, width, '10-wasted', true);
