@@ -2686,3 +2686,599 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* ═══════════════ 第二夜 · B3 机柜间控制台（WO-10） ═══════════════
+   版面：左边大灯阵，右边仪表台（钳子 → 计数表 → 温度表 → 闸刀 → 拔电源），
+   下面整行是记录台（封存记录 / 巡检车 / 敲柜门）。「过去看看」放在记录台最右下角，离主操作最远。 */
+
+.n2 [hidden] {
+  display: none !important;
+}
+
+.n2-desk {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  padding: 20px;
+  min-width: 0;
+}
+
+.n2-bays {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+.n2-bay[data-bay='record'] {
+  grid-column: 1 / -1;
+}
+
+.n2-screen {
+  margin: 0 18px 18px;
+  padding: 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #050807;
+  border: 1px solid #142019;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
+  overflow-wrap: anywhere;
+}
+
+.n2-screen p {
+  margin: 0;
+}
+
+/* ── 灯阵 ── */
+.n2-lit {
+  font-size: 14px;
+  color: var(--phosphor);
+  text-shadow: 0 0 6px rgba(159, 232, 176, 0.45);
+}
+
+.n2-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 32), minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 6px;
+  background: #020403;
+  border: 1px solid #1a2a20;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.n2-cell {
+  display: block;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 1px;
+  background: #4f9a63;
+  box-shadow: 0 0 3px rgba(93, 255, 138, 0.35);
+}
+
+.n2-cell.sealed {
+  background: #0e1511;
+  box-shadow: none;
+}
+
+.n2-cell.left {
+  background: #5ec27c;
+}
+
+.n2-cell.right {
+  background: #2f7a8c;
+  box-shadow: 0 0 3px rgba(80, 190, 220, 0.35);
+}
+
+.n2-cell.f {
+  outline: 1px solid var(--amber);
+  outline-offset: 0;
+}
+
+.n2-cell.c {
+  background: var(--amber);
+  box-shadow: 0 0 6px var(--amber);
+}
+
+.n2-cell.k {
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+  animation: lamp-blink 0.7s steps(1) infinite;
+}
+
+.n2-nameplate {
+  font-size: 12px;
+  color: var(--phosphor-dim);
+  text-align: center;
+}
+
+/* ── 仪表台 ── */
+.n2-clamp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #1d3326;
+  background: #07100b;
+}
+
+.n2-clamp-at {
+  font-size: 16px;
+  color: var(--amber);
+  text-shadow: 0 0 6px rgba(255, 181, 71, 0.45);
+}
+
+.n2-counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+
+.n2-count-left {
+  color: #5ec27c;
+}
+
+.n2-count-right {
+  color: #6cc3d6;
+}
+
+.n2-slider {
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0;
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+.n2-slider:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.n2-nudges {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.n2-nudge {
+  min-height: 40px;
+  min-width: 0;
+  padding: 0 2px;
+  border: 1px solid #2f5a44;
+  background: #0f2219;
+  color: #bfeed2;
+  font-size: 13px;
+}
+
+.n2-nudge:disabled,
+.n2-probe:disabled,
+.n2-lever:disabled,
+.n2-plug:disabled,
+.n2-cart-go:disabled,
+.n2-knock-go:disabled,
+.n2-row:disabled {
+  opacity: 0.4;
+}
+
+.n2-probe-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.n2-probe {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid #8a6a1c;
+  background: linear-gradient(180deg, #3d2c0b, #221804);
+  color: #ffe6b8;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.n2-probe:not(:disabled):active,
+.n2-lever:not(:disabled):active {
+  transform: translateY(2px);
+}
+
+.n2-budget {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--phosphor-dim);
+}
+
+.n2-ticks {
+  display: flex;
+  gap: 3px;
+}
+
+.n2-ticks i {
+  flex: 1;
+  height: 8px;
+  background: #1a2a1f;
+  border: 1px solid #23392b;
+}
+
+.n2-ticks i.used {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.n2-meter {
+  padding: 10px;
+  border: 1px solid #2a2a1a;
+  background: #0b0a05;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.n2-meter-title {
+  font-size: 12px;
+  color: #8a7a4a;
+}
+
+.n2-reading {
+  font-size: 17px;
+  color: var(--phosphor-dim);
+}
+
+.n2-meter[data-verdict='hot'] .n2-reading {
+  color: var(--danger);
+  text-shadow: 0 0 8px rgba(255, 77, 58, 0.5);
+}
+
+.n2-meter[data-verdict='normal'] .n2-reading {
+  color: var(--phosphor);
+  text-shadow: 0 0 8px rgba(159, 232, 176, 0.5);
+}
+
+.n2-figures {
+  font-size: 13px;
+  color: #a07a3a;
+}
+
+.n2-levers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.n2-lever {
+  min-height: 56px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 2px solid #3b4d52;
+  background: linear-gradient(180deg, #1c2629, #0f1517);
+  color: #d6e6e9;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.n2-lever[data-side='left'] {
+  border-color: #2f6a44;
+}
+
+.n2-lever[data-side='right'] {
+  border-color: #2f5f6a;
+}
+
+.n2-levers[data-armed='true'] .n2-lever:not(:disabled) {
+  box-shadow: 0 0 10px rgba(255, 181, 71, 0.25);
+}
+
+.n2-notice {
+  padding: 8px 10px;
+  border-left: 3px solid var(--amber);
+  background: rgba(255, 181, 71, 0.08);
+  color: var(--amber);
+  font-size: 13px;
+}
+
+.n2-overrule {
+  padding: 8px 12px;
+  border: 3px double var(--danger);
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 700;
+  transform: rotate(-1.5deg);
+  animation: stamp-in 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.n2-cleared {
+  padding: 10px 12px;
+  border: 1px solid #2f7a44;
+  background: rgba(93, 255, 138, 0.08);
+  color: #8dffb0;
+  font-size: 15px;
+  text-shadow: 0 0 8px rgba(93, 255, 138, 0.45);
+}
+
+.n2-plug-box {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #3a1a14;
+}
+
+.n2-plug-cover {
+  font-size: 11px;
+  color: #7a3a2e;
+  letter-spacing: 0.1em;
+}
+
+.n2-plug {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid #8a2a1c;
+  background: repeating-linear-gradient(135deg, #3a0c07 0 8px, #24100a 8px 16px);
+  color: #ffd2c6;
+  font-size: 14px;
+  letter-spacing: 0.15em;
+}
+
+/* ── 记录台 ── */
+.n2-bay[data-bay='record'] .n2-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.n2-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.n2-log-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--phosphor-dim);
+  letter-spacing: 0.08em;
+}
+
+.n2-log-empty {
+  font-size: 13px;
+  color: #355241;
+}
+
+.n2-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.n2-row {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  text-align: left;
+  border: 1px solid #1d3326;
+  background: #08120c;
+  color: var(--phosphor);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.n2-row[aria-pressed='true'] {
+  border-color: var(--amber);
+  background: #1d1606;
+  color: #ffe6b8;
+}
+
+.n2-row-no {
+  color: var(--phosphor-dim);
+}
+
+.n2-struck {
+  padding: 2px 10px 4px 22px;
+  font-family: var(--hand);
+  font-size: 14px;
+  color: #e9a69b;
+}
+
+.n2-wasted {
+  font-size: 13px;
+  color: var(--amber);
+}
+
+.n2-present-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.n2-present {
+  flex: 0 1 220px;
+}
+
+.n2-present-hint {
+  flex: 1 1 160px;
+  font-size: 12px;
+  color: var(--phosphor-dim);
+}
+
+.n2-cart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #23405a;
+  background: #060d14;
+  min-width: 0;
+}
+
+.n2-cart-name {
+  font-size: 13px;
+  color: #7fb6d9;
+}
+
+.n2-cart-line {
+  min-height: 2.8em;
+  font-size: 14px;
+  color: #c8e6f5;
+  line-height: 1.5;
+}
+
+.n2-cart-go {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #2f5f86;
+  background: #0d1c2a;
+  color: #cfe9fa;
+}
+
+.s0.n2[data-cart='running'] .n2-cart-name::after {
+  content: ' ●';
+  color: #7fb6d9;
+  animation: lamp-blink 0.6s steps(1) infinite;
+}
+
+/* 敲柜门：暗琥珀细框，小按钮，钉在记录台最右下角 */
+.n2-knock {
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  text-align: right;
+}
+
+.n2-knock-line {
+  font-size: 13px;
+  color: #c9a06a;
+  font-style: italic;
+}
+
+.n2-knock-go {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px dashed #7a5a2a;
+  background: transparent;
+  color: #c9a06a;
+  font-size: 13px;
+}
+
+/* 出事：只震台面内层 */
+.s0[data-ending] .n2-bays {
+  animation: shake 0.45s linear 2;
+}
+
+@media (max-width: 1100px) {
+  .n2-bay[data-bay='record'] .n2-screen {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .n2-knock {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .n2-desk {
+    padding: 12px;
+  }
+
+  .n2-bays {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .n2-screen {
+    margin: 0 10px 12px;
+    padding: 10px;
+  }
+
+  .n2-grid {
+    gap: 1px;
+    padding: 4px;
+  }
+
+  .n2-bay[data-bay='record'] .n2-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .n2-nudges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .n2-lever {
+    font-size: 13px;
+  }
+}
+
+/* 科技馆：圆角、暖色 */
+.s0[data-skin='museum'] .n2-screen,
+.s0[data-skin='museum'] .n2-clamp,
+.s0[data-skin='museum'] .n2-meter,
+.s0[data-skin='museum'] .n2-cart {
+  border-radius: 10px;
+}
+
+.s0[data-skin='museum'] .n2-grid {
+  border-radius: 8px;
+  background: #0a1020;
+}
+
+.s0[data-skin='museum'] .n2-cell {
+  border-radius: 50%;
+}
+
+.s0[data-skin='museum'] .n2-cell.left {
+  background: #7fd6f0;
+}
+
+.s0[data-skin='museum'] .n2-cell.right {
+  background: #c99bf0;
+}
+
+.s0[data-skin='museum'] .n2-lever,
+.s0[data-skin='museum'] .n2-probe,
+.s0[data-skin='museum'] .n2-plug,
+.s0[data-skin='museum'] .n2-nudge,
+.s0[data-skin='museum'] .n2-row,
+.s0[data-skin='museum'] .n2-cart-go,
+.s0[data-skin='museum'] .n2-knock-go {
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n2-cell.k,
+  .n2-overrule,
+  .s0[data-ending] .n2-bays,
+  .s0.n2[data-cart='running'] .n2-cart-name::after {
+    animation: none;
+  }
+}

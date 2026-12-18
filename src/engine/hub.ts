@@ -8,6 +8,7 @@
  * - 路由：无参数 = 大厅；`?night=1` 或带 `?seed=` = 直达第一夜；未开放的夜回落到大厅
  */
 import { ENDING_IDS, parseSkin, type EndingId, type GameState, type NightId, type Skin } from './gameState';
+import { NIGHT2_ENDING_IDS, type Night2EndingId } from './night2';
 
 // ─────────────────────────── 楼层表 ───────────────────────────
 
@@ -17,11 +18,16 @@ export interface NightFloor {
   readonly number: 1 | 2 | 3 | 4;
   /** 这一夜是否已经施工完成。第二至四夜随各自封版工单翻转为 true。 */
   readonly built: boolean;
+  /**
+   * 施工预览（WO-10）：电梯面板照旧写「线路检修中」、大厅下不去，
+   * 只有直达链接 `?night=N` 能下去看施工进度。封版时删掉此标记、把 built 翻成 true。
+   */
+  readonly preview?: boolean;
 }
 
 export const NIGHTS: readonly NightFloor[] = [
   { id: 'night-1', number: 1, built: true },
-  { id: 'night-2', number: 2, built: false },
+  { id: 'night-2', number: 2, built: false, preview: true },
   { id: 'night-3', number: 3, built: false },
   { id: 'night-4', number: 4, built: false },
 ];
@@ -161,6 +167,20 @@ export function setMutedPref(save: SaveData, muted: boolean): SaveData {
   return save.muted === muted ? save : { ...save, muted };
 }
 
+/**
+ * 第二夜一局的结果（WO-10）：档案柜里的结局由控制台累计（含存档里原有的），
+ * 用时 = 开局冷却余量 − 交班时剩下的冷却余量。
+ */
+export function night2Result(collected: readonly string[], cleared: boolean, usedMs: number): NightResult {
+  return { collected: cleanCollected('night-2', collected), cleared, usedMs };
+}
+
+/** 进入第二夜时放进档案柜的结局。 */
+export function night2Collected(save: SaveData): readonly Night2EndingId[] {
+  const set = new Set(save.nights['night-2'].collected);
+  return NIGHT2_ENDING_IDS.filter((id) => set.has(id));
+}
+
 /** 进入第一夜时放进档案柜的结局（档案柜跨局保留）。 */
 export function night1Collected(save: SaveData): readonly EndingId[] {
   const set = new Set(save.nights['night-1'].collected);
@@ -215,14 +235,17 @@ function parseNightParam(raw: string | null): NightId | null {
 }
 
 /**
- * 地址 → 去哪儿。`?night=N` 直达第 N 夜（只认已施工完成的夜，第一夜永远可直达，
+ * 地址 → 去哪儿。`?night=N` 直达第 N 夜（只认已施工完成或施工预览中的夜，第一夜永远可直达，
  * 方便老师收藏课堂链接）；带 `?seed=` 视为第一夜（种子只在一局里有意义，旧链接照常可用）。
  * 其余一律进大厅。
  */
 export function parseRoute(search: string, nights: readonly NightFloor[] = NIGHTS): Route {
   const params = new URLSearchParams(search);
   const night = parseNightParam(params.get('night'));
-  if (night) return nights.find((n) => n.id === night)?.built ? { view: 'night', night } : { view: 'hall' };
+  if (night) {
+    const floor = nights.find((n) => n.id === night);
+    return floor && (floor.built || floor.preview) ? { view: 'night', night } : { view: 'hall' };
+  }
   if ((params.get('seed') ?? '').trim() !== '') return { view: 'night', night: 'night-1' };
   return { view: 'hall' };
 }

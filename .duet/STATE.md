@@ -11,14 +11,15 @@
 - 2026-12-17 17:00（NZDT）运行认领 `WO-07` 并完成（第二夜立项 + B1 主控大厅与本地存档）。
 - 2026-12-18 01:00（NZDT）运行认领 `WO-08` 并完成（第二夜纯逻辑引擎）。
 - 2026-12-18 09:00（NZDT）运行认领 `WO-09` 并完成（第二夜进阶机制与 6 个结局判定）。
+- 2026-12-18 17:00（NZDT）运行认领 `WO-10` 并完成（第二夜 B3 机柜间控制台 UI，预览直链 `?night=2`）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（审计见 `.duet/audit/WO-09.md`）
-- **下一张待领工单**：**WO-10**（TODO，第二夜机柜矩阵可视化控制台 UI：32×32 灯阵、分段钳与计数表、封存记录与举证、冷却余量、巡检车与敲门；接口见下「第二夜进阶机制速查」）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（审计见 `.duet/audit/WO-10.md`）
+- **下一张待领工单**：**WO-11**（TODO，第二夜可翻页《夜班巡检守则 #02》与举证交互；控制台接口见下「第二夜控制台速查」）
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-09）**：`npx tsc --noEmit` ✅ · `npx vitest run` 199/199 ✅（新增 `tests/night2-advanced.test.ts` 25 条）· `npm run build` ✅ · GitHub Actions `gate` 见本单 PR（纯引擎工单，无新增浏览器用例）
+- **最近门禁（WO-10）**：`npx tsc --noEmit` ✅ · `npx vitest run` 217/217 ✅（新增 `tests/night2-console.test.ts` 17 条、`tests/hub.test.ts` +1）· `npm run build` ✅ · GitHub Actions `gate` 双端 Playwright 见本单 PR（新增 `tests/e2e/night2.spec.ts` 4 条，报告 `report-night2-<宽度>.json`）
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
@@ -86,6 +87,13 @@
 - 倒带：一律 `rewindNight2`。`#BE-09` 补满冷却；`#BE-07` 回到第一次夹偏之前（`wastedProbe`），划掉的回声跟着撤回；其余只清故障，挂着的读数原样挂着。
 - WO-08 审计的非阻断建议（夹偏后的轻微征兆）仍可用 `isWinnable(s)` 实现，WO-10 / WO-12 自行决定，不要直说「你夹偏了」。
 
+## 第二夜控制台速查（WO-10，给 WO-11 及以后）
+- 入口：`src/ui/night2.ts` 的 `mountNight2(host, createNight2(seed), { skin, locale?, collected?, onSave?, onExit? })`；`onSave` 收到 `{ collected, cleared, usedMs }`，`main.ts` 经 `hub.night2Result` 写进存档。纯函数（`cellState` / `clampAfter` / `stepClamp` / `fileNight2Ending` / `hasLiveNight2` 等）在 node 里单测。
+- 路由：`hub.NIGHTS` 的第二夜是 `built: false, preview: true`，大厅仍是线路检修中，只有直链 `?night=2` 进得去；**WO-13 封版时改成 `built: true`**（并更新 `tests/hub.test.ts` 与 `tests/e2e/hub.spec.ts` 里检修中的断言）。
+- 根节点 `.s0.n2` 带 `data-lo / data-hi / data-probes / data-status / data-cart / data-knocked / data-booted / data-ending`；testid：`n2-matrix`（1024 个 `.n2-cell`，类名 `left|right|sealed|lit` + `f` 描框 / `c` 钳口 / `k` 敲门）、`n2-clamp`（滑轨）、`.n2-nudge[data-delta]`、`n2-probe`、`n2-budget`、`n2-reading`（`data-from / data-to / data-verdict`）、`n2-seal-left / right`、`n2-plug`、`n2-row`（`data-row / data-from / data-to`，`aria-pressed`）、`n2-present`、`n2-overrule`、`n2-wasted`、`n2-remark`（`data-remark`）、`n2-cart`、`n2-knock` / `n2-knock-go`、`n2-cleared`、`ending`、`exit`。
+- 字典键：`n2.*`（两种皮肤）与 `ending.BE-07`～`ending.BE-12`（+ `.caption`）。守则夹 #02（`WO-11`）建议沿用第一夜 `.folder` 抽屉，放在 `.n2-desk` 里；第七条原文已在 `n2.overrule`，改守则原文时两处一起改。
+- 留给 `WO-12`：档案墙（顶部 `n2-archive` 现在只是计数 + 6 盏灯，不可点）、音效（敲门声、盖章底噪）、交班后的复盘档案 #02 与纸带演出。`WO-13`：控制台内的氛围拨杆（现在只认开局皮肤）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -107,5 +115,6 @@
 - WO-06：https://github.com/jgshen-maths/sector0-cs-game/pull/7（已合并）
 - WO-07：https://github.com/jgshen-maths/sector0-cs-game/pull/8（已合并）
 - WO-08：https://github.com/jgshen-maths/sector0-cs-game/pull/9（已合并）
-- WO-09：见本单 PR（分支 `wo/09-night2-advanced`）
+- WO-09：https://github.com/jgshen-maths/sector0-cs-game/pull/10（已合并）
+- WO-10：见本单 PR（分支 `wo/10-night2-console`）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

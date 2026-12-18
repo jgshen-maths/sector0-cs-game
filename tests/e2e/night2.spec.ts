@@ -1,0 +1,339 @@
+/**
+ * WO-10 · 第二夜 B3 机柜间控制台（施工预览直链 ?night=2）：
+ * 开机字幕 → 灯阵与仪表台 → 拔早了（BE-11）→ 照读数拉错闸（BE-08）→ 举错证（BE-10）
+ * → 一路推平钳子、认出回声举证驳回、收到 1 台拔电源交班；
+ * 交给巡检车（BE-07）与倒带落点；敲柜门（BE-12，假时钟快进 6 分钟）；科技馆皮肤不串台。
+ * 1440px / 390px 两个视口都跑；截图与报告写入 .duet/screenshots/<工单号>/。
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { expect, test, type Page } from '@playwright/test';
+
+const WO_ID = process.env.WO_ID ?? 'WO-10';
+const OUT = join('.duet', 'screenshots', WO_ID);
+mkdirSync(OUT, { recursive: true });
+
+const BANNED_CASE_INSENSITIVE = /二进制|逻辑门|与门|或门|非门|与非|真值表|布尔|比特|位运算|算法|二分|binary|truth table|logic gate|boolean|\bbits?\b|\bcpu\b/i;
+const BANNED_CASE_SENSITIVE = /\b(NAND|AND|OR|NOT|XOR)\b/;
+const hasTerm = (t: string) => BANNED_CASE_INSENSITIVE.test(t) || BANNED_CASE_SENSITIVE.test(t);
+const NIGHT_ONLY = /机房|值班员|供氧|氧气|防爆门|隔离门|死亡|机柜|同事|伪声|调度|门禁对讲|焦味/;
+
+interface Overflow {
+  step: string;
+  scrollWidth: number;
+  clientWidth: number;
+  offenders: string[];
+}
+
+const report: { project: string; consoleErrors: string[]; overflow: Overflow[]; screenshots: string[]; probes: number[] } = {
+  project: '',
+  consoleErrors: [],
+  overflow: [],
+  screenshots: [],
+  probes: [],
+};
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
+  });
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+  return errors;
+}
+
+async function expectNoOverflow(page: Page, step: string): Promise<void> {
+  const m = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const offenders: string[] = [];
+    for (const node of Array.from(document.querySelectorAll('body *'))) {
+      const r = node.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.right > vw + 0.5 || r.left < -0.5) {
+        const cls = node.getAttribute('class') ?? '';
+        offenders.push(`${node.tagName.toLowerCase()}.${cls} [${Math.round(r.left)}, ${Math.round(r.right)}]`);
+      }
+    }
+    return { scrollWidth: document.documentElement.scrollWidth, clientWidth: vw, offenders: offenders.slice(0, 10) };
+  });
+  report.overflow.push({ step, ...m });
+  expect(m.scrollWidth, `${step}: scrollWidth`).toBeLessThanOrEqual(m.clientWidth);
+  expect(m.offenders, `${step}: 越界元素`).toEqual([]);
+}
+
+async function shot(page: Page, width: number, name: string, fullPage = false): Promise<void> {
+  const file = join(OUT, `${width}-n2-${name}.png`);
+  await page.screenshot({ path: file, fullPage });
+  report.screenshots.push(file);
+}
+
+async function expectClean(page: Page, skin: 'night-shift' | 'museum'): Promise<void> {
+  const text = await page.evaluate(() =>
+    Array.from(document.querySelector('.s0')?.children ?? [])
+      .map((n) => (n as HTMLElement).innerText ?? '')
+      .join('\n'),
+  );
+  expect(hasTerm(text), `出现术语：${text.slice(0, 400)}`).toBe(false);
+  if (skin === 'museum') {
+    const scrubbed = text.replaceAll('深夜值班', '');
+    expect(scrubbed.match(NIGHT_ONLY)?.[0] ?? null, `科技馆串台：${scrubbed.slice(0, 400)}`).toBeNull();
+  }
+}
+
+async function openB3(page: Page, query: string): Promise<void> {
+  await page.goto(`/?night=2&${query}`);
+  await page.locator('.s0.n2').waitFor();
+}
+
+async function waitBooted(page: Page): Promise<void> {
+  await page.locator('.s0.n2[data-booted="true"]').waitFor();
+  await page.waitForTimeout(450);
+}
+
+async function lohi(page: Page): Promise<[number, number]> {
+  const root = page.locator('.s0.n2');
+  return [Number(await root.getAttribute('data-lo')), Number(await root.getAttribute('data-hi'))];
+}
+
+/** 看着左右台数，把钳子推平再下钳。 */
+async function probeEven(page: Page): Promise<void> {
+  const [lo, hi] = await lohi(page);
+  const k = lo + Math.floor((hi - lo + 1) / 2) - 1;
+  const slider = page.getByTestId('n2-clamp');
+  await slider.fill(String(k));
+  await expect(slider).toHaveValue(String(k));
+  await expect(page.getByTestId('n2-clamp-at')).toContainText(String(k));
+  await page.getByTestId('n2-probe').click();
+  await expect(page.getByTestId('n2-reading')).toHaveAttribute('data-verdict', /^(hot|normal)$/);
+}
+
+async function readingRange(page: Page): Promise<{ from: number; to: number; verdict: string }> {
+  const r = page.getByTestId('n2-reading');
+  return {
+    from: Number(await r.getAttribute('data-from')),
+    to: Number(await r.getAttribute('data-to')),
+    verdict: (await r.getAttribute('data-verdict')) ?? '',
+  };
+}
+
+/** 屏幕上能看到的：读数描框那一段落进了哪一行封存记录。 */
+async function rowUnderFrame(page: Page): Promise<number | null> {
+  const { from, to } = await readingRange(page);
+  const rows = await page
+    .getByTestId('n2-row')
+    .evaluateAll((els) => els.map((e) => [Number((e as HTMLElement).dataset.from), Number((e as HTMLElement).dataset.to)]));
+  const i = rows.findIndex(([a, b]) => from <= b! && a! <= to);
+  return i < 0 ? null : i;
+}
+
+async function sealCorrect(page: Page): Promise<void> {
+  const { verdict } = await readingRange(page);
+  await page.getByTestId(verdict === 'hot' ? 'n2-seal-right' : 'n2-seal-left').click();
+  await expect(page.getByTestId('n2-reading')).not.toHaveAttribute('data-verdict', /.+/);
+}
+
+async function waitRewind(page: Page): Promise<void> {
+  await expect(page.getByTestId('ending')).toBeHidden({ timeout: 7000 });
+  await expect(page.locator('.s0.n2')).not.toHaveAttribute('data-ending', /.+/);
+}
+
+test.afterAll(({}, testInfo) => {
+  report.project = testInfo.project.name;
+  const width = testInfo.project.use.viewport?.width ?? 0;
+  writeFileSync(join(OUT, `report-night2-${width}.json`), `${JSON.stringify(report, null, 2)}\n`);
+});
+
+test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证驳回回声 → 收到 1 台拔电源交班', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+
+  // 大厅不变：电梯还不停 B3
+  await page.goto('/');
+  await page.getByTestId('hall').waitFor();
+  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'building');
+
+  await openB3(page, 'seed=wo10-e2e');
+  await expect(page.locator('.boot')).toBeVisible();
+  await page.waitForTimeout(900);
+  await shot(page, width, '01-boot');
+  await waitBooted(page);
+  await expect(page.locator('.plate-name')).toHaveText('0号地下机房 · B3 机柜间');
+  await expect(page.getByTestId('n2-archive')).toContainText('0/6');
+  await expect(page.locator('.n2-cell')).toHaveCount(1024);
+  await expect(page.locator('.n2-cell.sealed')).toHaveCount(0);
+  await expect(page.getByTestId('n2-clamp')).toHaveValue('1'); // 钳子停在第一台，不默认放正中
+  await expect(page.getByTestId('n2-budget')).toContainText('0/10');
+  await expectClean(page, 'night-shift');
+  await expectNoOverflow(page, 'console');
+  await shot(page, width, '02-console', true);
+
+  // 拔早了 → BE-11
+  await page.getByTestId('n2-plug').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-11');
+  await expect(page.getByTestId('ending').locator('.ending-filed')).toHaveText('新档案入柜 · 1/6');
+  await expect(page.getByTestId('exit')).toHaveAttribute('aria-disabled', 'true');
+  await expectNoOverflow(page, 'stamp-BE-11');
+  await shot(page, width, '03-stamp-BE-11');
+  await waitRewind(page);
+  await expect(page.getByTestId('n2-archive')).toContainText('1/6');
+  await expect(page.locator('.n2-archive .archive-lamps i.lit')).toHaveCount(1);
+
+  // 第 1 钳：温度表读数描框，按读数拉闸
+  await probeEven(page);
+  const first = await readingRange(page);
+  await expect(page.locator('.n2-cell.f')).toHaveCount(first.to - first.from + 1);
+  await expect(page.getByTestId('n2-seal-left')).toContainText(`封存第 ${first.from}–${first.to} 台`);
+  await expectNoOverflow(page, 'reading');
+  await shot(page, width, '04-reading', true);
+  await sealCorrect(page);
+  await expect(page.getByTestId('n2-row')).toHaveCount(1);
+  await expect(page.locator('.n2-cell.sealed')).toHaveCount(512);
+  await expect(page.getByTestId('n2-clamp')).toHaveValue(String((await lohi(page))[0])); // 封存后退回段首
+
+  // 第 2 钳（真读数）：先故意封偏热的那一段 → BE-08，再拿记录举错证 → BE-10；倒带后读数仍挂着
+  await probeEven(page);
+  const second = await readingRange(page);
+  await page.getByTestId(second.verdict === 'hot' ? 'n2-seal-left' : 'n2-seal-right').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-08');
+  await shot(page, width, '05-stamp-BE-08');
+  await waitRewind(page);
+  await expect(page.getByTestId('n2-reading')).toHaveAttribute('data-verdict', second.verdict);
+  await page.getByTestId('n2-row').first().click();
+  await expect(page.getByTestId('n2-row').first()).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('n2-present').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-10');
+  await waitRewind(page);
+  await expect(page.getByTestId('n2-archive')).toContainText('3/6');
+  await sealCorrect(page);
+
+  // 一路收下去：描框落进封存记录 → 点那一行举证驳回
+  let echoShot = false;
+  for (let guard = 0; guard < 20; guard++) {
+    const [lo, hi] = await lohi(page);
+    if (lo === hi) break;
+    await probeEven(page);
+    const row = await rowUnderFrame(page);
+    if (row === null) {
+      await sealCorrect(page);
+      continue;
+    }
+    const before = await page.getByTestId('n2-budget').innerText();
+    await page.getByTestId('n2-row').nth(row).click();
+    await page.getByTestId('n2-present').click();
+    await expect(page.getByTestId('n2-overrule')).toBeVisible();
+    await expect(page.getByTestId('n2-overrule')).toContainText('第七条');
+    await expect(page.locator('.n2-struck del.ink-strike').first()).toBeVisible();
+    expect(await page.getByTestId('n2-budget').innerText()).not.toBe(before); // 这一钳退回
+    if (!echoShot) {
+      await expectNoOverflow(page, 'overrule');
+      await shot(page, width, '06-overrule', true);
+      echoShot = true;
+    }
+  }
+  const probes = Number(await page.locator('.s0.n2').getAttribute('data-probes'));
+  report.probes.push(probes);
+  expect(probes).toBeLessThanOrEqual(10);
+  await expect(page.getByTestId('n2-lit')).toContainText('只剩');
+  await page.getByTestId('n2-plug').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-status', 'cleared');
+  await expect(page.getByTestId('n2-cleared')).toBeVisible();
+  await expect(page.getByTestId('n2-remark')).toHaveAttribute('data-remark', 'farewell');
+  await expectClean(page, 'night-shift');
+  await expectNoOverflow(page, 'cleared');
+  await shot(page, width, '07-cleared', true);
+
+  // 交班后离开不用确认；档案留在存档里
+  await page.getByTestId('exit').click();
+  await page.getByTestId('hall').waitFor();
+  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'building');
+  await openB3(page, 'seed=wo10-e2e-again');
+  await waitBooted(page);
+  await expect(page.getByTestId('n2-archive')).toContainText('3/6');
+
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
+
+test('交给巡检车：一台一台摸到烧穿（BE-07），倒带标出夹偏的那一钳；有现场时离岗要按两次', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  await openB3(page, 'seed=wo10-cart');
+  await waitBooted(page);
+  await expect(page.getByTestId('n2-remark')).toHaveAttribute('data-remark', 'offerSweep');
+
+  await page.getByTestId('n2-cart').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-cart', 'running');
+  await expect(page.getByTestId('n2-probe')).toBeDisabled();
+  await page.waitForTimeout(900);
+  await expectNoOverflow(page, 'cart-running');
+  await shot(page, width, '08-cart-running');
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-07', { timeout: 10_000 });
+  await shot(page, width, '09-stamp-BE-07');
+  await waitRewind(page);
+  await expect(page.getByTestId('n2-wasted')).toBeVisible();
+  await expect(page.getByTestId('n2-wasted')).toContainText('第');
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-cart', 'idle');
+  await expectClean(page, 'night-shift');
+  await expectNoOverflow(page, 'wasted');
+  await shot(page, width, '10-wasted', true);
+
+  const exit = page.getByTestId('exit');
+  await exit.click();
+  await expect(exit).toHaveText('再按一次离岗：本层现场不保留');
+  await shot(page, width, '11-exit-confirm');
+  await exit.click();
+  await page.getByTestId('hall').waitFor();
+
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
+
+test('冷却过半：第三排有人敲柜门，按「过去看看」离岗（BE-12）', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  await page.clock.install();
+  await openB3(page, 'seed=wo10-knock');
+  await page.clock.runFor(2500);
+  await page.locator('.s0.n2[data-booted="true"]').waitFor();
+  await expect(page.getByTestId('n2-knock')).toBeHidden();
+  await page.clock.runFor('06:02');
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-knocked', 'true');
+  await expect(page.getByTestId('n2-knock')).toBeVisible();
+  await expect(page.locator('.n2-cell.k')).toHaveCount(1);
+  await expect(page.getByTestId('n2-cooling')).toContainText(/0[56]:\d\d/);
+  await expectNoOverflow(page, 'knock');
+  await shot(page, width, '12-knock', true);
+  await page.getByTestId('n2-knock-go').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-12');
+  await shot(page, width, '13-stamp-BE-12');
+  await page.clock.runFor(4500);
+  await expect(page.locator('.s0.n2')).not.toHaveAttribute('data-ending', /.+/);
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-status', 'searching');
+
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
+
+test('科技馆皮肤：同一块控制台换说法，不串台、不溢出', async ({ page }, testInfo) => {
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  await openB3(page, 'skin=museum&seed=wo10-museum');
+  await waitBooted(page);
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-skin', 'museum');
+  await expect(page.getByTestId('n2-archive')).toContainText('地下三层');
+  await probeEven(page);
+  await expectClean(page, 'museum');
+  await expectNoOverflow(page, 'museum');
+  await shot(page, width, '14-museum', true);
+  await page.getByTestId('n2-plug').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-11');
+  await expectClean(page, 'museum');
+  await shot(page, width, '15-museum-stamp');
+
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
