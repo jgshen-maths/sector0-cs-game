@@ -1,0 +1,41 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "cart-running",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "wasted",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "knock",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-10/1440-n2-08-cart-running.png",
+    ".duet/screenshots/WO-10/1440-n2-09-stamp-BE-07.png",
+    ".duet/screenshots/WO-10/1440-n2-10-wasted.png",
+    ".duet/screenshots/WO-10/1440-n2-11-exit-confirm.png",
+    ".duet/screenshots/WO-10/1440-n2-12-knock.png",
+    ".duet/screenshots/WO-10/1440-n2-13-stamp-BE-12.png",
+    ".duet/screenshots/WO-10/1440-n2-14-museum.png",
+    ".duet/screenshots/WO-10/1440-n2-15-museum-stamp.png"
+  ],
+  "probes": []
+}
