@@ -194,12 +194,12 @@ describe('面板与守则文案', () => {
       expect(text).not.toMatch(/\{\w+\}/);
       expect(BANNED.test(text), text).toBe(false);
       // 例子一：读一排开关 0 0 1 1 0 = 6；例子二：19 = 1 0 0 1 1
-      const rows = [...text.matchAll(/([01]) ([01]) ([01]) ([01]) ([01])/g)].map((m) => m.slice(1).map((d) => d === '1'));
+      const rows = [...text.matchAll(/([01])[ \u00a0]([01])[ \u00a0]([01])[ \u00a0]([01])[ \u00a0]([01])/g)].map((m) => m.slice(1).map((d) => d === '1'));
       expect(rows.length).toBeGreaterThanOrEqual(2);
       expect(bankToGauge(rows[0] as unknown as SwitchBank)).toBe(6);
-      expect(text).toContain('= 6');
+      expect(text.replace(/\u00a0/g, ' ')).toContain('= 6');
       expect(bankToGauge(rows[1] as unknown as SwitchBank)).toBe(19);
-      expect(text).toContain('19 就是 1 0 0 1 1');
+      expect(text.replace(/\u00a0/g, ' ')).toContain('19 就是 1 0 0 1 1');
     }
   });
 });

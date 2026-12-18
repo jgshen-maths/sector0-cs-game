@@ -1387,8 +1387,9 @@ button:focus-visible {
 
 /* ── 守则附页：试电练习台（WO-10A） ── */
 .paper[data-page-id='bench'],
-.paper[data-page-id='slips'] {
-  padding-bottom: 72px; /* 给折角留位置，别压住拨钮和胶带 */
+.paper[data-page-id='slips'],
+.paper[data-page-id='valve'] {
+  padding-bottom: 72px; /* 给折角留位置，别压住拨钮、胶带和第八条（WO-10B） */
 }
 
 .bench {
@@ -1793,6 +1794,10 @@ button:focus-visible {
   .paper-corner {
     right: 18px;
     bottom: 64px;
+  }
+
+  .paper[data-page-id='valve'] {
+    padding-bottom: 116px; /* 窄屏折角更高，第八条最后一行要露出来（WO-10B） */
   }
 
   .folder-scrim.show {
