@@ -1791,13 +1791,14 @@ button:focus-visible {
     font-size: 19px;
   }
 
+  /* 窄屏守则夹会滚动，绝对定位的折角会跟着内容一起滚、永远压在同一行字上（WO-10B 阀门页的第八条）。
+     改为跟在纸页后面排版，向上缩进纸页自己的底部留白里，哪一页都不压字。 */
   .paper-corner {
-    right: 18px;
-    bottom: 64px;
-  }
-
-  .paper[data-page-id='valve'] {
-    padding-bottom: 116px; /* 窄屏折角更高，第八条最后一行要露出来（WO-10B） */
+    position: relative;
+    right: auto;
+    bottom: auto;
+    display: block;
+    margin: -50px 4px 6px auto;
   }
 
   .folder-scrim.show {
