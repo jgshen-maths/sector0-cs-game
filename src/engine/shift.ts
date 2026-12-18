@@ -63,8 +63,8 @@ export interface CircuitStageDef {
 }
 
 /**
- * 两段固定元件表。防爆门：标准接法只要 2 只串联件 + 1 只反相件，
- * 「并联件 + 2 只反相件」的接法也成立；逃生舱口只剩万能件。
+ * 两段固定元件表。防爆门：标准接法只要 2 只 AND + 1 只 NOT，
+ * 「OR + 2 只 NOT」的接法也成立；逃生舱口只剩 NAND。
  */
 export const CIRCUIT_STAGES: Readonly<Record<CircuitStage, CircuitStageDef>> = {
   blastDoor: {

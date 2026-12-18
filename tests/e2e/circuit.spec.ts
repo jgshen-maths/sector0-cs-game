@@ -8,7 +8,9 @@ const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
 
 const BANNED_CASE_INSENSITIVE = /二进制|逻辑门|与门|或门|非门|与非|真值表|布尔|比特|位运算|算法|binary|truth table|logic gate|boolean|\bbits?\b|\bcpu\b/i;
-const BANNED_CASE_SENSITIVE = /\b(NAND|AND|OR|NOT|XOR)\b/;
+// WO-10A 标准门名豁免：AND / OR / NOT / NAND 是元件的固定标准名称，允许出现在游玩正文；
+// 反过来，为迎合题目给门改的旧称（万能件 / 反相件 / 串联件 / 并联件）一律不许再出现。
+const BANNED_CASE_SENSITIVE = /\bXOR\b|万能件|反相件|串联件|并联件/;
 const WEIGHTS = [16, 8, 4, 2, 1];
 
 interface Overflow {
@@ -110,6 +112,27 @@ async function cut(page: Page, a: string, b: string): Promise<void> {
   await expect(page.locator('.wire')).toHaveCount(before - 1);
 }
 
+/** 打开守则夹并翻到指定附页（手机上先拉开抽屉）。 */
+async function openRulebookAt(page: Page, pageId: string, width: number): Promise<void> {
+  const folder = page.getByTestId('rulebook');
+  if (width < 900 && (await folder.getAttribute('data-open')) !== 'true') await folder.locator('.folder-handle').click();
+  await expect(folder.locator('.folder-body')).toBeVisible();
+  for (let i = 0; i < 10; i++) {
+    if ((await folder.locator('.paper').getAttribute('data-page-id')) === pageId) break;
+    await folder.locator('[data-dir="next"]').click();
+    await page.waitForTimeout(120);
+  }
+  await expect(folder.locator('.paper')).toHaveAttribute('data-page-id', pageId);
+  await folder.locator('.paper').scrollIntoViewIfNeeded();
+}
+
+/** 手机上收起守则抽屉；桌面守则一直摊在旁边，不用收。 */
+async function closeRulebook(page: Page, width: number): Promise<void> {
+  if (width >= 900) return;
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('rulebook').locator('.folder-body')).toBeHidden();
+}
+
 async function boardInView(page: Page): Promise<void> {
   await page.getByTestId('circuit').scrollIntoViewIfNeeded();
   await page.locator('.board').scrollIntoViewIfNeeded();
@@ -121,7 +144,7 @@ test.afterAll(({}, testInfo) => {
   writeFileSync(join(OUT, `report-circuit-${width}.json`), `${JSON.stringify(report, null, 2)}\n`);
 });
 
-test('配电板：漏接反相件扫描到红行盖 #BE-04 → 回退导线还在 → 改线试电 → 防爆门通过、主门件烧毁 → 万能件接通逃生舱口', async ({ page }, testInfo) => {
+test('配电板：标准门符号 → 漏接 NOT 扫描到红行盖 #BE-04 → 回退导线还在 → 改线试电 → 防爆门通过、主门件烧毁 → 撕开 019 草稿 → NAND 接通逃生舱口', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
@@ -130,6 +153,18 @@ test('配电板：漏接反相件扫描到红行盖 #BE-04 → 回退导线还�
   await expect(page.locator('.circuit-order')).toContainText('守则第九条');
   await expect(page.locator('.part')).toHaveCount(5);
   await expect(page.locator('.board')).toHaveAttribute('data-layout', width < 600 ? 'tall' : 'wide');
+  // WO-10A：每只件都画标准门符号、印固定标准名称
+  await expect(page.locator('.part .gate-symbol')).toHaveCount(5);
+  await expect(page.locator('.part[data-gate="AND"] .gate-symbol[data-gate="AND"]')).toHaveCount(2);
+  await expect(page.locator('.part[data-gate="OR"] .gate-symbol[data-gate="OR"]')).toHaveCount(1);
+  await expect(page.locator('.part[data-gate="NOT"] .gate-bubble')).toHaveCount(2);
+  await expect(page.locator('.part-name')).toHaveText(['AND 1', 'AND 2', 'OR 1', 'NOT 1', 'NOT 2']);
+  await expect(port(page, 's1.in0')).toHaveAttribute('aria-label', 'AND 1 号 · 左脚');
+  // 主门件没烧之前，019 的草稿撕不开
+  await openRulebookAt(page, 'slips', width);
+  await expect(page.getByTestId('slips')).toHaveAttribute('data-locked', 'true');
+  await expect(page.locator('.slip-tape')).toHaveCount(0);
+  await closeRulebook(page, width);
   await boardInView(page);
   await expectNoTerms(page);
   await expectNoOverflow(page, 'board-powered');
@@ -183,11 +218,38 @@ test('配电板：漏接反相件扫描到红行盖 #BE-04 → 回退导线还�
   await expect(page.locator('.part')).toHaveCount(4);
   await expect(page.locator('.wire')).toHaveCount(0);
   await expect(page.locator('.sweep tr[data-verdict="ok"]')).toHaveCount(8);
-  await expect(page.locator('.circuit-order')).toContainText('万能件');
+  await expect(page.locator('.circuit-order')).toContainText('NAND');
+  await expect(page.locator('.part-name')).toHaveText(['NAND 1', 'NAND 2', 'NAND 3', 'NAND 4']);
+  await expect(page.locator('.part[data-gate="NAND"] .gate-bubble')).toHaveCount(4);
+  await expect(page.locator('.circuit-burnt')).toContainText('守则夹');
   await boardInView(page);
   await expectNoTerms(page);
   await expectNoOverflow(page, 'escape-start');
   await shot(page, width, '05-escape-burnt');
+
+  // 分级提示：主门件烧了，草稿可以一张张撕开
+  await openRulebookAt(page, 'slips', width);
+  const slips = page.getByTestId('slips');
+  await expect(slips).toHaveAttribute('data-locked', 'false');
+  await expect(page.locator('.slip-tape')).toHaveCount(1);
+  await expect(page.locator('.slip-tape')).toHaveText('撕开第 1 张');
+  await expect(slips.locator('.slip-sealed')).toHaveCount(2);
+  for (let n = 1; n <= 3; n++) {
+    await page.locator('.slip-tape').click();
+    await expect(slips.locator('.slip[data-open="true"]')).toHaveCount(n);
+    if (n < 3) await expect(page.locator('.slip-tape')).toHaveText(`撕开第 ${n + 1} 张`);
+    if (n === 1) {
+      await expect(slips.locator('.slip-text').first()).not.toContainText('NAND');
+      await expectNoOverflow(page, 'slip-1');
+      await shot(page, width, '05b-slip-1');
+    }
+  }
+  await expect(page.locator('.slip-tape')).toHaveCount(0);
+  await expect(slips.locator('.slip-text').nth(2)).toContainText('三只就够');
+  await expectNoTerms(page);
+  await expectNoOverflow(page, 'slips-all');
+  await shot(page, width, '05c-slips-all');
+  await closeRulebook(page, width);
 
   // 019 的提示：两只脚并在一起
   await connect(page, 'in:ALARM', 'u1.in0');

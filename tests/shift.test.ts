@@ -39,7 +39,9 @@ import {
 } from '../src/engine/shift';
 
 const BANNED_CASE_INSENSITIVE = /二进制|逻辑门|与门|或门|非门|与非|真值表|布尔|比特|位运算|算法|binary|truth table|logic gate|boolean|\bbits?\b|\bcpu\b/i;
-const BANNED_CASE_SENSITIVE = /\b(NAND|AND|OR|NOT|XOR)\b/;
+// WO-10A 标准门名豁免：AND / OR / NOT / NAND 是元件的固定标准名称，允许出现在游玩正文；
+// 反过来，为迎合题目给门改的旧称（万能件 / 反相件 / 串联件 / 并联件）一律不许再出现。
+const BANNED_CASE_SENSITIVE = /\bXOR\b|万能件|反相件|串联件|并联件/;
 const hasTerm = (t: string) => BANNED_CASE_INSENSITIVE.test(t) || BANNED_CASE_SENSITIVE.test(t);
 
 /** 按开关组合逐个拨（从当前状态出发）。 */
@@ -462,14 +464,10 @@ describe('值班流程 · 防爆门配电板与逃生舱口', () => {
   });
 
   const CIRCUIT_KEYS: TextKey[] = [
-    'circuit.part.series',
-    'circuit.part.parallel',
-    'circuit.part.invert',
-    'circuit.part.universal',
-    'circuit.plate.series',
-    'circuit.plate.parallel',
-    'circuit.plate.invert',
-    'circuit.plate.universal',
+    'circuit.plate.AND',
+    'circuit.plate.OR',
+    'circuit.plate.NOT',
+    'circuit.plate.NAND',
     'circuit.order.blastDoor',
     'circuit.order.escape',
     'circuit.burnt',
@@ -509,7 +507,7 @@ describe('值班流程 · 防爆门配电板与逃生舱口', () => {
   ];
 
   it('配电板文本两种皮肤完整渲染、0 术语；结局短句与指令在科技馆皮肤有自己的措辞', () => {
-    const params = { port: '红外活体', part: '串联件', n: 1, leg: '左脚', count: 8, output: '防爆门', a: '甲', b: '乙' };
+    const params = { port: '红外活体', part: 'AND', n: 1, leg: '左脚', count: 8, output: '防爆门', a: '甲', b: '乙' };
     for (const skin of ['night-shift', 'museum'] as Skin[]) {
       for (const key of CIRCUIT_KEYS) {
         const text = resolveText(key, { locale: 'zh-CN', skin }, params);

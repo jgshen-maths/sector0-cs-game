@@ -55,16 +55,22 @@ import {
   type ShiftState,
 } from '../engine/shift';
 import { createSoundDeck } from './audio';
-import { mountCircuitBay, type CircuitAction } from './circuit';
+import { gateSymbol, mountCircuitBay, type CircuitAction } from './circuit';
+import { BENCH_START, cycleBenchGate, toggleBench, type BenchState, type BenchSwitch } from '../engine/circuit';
 import { mountLogBay, mountValveBay, type BayView, type ShiftAction } from './puzzles';
 import {
   NIGHT1_RULEBOOK,
+  SLIPS_START,
   canTurn,
   createRulebook,
+  peelSlip,
   renderPage,
   turnPage,
+  unlockSlips,
+  type RenderedBench,
   type RenderedBlock,
   type RulebookState,
+  type SlipsState,
 } from '../engine/rulebook';
 
 const BOOT_MS = 1600;
@@ -120,8 +126,106 @@ function reducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+function actButton(className: string, act: string, text: string): HTMLButtonElement {
+  const b = el('button', className, text);
+  b.type = 'button';
+  b.dataset.act = act;
+  b.dataset.focus = act;
+  return b;
+}
+
+/** 练习台示意图：两只拨钮 → 插座上的标准门（可并脚）→ 可选的并脚 NAND → 灯。 */
+function benchDiagram(b: RenderedBench): SVGSVGElement {
+  const diagram = svgEl('svg', { class: 'bench-diagram', viewBox: '0 0 270 84', 'aria-hidden': 'true' });
+  const left = b.switches[0]!;
+  const right = b.switches[1]!;
+  const oneLeg = b.gate === 'NOT';
+  const wire = (d: string, on: boolean) => svgEl('path', { class: 'bench-wire', d, 'data-on': String(on) });
+  // 拨钮端子
+  diagram.append(svgEl('circle', { class: 'bench-dot', cx: 12, cy: oneLeg ? 42 : 30, r: 6, 'data-on': String(left.on) }));
+  if (!oneLeg)
+    diagram.append(
+      svgEl('circle', { class: 'bench-dot', cx: 12, cy: 54, r: 6, 'data-on': String(right.on), 'data-live': String(right.live) }),
+    );
+  // 插座门：脚在 y = 30 / 54（NOT 在 42），出电口在 x = 132
+  if (oneLeg) diagram.append(wire('M18 42 H70', left.on));
+  else if (b.tied) {
+    diagram.append(wire('M18 30 H70', left.on), wire('M44 30 V54 H70', left.on));
+  } else diagram.append(wire('M18 30 H70', left.on), wire('M18 54 H70', right.on));
+  diagram.append(gateSymbol(b.gate, 100, 42, 30));
+  let tail = 132;
+  if (b.chained) {
+    diagram.append(wire('M132 42 H150 M150 30 V54 M150 30 H158 M150 54 H158', b.firstOn));
+    diagram.append(gateSymbol('NAND', 182, 42, 24));
+    tail = 214;
+  }
+  diagram.append(wire(`M${tail} 42 H238`, b.lampLit));
+  diagram.append(svgEl('circle', { class: 'bench-bulb', cx: 248, cy: 42, r: 10, 'data-lit': String(b.lampLit) }));
+  return diagram;
+}
+
+function renderBench(b: RenderedBench): HTMLElement {
+  const box = el('div', 'bench');
+  box.dataset.testid = 'bench';
+  box.dataset.gate = b.gate;
+  box.dataset.lamp = b.lampLit ? 'lit' : 'dark';
+  const head = el('div', 'bench-head');
+  head.append(el('span', 'bench-socket', b.socket), actButton('bench-swap', 'bench-swap', b.swap));
+  const switches = el('div', 'bench-switches');
+  for (const sw of b.switches) {
+    const btn = actButton('bench-switch', `bench-${sw.key}`, sw.state ? `${sw.label} · ${sw.state}` : sw.label);
+    btn.dataset.switch = sw.key;
+    btn.setAttribute('aria-pressed', String(sw.on));
+    btn.disabled = !sw.live;
+    switches.append(btn);
+  }
+  const lamp = el('p', 'bench-lamp');
+  const bulb = el('span', 'bench-led');
+  bulb.dataset.lit = String(b.lampLit);
+  bulb.setAttribute('aria-hidden', 'true');
+  lamp.append(bulb, `${b.lampLabel}：${b.lampText}`);
+  const reading = el('p', 'bench-reading', b.reading);
+  reading.dataset.testid = 'bench-reading';
+  box.append(head, benchDiagram(b), switches, lamp, reading);
+  if (b.hint) box.append(el('p', 'bench-hint', b.hint));
+  return box;
+}
+
 function renderBlock(block: RenderedBlock): HTMLElement {
   switch (block.kind) {
+    case 'bench':
+      return renderBench(block);
+    case 'slips': {
+      const box = el('div', 'slips');
+      box.dataset.testid = 'slips';
+      box.dataset.locked = String(block.locked !== null);
+      box.append(el('p', 'paper-clause', block.intro));
+      if (block.locked) box.append(el('p', 'slips-locked', block.locked));
+      const list = el('ol', 'slips-list');
+      for (const sl of block.slips) {
+        const li = el('li', 'slip');
+        li.dataset.n = String(sl.n);
+        li.dataset.open = String(sl.text !== null);
+        if (sl.text) li.append(el('p', 'ink-note slip-text', sl.text));
+        else if (sl.action) li.append(actButton('slip-tape', 'slip-peel', sl.action));
+        else {
+          const tape = el('p', 'slip-sealed', sl.waiting ?? '');
+          if (!sl.waiting) tape.setAttribute('aria-hidden', 'true');
+          li.append(tape);
+        }
+        list.append(li);
+      }
+      box.append(list);
+      return box;
+    }
     case 'title':
       return el('h3', 'paper-title', block.text);
     case 'subtitle':
@@ -169,6 +273,11 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   let shift: ShiftState = createShift(initial);
   let state = shift.game;
   let book: RulebookState = createRulebook(NIGHT1_RULEBOOK.length);
+  /** 守则附页的两个小状态：试电练习台的拨钮、019 胶带草稿撕到第几张。只在守则里用，不影响判定。 */
+  let bench: BenchState = BENCH_START;
+  let slips: SlipsState = SLIPS_START;
+  /** 上次画到纸上的内容签名；内容没变就不重建，免得每 250 毫秒抢走焦点、打断点击。 */
+  let paperSignature = '';
   const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, state, params);
 
   const root = el('div', 's0');
@@ -375,9 +484,23 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   // ── 渲染 ──
   function paintBook(direction: 0 | 1 | -1): void {
     const page = NIGHT1_RULEBOOK[book.page]!;
-    const rendered = renderPage(page, state);
-    paper.dataset.pageId = rendered.id;
-    paper.replaceChildren(...rendered.blocks.map(renderBlock));
+    // 主门件烧毁（防爆门验收通过）后，019 的胶带草稿才撕得开。
+    slips = unlockSlips(slips, state.solved.blastDoor);
+    const rendered = renderPage(page, { locale: state.locale, skin: state.skin, bench, slips });
+    const signature = `${book.page}|${JSON.stringify(rendered)}`;
+    if (signature !== paperSignature || direction !== 0) {
+      const focused = document.activeElement instanceof HTMLElement && paper.contains(document.activeElement)
+        ? document.activeElement.dataset.focus
+        : undefined;
+      paperSignature = signature;
+      paper.dataset.pageId = rendered.id;
+      paper.replaceChildren(...rendered.blocks.map(renderBlock));
+      if (focused) {
+        const again = paper.querySelector<HTMLElement>(`[data-focus="${focused}"]`);
+        if (again && !(again as HTMLButtonElement).disabled) again.focus();
+        else paper.querySelector<HTMLElement>('[data-act]:not(:disabled)')?.focus();
+      }
+    }
     const count = t('rulebook.pageOf', { page: book.page + 1, total: book.total });
     counter.textContent = count;
     handle.textContent = `${t('rulebook.handle')} · ${count}`;
@@ -783,6 +906,26 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
 
   handle.addEventListener('click', () => setOpen(folder.dataset.open !== 'true'));
   scrim.addEventListener('click', () => setOpen(false));
+  paper.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-act]') : null;
+    if (!target || !paper.contains(target) || (target as HTMLButtonElement).disabled) return;
+    const act = target.dataset.act!;
+    if (act === 'slip-peel') {
+      const peeled = peelSlip(slips);
+      if (peeled === slips) return;
+      slips = peeled;
+      sound('page');
+    } else if (act === 'bench-swap') {
+      bench = cycleBenchGate(bench);
+      sound('clip');
+    } else if (act.startsWith('bench-')) {
+      const next = toggleBench(bench, act.slice('bench-'.length) as BenchSwitch);
+      if (next === bench) return;
+      bench = next;
+      sound('toggle');
+    } else return;
+    paintBook(0);
+  });
   prev.addEventListener('click', () => turn(-1));
   next.addEventListener('click', () => turn(1));
   corner.addEventListener('click', () => turn(1));

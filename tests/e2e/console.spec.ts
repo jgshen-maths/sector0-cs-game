@@ -8,7 +8,9 @@ const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
 
 const BANNED_CASE_INSENSITIVE = /二进制|逻辑门|与门|或门|非门|与非|真值表|布尔|比特|位运算|算法|binary|truth table|logic gate|boolean|\bbits?\b|\bcpu\b/i;
-const BANNED_CASE_SENSITIVE = /\b(NAND|AND|OR|NOT|XOR)\b/;
+// WO-10A 标准门名豁免：AND / OR / NOT / NAND 是元件的固定标准名称，允许出现在游玩正文；
+// 反过来，为迎合题目给门改的旧称（万能件 / 反相件 / 串联件 / 并联件）一律不许再出现。
+const BANNED_CASE_SENSITIVE = /\bXOR\b|万能件|反相件|串联件|并联件/;
 
 interface Overflow {
   step: string;
@@ -113,7 +115,7 @@ test('守则夹：翻遍全部页面，划改、批注与签到表都能看到',
     await folder.locator('.folder-handle').click();
   }
   await expect(folder.locator('.folder-body')).toBeVisible();
-  await expect(folder.locator('.folder-count')).toHaveText('第 1 / 6 页');
+  await expect(folder.locator('.folder-count')).toHaveText('第 1 / 8 页');
   await expect(folder.locator('[data-dir="prev"]')).toBeDisabled();
   await expectNoOverflow(page, 'rulebook-cover');
   await shot(page, width, '03-rulebook-cover');
@@ -127,12 +129,12 @@ test('守则夹：翻遍全部页面，划改、批注与签到表都能看到',
   await shot(page, width, '04-rulebook-p2-strike');
 
   // 用折角继续翻到末页
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     await folder.locator('.paper-corner').click();
     await page.waitForTimeout(450);
     await expectNoOverflow(page, `rulebook-p${i + 3}`);
   }
-  await expect(folder.locator('.folder-count')).toHaveText('第 6 / 6 页');
+  await expect(folder.locator('.folder-count')).toHaveText('第 8 / 8 页');
   await expect(folder.locator('[data-dir="next"]')).toBeDisabled();
   await expect(folder.locator('.paper-corner')).toBeDisabled();
   await expect(folder.locator('.signin-smudge')).toHaveCount(1);
@@ -142,7 +144,7 @@ test('守则夹：翻遍全部页面，划改、批注与签到表都能看到',
 
   // 键盘左键回翻一页
   await page.keyboard.press('ArrowLeft');
-  await expect(folder.locator('.folder-count')).toHaveText('第 5 / 6 页');
+  await expect(folder.locator('.folder-count')).toHaveText('第 7 / 8 页');
 
   if (mobile) {
     await page.keyboard.press('Escape');
