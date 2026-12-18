@@ -400,7 +400,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
 
   function paintCells(): void {
     for (let i = 0; i < cells.length; i++) {
-      const code = cellCode(cellState(s, i + 1, clampK, knockAt));
+      // 交班后最后一盏也熄掉，和交班那句话对上
+      const code = s.status === 'cleared' ? 'sealed' : cellCode(cellState(s, i + 1, clampK, knockAt));
       if (code !== cellCache[i]) {
         cellCache[i] = code;
         cells[i]!.className = `n2-cell ${code}`;
@@ -483,7 +484,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     gaugeCard.dataset.state = s.pending ? 'live' : s.status === 'cleared' ? 'solved' : 'live';
     recordCard.dataset.state = s.knocked && s.status === 'searching' ? 'live' : s.status === 'cleared' ? 'solved' : 'live';
 
-    litLine.textContent = n === 1 ? t('n2.lit.one', { lo: s.lo }) : t('n2.lit', { count: n, lo: s.lo, hi: s.hi });
+    litLine.textContent = s.status === 'cleared' ? t('n2.lit.done', { lo: s.lo }) : n === 1 ? t('n2.lit.one', { lo: s.lo }) : t('n2.lit', { count: n, lo: s.lo, hi: s.hi });
     grid.setAttribute('aria-label', t('n2.matrix.label', { count: n, lo: s.lo, hi: s.hi }));
     nameplate.textContent = t('n2.nameplate');
     paintCells();

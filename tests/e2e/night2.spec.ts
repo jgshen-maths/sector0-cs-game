@@ -241,6 +241,8 @@ test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证�
   await page.getByTestId('n2-plug').click();
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-status', 'cleared');
   await expect(page.getByTestId('n2-cleared')).toBeVisible();
+  await expect(page.locator('.n2-cell.sealed')).toHaveCount(1024); // 最后一盏也熄了
+  await expect(page.getByTestId('n2-lit')).toContainText('已断电');
   await expect(page.getByTestId('n2-remark')).toHaveAttribute('data-remark', 'farewell');
   await expectClean(page, 'night-shift');
   await expectNoOverflow(page, 'cleared');
