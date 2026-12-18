@@ -75,12 +75,16 @@ async function powerBoard(page: Page, seed: string): Promise<void> {
   await page.goto(`/?seed=${seed}`);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(400);
-  const target = Number(await page.locator('.valve-order').getAttribute('data-target'));
+  // WO-10B 三段加压：每段到位后开关弹回 0，照指令从全 0 拨起即可
   const toggles = page.locator('.toggle');
-  for (let i = 0; i < WEIGHTS.length; i++) {
-    if ((target & WEIGHTS[i]!) !== 0) await toggles.nth(i).click();
+  for (let k = 0; k < 3; k++) {
+    const target = Number(await page.locator('.valve-order').getAttribute('data-target'));
+    for (let i = 0; i < WEIGHTS.length; i++) {
+      if ((target & WEIGHTS[i]!) !== 0) await toggles.nth(i).click();
+    }
+    await page.locator('.valve-lever').click();
+    if (k < 2) await expect(page.getByTestId('valve')).toHaveAttribute('data-streak', String(k + 1));
   }
-  await page.locator('.valve-lever').click();
   await expect(page.getByTestId('court')).toBeVisible();
   await page.waitForTimeout(2600); // 日志逐行滚出
   const lines = page.locator('.log-line');

@@ -603,6 +603,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
       state.deathCount > 0 ||
       Object.values(state.solved).some(Boolean) ||
       shift.valve.flips > 0 ||
+      shift.valve.cleared.length > 0 ||
       shift.circuit.wires.length > 0
     );
   }

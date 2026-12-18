@@ -6,7 +6,7 @@
  * - 翻页状态机：首页不能往前、末页不能往后、越界钳制
  * - 附页（WO-10A）：「试电练习台」沙盒与 019 的三张胶带草稿（逃生舱口分级提示）
  */
-import { DEFAULT_FLIP_BUDGET } from './binaryValve';
+import { DEFAULT_FLIP_BUDGET, VALVE_STREAK } from './binaryValve';
 import { BENCH_START, GATE_LABEL, readBench, type BenchState, type BenchSwitch } from './circuit';
 import { DUTY_RULES } from './contradiction';
 import {
@@ -113,7 +113,10 @@ export const NIGHT1_RULEBOOK: readonly RulebookPage[] = [
     id: 'valve',
     blocks: [
       { kind: 'heading', key: 'rulebook.h.valve' },
-      { kind: 'clause', key: 'rulebook.c07' },
+      { kind: 'clause', key: 'rulebook.c07', params: { goal: VALVE_STREAK } },
+      // WO-10B：面板不再印刻度，019 在页边写了两道换算例子（读一排开关 / 拿档位拨开关）
+      { kind: 'note', key: 'rulebook.note.read' },
+      { kind: 'note', key: 'rulebook.note.dial' },
       { kind: 'clause', key: 'rulebook.c08', params: { limit: DEFAULT_FLIP_BUDGET } },
       { kind: 'note', key: 'rulebook.note.flip' },
     ],

@@ -57,10 +57,11 @@ function shiftWithTarget(seed: string | number): ShiftState {
   return createShift(createGame({ seed }));
 }
 
-/** 通风阀已恢复的一局。 */
+/** 通风阀已恢复的一局（WO-10B：三段加压逐段拉对）。 */
 function restored(seed: string | number = 7): ShiftState {
-  const s = shiftWithTarget(seed);
-  return shiftPull(dial(s, gaugeToBank(s.valve.target)));
+  let s = shiftWithTarget(seed);
+  while (!s.game.solved.valve) s = shiftPull(dial(s, gaugeToBank(s.valve.target)));
+  return s;
 }
 
 function keyLine(s: ShiftState): string {
@@ -70,7 +71,7 @@ function keyLine(s: ShiftState): string {
 }
 
 describe('值班流程 · 通风阀', () => {
-  it('每个目标档位：拨出正确组合必定恢复，其余 31 种组合拉下必定错码释气', () => {
+  it('每个目标档位：拨出正确组合这一段必定到位，其余 30 种组合拉下必定错码释气', () => {
     // 找到覆盖 1–31 全部目标的种子
     const byTarget = new Map<number, ShiftState>();
     for (let seed = 0; byTarget.size < MAX_TARGET && seed < 5000; seed++) {
@@ -82,10 +83,13 @@ describe('值班流程 · 通风阀', () => {
       for (let v = 1; v <= MAX_TARGET; v++) {
         const pulled = shiftPull(dial(s, gaugeToBank(v)), 100);
         if (v === target) {
-          expect(pulled.game.solved.valve).toBe(true);
+          // 第一段到位：不出事，但还没恢复，监控仍未上电；开关弹回 0、换下一段档位
           expect(pulled.game.activeEnding).toBeNull();
-          expect(valveReadback(pulled)).toBe(target);
-          expect(isMonitorPowered(pulled)).toBe(true);
+          expect(pulled.game.solved.valve).toBe(false);
+          expect(pulled.valve.cleared).toEqual([target]);
+          expect(pulled.valve.target).not.toBe(target);
+          expect(valveReadback(pulled)).toBeNull();
+          expect(isMonitorPowered(pulled)).toBe(false);
         } else {
           expect(pulled.game.activeEnding?.id).toBe('BE-01');
           expect(pulled.culprit).toBe('valve');
@@ -248,6 +252,9 @@ describe('值班流程 · 本单新增文案', () => {
     'valve.relay',
     'valve.pull',
     'valve.switch',
+    'valve.hint',
+    'valve.stages',
+    'valve.stage',
     'assistant.speaker',
     'assistant.cut',
     'assistant.refuted',
@@ -265,7 +272,7 @@ describe('值班流程 · 本单新增文案', () => {
   const SKINS: Skin[] = ['night-shift', 'museum'];
 
   it('两种皮肤下都完整渲染：参数填满、不留占位、0 术语', () => {
-    const params = { target: 19, value: 19, count: 3, limit: 20, weight: 16, rule: '第四条' };
+    const params = { target: 19, value: 19, count: 3, limit: 20, rule: '第四条', step: 2, goal: 3, index: 1, state: '1', done: 1 };
     for (const skin of SKINS) {
       for (const key of KEYS) {
         const text = resolveText(key, { locale: 'zh-CN', skin }, params);

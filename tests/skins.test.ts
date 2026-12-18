@@ -125,7 +125,12 @@ const NIGHT_ONE: Step[] = [
   dial((s) => gaugeToBank((s.valve.target % 31) + 1)),
   (s, now) => shiftPull(s, now), // BE-01
   waitRewind,
-  dial((s) => gaugeToBank(s.valve.target)),
+  // WO-10B 三段加压：前两段拨对拉下，第三段拨好（步数不变，下面的步号与旧版一致）
+  (s, now) => {
+    let next = s;
+    for (let i = 0; i < 2; i++) next = shiftPull(dial((x) => gaugeToBank(x.valve.target))(next, now), now);
+    return dial((x) => gaugeToBank(x.valve.target))(next, now);
+  },
   (s, now) => shiftPull(s, now),
   (s, now) => shiftTick(s, 1500, now),
   (s, now) => shiftTrust(s, now), // BE-02

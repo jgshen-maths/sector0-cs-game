@@ -27,6 +27,7 @@ import { circuitFaults, type ShiftState } from './shift';
 
 export const CUE_IDS = [
   'toggle',
+  'valveStage',
   'valveOpen',
   'knock',
   'objection',
@@ -132,6 +133,12 @@ export const CUE_RECIPES: Readonly<Record<CueId, readonly SoundLayer[]>> = {
     tone('sine', 2100, 0, 16, 0.07),
     tone('sine', 170, 0, 45, 0.14, { toFreq: 120 }),
   ],
+  // 三段加压的中间一段到位：继电器一声吸合，五只开关「咔」地弹回 0，管道里短促地进一口气
+  valveStage: [
+    ...tick(0, 0.35),
+    noise('bandpass', 3000, 70, 40, 0.3, { q: 3 }),
+    noise('bandpass', 700, 110, 420, 0.12, { toFreq: 420, q: 0.9, attack: 60 }),
+  ],
   valveOpen: [
     ...tick(0, 0.35),
     ...tick(90, 0.3),
@@ -232,6 +239,7 @@ export function deriveCues(prev: ShiftState, next: ShiftState): CueId[] {
 
   if (next.valve.round === prev.valve.round && next.valve.flips > prev.valve.flips) out.push('toggle');
   if (ng.solved.valve && !pg.solved.valve) out.push('valveOpen', 'knock');
+  else if (next.valve.cleared.length > prev.valve.cleared.length) out.push('valveStage');
   if (ng.solved.assistant && !pg.solved.assistant) out.push('objection', 'glitch');
 
   if (next.circuit.stage !== prev.circuit.stage) {
@@ -430,7 +438,7 @@ export function renderDebrief(s: ShiftState): DebriefDoc {
     sceneLabel: t('debrief.01.scene'),
     noteLabel: t('debrief.01.note'),
     sections: [
-      section('valve', t('debrief.01.valve.scene', { target, weights })),
+      section('valve', t('debrief.01.valve.scene', { target, weights, targets: s.valve.cleared.join(' → ') || String(target) })),
       section('assistant', t('debrief.01.assistant.scene', { line })),
       section('door', t('debrief.01.door.scene')),
       section('escape', t('debrief.01.escape.scene')),

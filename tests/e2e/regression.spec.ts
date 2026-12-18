@@ -103,6 +103,19 @@ async function dial(page: Page, value: number): Promise<void> {
   }
 }
 
+/** WO-10B 三段加压：从当前进度起逐段读指令、拨开关、拉阀；返回最后一段的档位。 */
+async function solveValve(page: Page): Promise<number> {
+  let goal = 0;
+  const from = Number(await page.getByTestId('valve').getAttribute('data-streak'));
+  for (let k = from; k < 3; k++) {
+    goal = Number(await page.locator('.valve-order').getAttribute('data-target'));
+    await dial(page, goal);
+    await page.locator('.valve-lever').click();
+    if (k < 2) await expect(page.getByTestId('valve')).toHaveAttribute('data-streak', String(k + 1));
+  }
+  return goal;
+}
+
 async function target(page: Page): Promise<number> {
   return Number(await page.locator('.valve-order').getAttribute('data-target'));
 }
@@ -197,9 +210,7 @@ test('科技馆断电夜：?skin=museum 开机 → 失误盖章 → 一路修好
   await expect(page.getByTestId('archive-badge')).toContainText('探险失误记录 1/6');
 
   // 通风口 → 大门广播（拉错后任务卡换了新档位，重新读）
-  const goal2 = await target(page);
-  await dial(page, goal2);
-  await page.locator('.valve-lever').click();
+  const goal2 = await solveValve(page);
   await expect(page.getByTestId('court')).toBeVisible();
   await expect(page.locator('.voice-label')).toHaveText('大门广播');
   const line = await refute(page);
@@ -259,9 +270,7 @@ test('深夜值班中途一键拨到科技馆再拨回：进度原样、地址�
   await page.locator('.plate').click();
 
   // 修好通风阀
-  const goal = await target(page);
-  await dial(page, goal);
-  await page.locator('.valve-lever').click();
+  const goal = await solveValve(page);
   await expect(page.getByTestId('court')).toBeVisible();
   await expect(page.locator('.bay[data-bay="valve"]')).toHaveAttribute('data-state', 'solved');
 
