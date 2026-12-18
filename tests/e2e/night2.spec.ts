@@ -174,6 +174,7 @@ test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证�
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-11');
   await expect(page.getByTestId('ending').locator('.ending-filed')).toHaveText('新档案入柜 · 1/6');
   await expect(page.getByTestId('exit')).toHaveAttribute('aria-disabled', 'true');
+  await page.waitForTimeout(700); // 盖章落下的放大动画走完再量
   await expectNoOverflow(page, 'stamp-BE-11');
   await shot(page, width, '03-stamp-BE-11');
   await waitRewind(page);
@@ -227,6 +228,7 @@ test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证�
     await expect(page.locator('.n2-struck del.ink-strike').first()).toBeVisible();
     expect(await page.getByTestId('n2-budget').innerText()).not.toBe(before); // 这一钳退回
     if (!echoShot) {
+      await page.waitForTimeout(400);
       await expectNoOverflow(page, 'overrule');
       await shot(page, width, '06-overrule', true);
       echoShot = true;
