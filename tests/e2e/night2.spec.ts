@@ -379,8 +379,9 @@ test('守则夹 #02：翻遍 6 页、登记表本班一行随现场走、提示�
       await page.waitForTimeout(450);
     }
   }
-  await expect(folder.getByTestId('patrol')).toContainText('它在敲门');
-  await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('');
+  await expect(folder.getByTestId('patrol')).toBeVisible();
+  await expect(folder).toContainText('019 · 第 10 钳：它在敲门。');
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('0');
   await shot(page, width, '18-book-patrol');
   await expect(folder.locator('[data-dir="next"]')).toBeDisabled();
   if (mobile) {

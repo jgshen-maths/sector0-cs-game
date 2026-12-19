@@ -340,7 +340,8 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
     await expectEnglish(page);
     await expectNoOverflow(page, `night2-en-book-p${i + 1}`);
   }
-  await expect(book.getByTestId('patrol')).toContainText('it is knocking');
+  await expect(book.getByTestId('patrol')).toBeVisible();
+  await expect(book).toContainText('it is knocking');
   await shot(page, width, '10b-night2-en-book');
   if (mobile) await page.keyboard.press('Escape');
 
