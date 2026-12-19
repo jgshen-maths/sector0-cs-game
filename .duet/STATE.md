@@ -25,7 +25,8 @@
 - **下一张待领工单**：**WO-13**（TODO，第二夜双氛围皮肤适配 + Playwright 双端全流程通关回归；合并后打 Tag `v2.0-night2`，并把 `hub.NIGHTS` 第二夜改成 `built: true`）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**；英文叫法照 `plans/WO-10C.md` §3。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
+- **最近门禁（WO-12）**：`npx tsc --noEmit` ✅ · `npx vitest run` 317/317 ✅（新增 `tests/night2-feedback.test.ts` 21 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50511760681 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增交班柜门、翻工牌、复盘档案 #02 与档案柜检查点，`report-i18n-*` 新增英文两皮肤的柜门、复盘档案与档案柜）
+- **上一次门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
 - **上上次门禁（WO-10C）**：`npx tsc --noEmit` ✅ · `npx vitest run` 266/266 ✅（新增 `tests/i18n.test.ts` 17 条、`tests/bgm.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50443400218 起；18 份报告 0 控制台报错、0 横向溢出；新增 `report-i18n-*` 覆盖英文两皮肤的大厅、第一夜、守则 8 页、盖章、第二夜与中途切换）
 - **上一次门禁（WO-10B）**：`npx tsc --noEmit` ✅ · `npx vitest run` 240/240 ✅（新增 `tests/valve-streak.test.ts` 8 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（16 份报告 0 控制台报错、0 横向溢出；puzzles 新增 `valve-stage-1` 检查点，console 新增守则阀门页截图 `04b-rulebook-valve`）
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
@@ -171,5 +172,6 @@
 - WO-10B：https://github.com/jgshen-maths/sector0-cs-game/pull/13（已合并）
 - WO-10C：https://github.com/jgshen-maths/sector0-cs-game/pull/14（已合并）
 - 插队修复（逃生舱口并脚）：https://github.com/jgshen-maths/sector0-cs-game/pull/15（已合并）
-- WO-11：https://github.com/jgshen-maths/sector0-cs-game/pull/16（本单）
+- WO-11：https://github.com/jgshen-maths/sector0-cs-game/pull/16（已合并）
+- WO-12：https://github.com/jgshen-maths/sector0-cs-game/pull/17（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）
