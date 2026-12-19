@@ -189,7 +189,7 @@ test('大厅 → 锁层原因 → 下到 B2 → 出事入柜 → 两次确认离
   expect(errors).toEqual([]);
 });
 
-test('已交班：B2 盖红章、显示最快用时；B3 线路检修中；坏存档不白屏；撕档两次确认', async ({ page }, testInfo) => {
+test('已交班：B2、B3 盖红章、显示最快用时；B4 线路检修中；坏存档不白屏；撕档两次确认', async ({ page }, testInfo) => {
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
   await openHall(page);
@@ -201,7 +201,10 @@ test('已交班：B2 盖红章、显示最快用时；B3 线路检修中；坏�
         version: 1,
         skin: null,
         muted: false,
-        nights: { 'night-1': { cleared: true, bestMs: 431_000, collected: ['BE-01', 'BE-02', 'BE-04'] } },
+        nights: {
+          'night-1': { cleared: true, bestMs: 431_000, collected: ['BE-01', 'BE-02', 'BE-04'] },
+          'night-2': { cleared: true, bestMs: 300_000, collected: [] },
+        },
       }),
     ],
   );
@@ -211,10 +214,13 @@ test('已交班：B2 盖红章、显示最快用时；B3 线路检修中；坏�
   await expect(b2).toHaveAttribute('data-status', 'cleared');
   await expect(b2.locator('.floor-stamp')).toBeVisible();
   await expect(b2.locator('.floor-state')).toHaveText('已交班 · 最快 07:11');
-  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'building');
-  await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'locked');
-  await page.getByTestId('floor-2').click();
-  await expect(page.getByTestId('lift-status')).toHaveText('B3 线路检修中，暂停开放。');
+  // WO-13 第二夜封版：B3 交过班同样盖章；B4 还在施工
+  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'cleared');
+  await expect(page.getByTestId('floor-2').locator('.floor-state')).toHaveText('已交班 · 最快 05:00');
+  await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'building');
+  await expect(page.getByTestId('floor-4')).toHaveAttribute('data-status', 'locked');
+  await page.getByTestId('floor-3').click();
+  await expect(page.getByTestId('lift-status')).toHaveText('B4 线路检修中，暂停开放。');
   await expect(page.locator('.tally-text')).toHaveText('异常死亡档案 · 四层合计 3/24');
   await expectClean(page, 'night-shift');
   await expectNoOverflow(page, 'hall-cleared');

@@ -3,7 +3,7 @@
  *
  * - 无参数：主控大厅（值班电梯面板）
  * - `?night=1`：直达第一夜（老师可收藏课堂链接）；带 `?seed=…` 也视为第一夜，按该种子复现同一局
- * - `?night=2`：第二夜施工预览（WO-10 起；电梯还不停 B3，只有直达链接能下去），也认 `?seed=`
+ * - `?night=2`：直达第二夜（WO-13 封版后大厅交完 B2 也能坐电梯下 B3），也认 `?seed=`
  * - `?skin=museum`：以「科技馆断电夜」开机；地址栏优先于存档里拨过的氛围，且不改写存档
  * - `?lang=en`：以英文开机（WO-10C），规则同 `?skin=`；玩家亲手拨了语言拨钮才写进存档
  * - 一页一台收音机（BGM，WO-10C）：入口创建，各界面只设情绪；开关偏好写进存档
@@ -101,6 +101,7 @@ function saveIfChanged(next: typeof save): void {
 }
 
 function mountB3(host: HTMLElement, seed: string): void {
+  let lastSkin = skin;
   mountNight2(host, createNight2(seed), {
     skin,
     locale,
@@ -109,6 +110,9 @@ function mountB3(host: HTMLElement, seed: string): void {
     onPrefs: (p) => {
       let next = setMutedPref(setMusicPref(save, p.music), p.muted);
       if (p.locale !== locale) next = setLocalePref(next, p.locale);
+      // 和第一夜一样：只有玩家亲手拨过氛围拨杆才写入偏好（带 ?skin= 的课堂链接不改写学生自己的设置，WO-13）
+      if (p.skin !== lastSkin) next = setSkinPref(next, p.skin);
+      lastSkin = p.skin;
       locale = p.locale;
       saveIfChanged(next);
     },

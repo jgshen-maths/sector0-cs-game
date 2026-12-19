@@ -3902,3 +3902,55 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* ── WO-13 · 第二夜氛围拨杆：换台闪动补到第二夜台面；科技馆下的展柜门与胸牌 ── */
+.s0.retune .n2-desk {
+  animation: retune-flash 0.32s ease-out 1;
+}
+
+/* 科技馆：柜门卡换成展柜玻璃门（只换颜色与圆角，不改尺寸） */
+.s0[data-skin='museum'] .n2-cabinet {
+  border: 1px solid #2f4572;
+  border-left: 3px solid var(--phosphor);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(169, 228, 247, 0.08), rgba(21, 32, 56, 0.96) 40%), #111a2e;
+  color: #d6e6ff;
+}
+
+.s0[data-skin='museum'] .n2-cabinet-title {
+  color: var(--phosphor);
+}
+
+.s0[data-skin='museum'] .n2-tape {
+  border-radius: 4px;
+}
+
+/* 胸牌：圆角，上方一个挂绳孔 */
+.s0[data-skin='museum'] .n2-badge {
+  padding-top: 16px;
+  border-color: #7d8fb8;
+  border-radius: 12px;
+  background: #e8eefc;
+}
+
+.s0[data-skin='museum'] .n2-badge::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 18px;
+  height: 5px;
+  margin-left: -9px;
+  border-radius: 3px;
+  background: #5f6f94;
+}
+
+.s0[data-skin='museum'] .n2-badge[data-flipped='true'] {
+  background: #f4f6fd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s0.retune .n2-desk {
+    animation: none;
+  }
+}
