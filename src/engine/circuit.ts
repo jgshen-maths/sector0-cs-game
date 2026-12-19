@@ -3,7 +3,8 @@
  *
  * 通用有向无环电路求值器：任意数量的 AND / OR / NOT / NAND 元件，
  * 导线以「端口 A ↔ 端口 B」无方向记录（与 UI 的点击连线一致），
- * 引擎自行判定方向、短路、环路与断路，再对全部工况逐行验收。
+ * 引擎把导线相连的接头归为同一张网（脚接脚的「并脚」也算），
+ * 自行判定方向、短路、环路与断路，再对全部工况逐行验收。
  *
  * 判定只看电路的行为（逐工况输出），从不比对连线编号，
  * 因此任何等价的接法都能通关。
@@ -104,11 +105,11 @@ const sinkKey = (p: Extract<Port, { role: 'sink' }>) => (p.kind === 'output' ? `
 export type CircuitIssue =
   | { readonly kind: 'bad-gate'; readonly gate: string; readonly reason: 'invalid-id' | 'duplicate-id' | 'unknown-type' }
   | { readonly kind: 'unknown-port'; readonly port: PortId }
-  /** 两个信号源被直接接在一起，或同一个输入端被两路不同信号源驱动。 */
+  /** 同一张网里有两个及以上信号源（两个信号源直连，或一只脚 / 一组并在一起的脚吃到两路电）。 */
   | { readonly kind: 'short'; readonly ports: readonly PortId[] }
   /** 元件经由导线首尾相接成环。 */
   | { readonly kind: 'cycle'; readonly gates: readonly string[] }
-  /** 两个输入端互接，没有任何信号源。 */
+  /** 一组互接的输入端（脚接脚）没有任何信号源。 */
   | { readonly kind: 'floating-wire'; readonly ports: readonly PortId[] }
   /** 通往执行端的路径上有输入端悬空。 */
   | { readonly kind: 'open'; readonly port: PortId }
@@ -116,11 +117,20 @@ export type CircuitIssue =
   | { readonly kind: 'forbidden-part'; readonly gate?: string; readonly reason: 'not-allowed' | 'too-many' };
 // 注：issue 只带原因代码，不带可读文本；玩家可见的提示一律走 gameState 字典，避免元件真名漏进游玩正文。
 
+/** 导线连在一起的一张网：网内接头电位相同。 */
+export interface CircuitNet {
+  /** 网内全部接头（规范键），信号源在前。 */
+  readonly ports: readonly string[];
+  readonly sources: readonly string[];
+  readonly sinks: readonly string[];
+}
+
 export interface CircuitAnalysis {
   readonly issues: readonly CircuitIssue[];
-  /** sinkKey → sourceKey，仅在无短路时可信。 */
+  /** sinkKey → sourceKey：输入端所在网络的信号源，仅在无短路时可信。 */
   readonly drivers: ReadonlyMap<string, string>;
   readonly gateTypes: ReadonlyMap<string, GateType>;
+  readonly nets: readonly CircuitNet[];
 }
 
 export function analyzeCircuit(board: CircuitBoard): CircuitAnalysis {
@@ -133,33 +143,59 @@ export function analyzeCircuit(board: CircuitBoard): CircuitAnalysis {
     else gateTypes.set(g.id, g.type);
   }
 
-  const driverSets = new Map<string, Set<string>>();
+  // 网络：导线把接头连成一张张网（并查集）。一张网里的接头电位相同：
+  // 恰好一个信号源 → 网内所有输入端都由它供电（脚接脚的「并脚」也算）；
+  // 没有信号源 → 网内输入端悬空；两个及以上信号源 → 短接。
+  const parent = new Map<string, string>();
+  const find = (k: string): string => {
+    let root = k;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    for (let cur = k; parent.get(cur) !== root; ) {
+      const up = parent.get(cur)!;
+      parent.set(cur, root);
+      cur = up;
+    }
+    return root;
+  };
+  const join = (a: string, b: string) => {
+    for (const k of [a, b]) if (!parent.has(k)) parent.set(k, k);
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(rb, ra);
+  };
+  const portRole = new Map<string, 'source' | 'sink'>();
   for (const w of board.wires) {
     const pa = parsePort(board, gateTypes, w.a);
     const pb = parsePort(board, gateTypes, w.b);
     if (!pa) issues.push({ kind: 'unknown-port', port: w.a });
     if (!pb) issues.push({ kind: 'unknown-port', port: w.b });
     if (!pa || !pb) continue;
-    if (pa.role === 'source' && pb.role === 'source') {
-      issues.push({ kind: 'short', ports: [w.a, w.b] });
+    const ka = pa.role === 'source' ? sourceKey(pa) : sinkKey(pa);
+    const kb = pb.role === 'source' ? sourceKey(pb) : sinkKey(pb);
+    if (ka === kb) {
+      // 同一个接头自己接自己：没有意义的线，保持旧判定
+      issues.push(pa.role === 'source' ? { kind: 'short', ports: [w.a, w.b] } : { kind: 'floating-wire', ports: [w.a, w.b] });
       continue;
     }
-    if (pa.role === 'sink' && pb.role === 'sink') {
-      issues.push({ kind: 'floating-wire', ports: [w.a, w.b] });
-      continue;
-    }
-    const src = pa.role === 'source' ? pa : (pb as Extract<Port, { role: 'source' }>);
-    const snk = pa.role === 'sink' ? pa : (pb as Extract<Port, { role: 'sink' }>);
-    const key = sinkKey(snk);
-    const set = driverSets.get(key) ?? new Set<string>();
-    set.add(sourceKey(src));
-    driverSets.set(key, set);
+    portRole.set(ka, pa.role);
+    portRole.set(kb, pb.role);
+    join(ka, kb);
   }
 
+  const members = new Map<string, string[]>();
+  for (const k of portRole.keys()) {
+    const r = find(k);
+    members.set(r, [...(members.get(r) ?? []), k]);
+  }
   const drivers = new Map<string, string>();
-  for (const [sink, set] of driverSets) {
-    if (set.size > 1) issues.push({ kind: 'short', ports: [sink, ...set] });
-    drivers.set(sink, [...set][0]!);
+  const nets: CircuitNet[] = [];
+  for (const ports of members.values()) {
+    const sources = ports.filter((k) => portRole.get(k) === 'source').sort();
+    const sinks = ports.filter((k) => portRole.get(k) === 'sink').sort();
+    nets.push({ ports: [...sources, ...sinks], sources, sinks });
+    if (sources.length > 1) issues.push({ kind: 'short', ports: [...sinks, ...sources] });
+    else if (sources.length === 0) issues.push({ kind: 'floating-wire', ports: sinks });
+    if (sources.length >= 1) for (const sink of sinks) drivers.set(sink, sources[0]!);
   }
 
   // 环路：元件 → 被它驱动的元件
@@ -216,7 +252,7 @@ export function analyzeCircuit(board: CircuitBoard): CircuitAnalysis {
     for (const out of board.outputs) walk(`out:${out}`);
   }
 
-  return { issues, drivers, gateTypes };
+  return { issues, drivers, gateTypes, nets };
 }
 
 /**
@@ -452,6 +488,11 @@ export interface ProbeResult {
   readonly sources: Readonly<Record<string, boolean | null>>;
   /** 执行端键（`out:X`）→ 是否来电；同上。 */
   readonly outputs: Readonly<Record<string, boolean | null>>;
+  /**
+   * 接了线的元件输入端（`<元件>.inN`）与执行端 → 收到的电平；
+   * 并在一起的脚和它所在网络的信号源同电位。悬空、短接或成环处为 null。
+   */
+  readonly pins: Readonly<Record<string, boolean | null>>;
 }
 
 /**
@@ -500,13 +541,15 @@ export function probeCircuit(board: CircuitBoard, inputs: Readonly<Record<string
   for (const g of analysis.gateTypes.keys()) {
     sources[`${g}.out`] = loop.has(`${g}.out`) ? null : source(`${g}.out`);
   }
+  const carried = (sink: string): boolean | null => {
+    const driver = analysis.drivers.get(sink);
+    return driver === undefined || shorted.has(sink) ? null : (sources[driver] ?? null);
+  };
   const outputs: Record<string, boolean | null> = {};
-  for (const out of board.outputs) {
-    const key = `out:${out}`;
-    const driver = analysis.drivers.get(key);
-    outputs[key] = driver === undefined || shorted.has(key) ? null : (sources[driver] ?? null);
-  }
-  return { sources, outputs };
+  for (const out of board.outputs) outputs[`out:${out}`] = carried(`out:${out}`);
+  const pins: Record<string, boolean | null> = {};
+  for (const net of analysis.nets) for (const sink of net.sinks) pins[sink] = carried(sink);
+  return { sources, outputs, pins };
 }
 
 // ─────────────── 试电练习台（守则里的沙盒，WO-10A） ───────────────

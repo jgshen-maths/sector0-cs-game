@@ -15,6 +15,7 @@
 - 2026-12-19（NZDT）用户亲自下发纠偏插单 `WO-10A` 并完成（标准门名豁免、逻辑门标准化、逃生关分级提示与守则练习台）。
 - 2026-12-19 09:00（NZDT）运行认领纠偏插单 `WO-10B` 并完成（二进制阀门改纯 0 / 1、守则第七条讲位置算法、三段连续加压）。
 - 2026-12-19 17:00（NZDT）运行认领纠偏插单 `WO-10C` 并完成（中英一键切换 + 程序化 BGM「收音机」）。
+- 2026-12-20 00:00（NZDT）用户试玩反馈插队修复（不占 WO 编号）：逃生舱口「并脚」接法被误判接头悬空。引擎改为按网判定，见 `plans/FIX-escape-tied-pins.md`、`audit/FIX-escape-tied-pins.md`（PR #15）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
@@ -48,6 +49,7 @@
 ## 配电板速查（给 WO-05）
 - `src/engine/shift.ts`：`ShiftState.circuit = { stage: 'blastDoor' | 'escape', wires, probe, lastCheck }`；`CIRCUIT_STAGES` 定义两块板的零件；`shiftWire(s, a, b)`（同一对接头再接一次即拆线，上限 `MAX_WIRES = 24`）、`shiftProbe`、`shiftSelfCheck(s, now)`、`previewSelfCheck`、`circuitFaults`、`boardPorts`；`isBoardPowered`（= 伪声助手驳回成立）、`canWire`。坏结局时 `culprit = 'circuit'`，倒带保留接线、阶段与红行。防爆门通过后自动切到逃生舱口；逃生通过即 `solved.escape`，`isNightCleared` 为真，供氧表停走并显示 `console.oxygen.safe`。
 - `src/engine/circuit.ts`：新增 `probeCircuit(board, inputs)`（容错求值，短路 / 悬空 / 成环给 `null`）与 `wireKey(a, b)`。
+- （插队修复）导线相连的接头归为同一张网：`analyzeCircuit` 返回 `nets`，网里恰好一个信号源就给网内所有脚供电，脚接脚的并脚线合法；没有信号源记 `floating-wire`，两个以上记 `short`。`probeCircuit` 多返回 `pins`（每只接了线的脚收到的电平）。`circuitFaults` 只标两路电之间、成环那一路上的线。
 - `src/ui/circuit.ts`：`mountCircuitBay(screen, ctx)` 返回 `{ paint(shift) }`，动作 `CircuitAction = wire | probe | selfcheck`；根元素 `data-testid="circuit"`，`data-stage / done / live / sweeping / spark`。
 - `ending.BE-03.caption` / `ending.BE-04.caption` 两种皮肤均已补齐。WO-05 的《异常复盘档案 #01》以 `isNightCleared` 为入口；审计非阻断备注见 `.duet/audit/WO-04.md`（切阶段时旧自检表的处理、拆线命中区、继电器音效）。
 

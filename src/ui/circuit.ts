@@ -202,6 +202,32 @@ function geometry(stage: CircuitStage, layout: Layout): Geometry {
   return { width, height, ports, inputs, parts, output };
 }
 
+/** 竖排元件里，铭牌说明从元件左边缘到符号左侧可用的宽度（viewBox 单位）。 */
+const PLATE_TALL_PX = 84;
+/** 竖排每行最多的字数（等宽字体 10px 时约 6 单位一个字母）。 */
+const PLATE_TALL_CHARS = 14;
+
+/** 竖排铭牌说明：先在逗号处断开，太长的一段再按空格折行，最多三行。 */
+export function wrapPlate(text: string, max = PLATE_TALL_CHARS): string[] {
+  const pieces: string[] = [];
+  const cut = text.search(/[，,]/);
+  for (const piece of cut > 0 ? [text.slice(0, cut + 1), text.slice(cut + 1).trim()] : [text]) {
+    if (piece.length <= max || !piece.includes(' ')) {
+      pieces.push(piece);
+      continue;
+    }
+    let line = '';
+    for (const word of piece.split(' ')) {
+      if (line && `${line} ${word}`.length > max) {
+        pieces.push(line);
+        line = word;
+      } else line = line ? `${line} ${word}` : word;
+    }
+    if (line) pieces.push(line);
+  }
+  return pieces.length > 3 ? [...pieces.slice(0, 2), pieces.slice(2).join(' ')] : pieces;
+}
+
 /** 软线：两端之间的三次贝塞尔曲线，控制点向下坠；sway 为刚接上时的晃动系数。 */
 function sagPath(p: Point, q: Point, sway = 1): string {
   const dist = Math.hypot(q.x - p.x, q.y - p.y);
@@ -351,11 +377,22 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
       g.append(name);
       const plateText = ctx.t(PART_PLATE[p.type]);
       if (tall) {
-        // 窄屏：说明在铭牌下方，逗号处断成两行。
-        const cut = plateText.search(/[，,]/);
-        const lines = cut > 0 ? [plateText.slice(0, cut + 1), plateText.slice(cut + 1)] : [plateText];
+        // 窄屏：说明在铭牌下方，逗号处断行；英文没有逗号时按词折行，最多三行。
+        const lines = wrapPlate(plateText);
+        const three = lines.length > 2;
         lines.forEach((line, i) => {
-          const t = svg('text', { class: 'part-plate', x: p.x + 8, y: p.y + p.h / 2 + 8 + i * 14, 'text-anchor': 'start' });
+          const t = svg('text', {
+            class: 'part-plate',
+            x: p.x + 8,
+            y: p.y + p.h / 2 + (three ? 4 + i * 12 : 8 + i * 14),
+            'text-anchor': 'start',
+          });
+          if (three) t.setAttribute('style', 'font-size: 10px');
+          // 兜底：估算超出符号左侧的空位时压窄这一行，绝不伸出元件
+          if (line.length * (three ? 6 : 6.6) > PLATE_TALL_PX) {
+            t.setAttribute('textLength', String(PLATE_TALL_PX));
+            t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+          }
           t.textContent = line;
           g.append(t);
         });
@@ -423,8 +460,8 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
       const a = geo.ports.get(w.a);
       const b = geo.ports.get(w.b);
       if (!a || !b) continue;
-      const src = isSourcePort(w.a) ? w.a : w.b;
-      const live = p.sources[src] === true;
+      // 脚接脚的并脚线两头都不是信号源：按它所在网络收到的电平发光
+      const live = isSourcePort(w.a) ? p.sources[w.a] === true : isSourcePort(w.b) ? p.sources[w.b] === true : p.pins[w.a] === true;
       const state = short.has(key) ? 'short' : loop.has(key) ? 'loop' : live ? 'live' : 'dead';
       const age = now - (born.get(key) ?? -SWAY_MS);
       if (age < SWAY_MS) swaying = true;

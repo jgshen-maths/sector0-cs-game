@@ -312,3 +312,85 @@ test('短接：两个出电口直连当场冒火花，执意拉杆盖 #BE-05，�
   report.consoleErrors.push(...errors);
   expect(errors).toEqual([]);
 });
+
+test('逃生舱口并脚接法（插队修复）：脚接脚再接一路信号，试电发光、拉杆通过；中英两种语言态', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  await powerBoard(page, 'wo04-a');
+
+  for (const [a, b] of [
+    ['in:LIFE', 's1.in0'],
+    ['in:PRESSURE', 's1.in1'],
+    ['in:ALARM', 'v1.in0'],
+    ['s1.out', 's2.in0'],
+    ['v1.out', 's2.in1'],
+    ['s2.out', 'out:DOOR'],
+  ] as const) {
+    await connect(page, a, b);
+  }
+  await page.locator('.selfcheck-lever').click();
+  await expect(page.locator('.circuit')).toHaveAttribute('data-stage', 'escape', { timeout: 5000 });
+
+  // 切到英文再接逃生舱口（中途切换不动桌上的东西）
+  const s0 = page.locator('.s0');
+  await page.getByTestId('lang-switch').click();
+  await expect(s0).toHaveAttribute('data-locale', 'en');
+  await expect(page.locator('.circuit')).toHaveAttribute('data-stage', 'escape');
+  await page.waitForTimeout(2600); // 切换纸条收起
+
+  // 照守则练习台「并脚」：先把两只脚连起来，再从其中一只脚接一路信号
+  for (const [a, b] of [
+    ['u1.in0', 'u1.in1'],
+    ['in:ALARM', 'u1.in0'],
+    ['in:LIFE', 'u2.in0'],
+    ['u1.out', 'u2.in1'],
+    ['u3.in0', 'u3.in1'],
+    ['u2.out', 'u3.in0'],
+    ['u3.out', 'out:HATCH'],
+  ] as const) {
+    await connect(page, a, b);
+  }
+  await expect(page.locator('.wire[data-state="short"]')).toHaveCount(0);
+  await expect(page.locator('.wire[data-state="loop"]')).toHaveCount(0);
+
+  // 试电：只有警报 → u1 的并脚线来电，u2 出电，u3 的并脚线也来电，舱口不开
+  await page.locator('.probe-btn[data-input="ALARM"]').click();
+  await expect(page.locator('.wire[data-wire="u1.in0~u1.in1"]')).toHaveAttribute('data-state', 'live');
+  await expect(page.locator('.wire[data-wire="u3.in0~u3.in1"]')).toHaveAttribute('data-state', 'live');
+  await expect(page.locator('.probe-door')).toHaveAttribute('data-open', 'false');
+  // 只有活体 → 两根并脚线都没电，舱口来电
+  await page.locator('.probe-btn[data-input="ALARM"]').click();
+  await page.locator('.probe-btn[data-input="LIFE"]').click();
+  await expect(page.locator('.wire[data-wire="u1.in0~u1.in1"]')).toHaveAttribute('data-state', 'dead');
+  await expect(page.locator('.wire[data-wire="u3.in0~u3.in1"]')).toHaveAttribute('data-state', 'dead');
+  await expect(page.locator('.probe-door')).toHaveAttribute('data-open', 'true');
+  await page.waitForTimeout(800); // 新导线晃动停稳
+  await boardInView(page);
+  await expectNoTerms(page);
+  await expectNoOverflow(page, 'tied-pins-en-probe');
+  await shot(page, width, '09-tied-pins-en-probe');
+
+  await page.locator('.selfcheck-lever').click();
+  await expect(page.locator('.circuit')).toHaveAttribute('data-done', 'true', { timeout: 5000 });
+  await expect(page.locator('.circuit-status')).toContainText('Escape hatch passed');
+  await expect(page.locator('.circuit-status')).not.toContainText('loose terminal');
+  await expect(page.locator('.sweep tr[data-verdict="ok"]')).toHaveCount(4);
+  await boardInView(page);
+  await expectNoTerms(page);
+  await expectNoOverflow(page, 'tied-pins-en-pass');
+  await shot(page, width, '10-tied-pins-en-pass');
+
+  // 切回中文：结论照旧
+  await page.getByTestId('lang-switch').click();
+  await expect(s0).toHaveAttribute('data-locale', 'zh-CN');
+  await expect(page.locator('.circuit-status')).toContainText('逃生舱口验收通过');
+  await page.waitForTimeout(2600);
+  await boardInView(page);
+  await expectNoTerms(page);
+  await expectNoOverflow(page, 'tied-pins-zh-pass');
+  await shot(page, width, '11-tied-pins-zh-pass');
+
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
