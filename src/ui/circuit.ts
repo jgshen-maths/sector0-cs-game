@@ -423,8 +423,8 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
       const a = geo.ports.get(w.a);
       const b = geo.ports.get(w.b);
       if (!a || !b) continue;
-      const src = isSourcePort(w.a) ? w.a : w.b;
-      const live = p.sources[src] === true;
+      // 脚接脚的并脚线两头都不是信号源：按它所在网络收到的电平发光
+      const live = isSourcePort(w.a) ? p.sources[w.a] === true : isSourcePort(w.b) ? p.sources[w.b] === true : p.pins[w.a] === true;
       const state = short.has(key) ? 'short' : loop.has(key) ? 'loop' : live ? 'live' : 'dead';
       const age = now - (born.get(key) ?? -SWAY_MS);
       if (age < SWAY_MS) swaying = true;

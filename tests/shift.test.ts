@@ -397,6 +397,53 @@ describe('值班流程 · 防爆门配电板与逃生舱口', () => {
     expect(circuitFaults(wireAll(powered(), DOOR_OK))).toEqual({ short: [], loop: [] });
   });
 
+  it('逃生舱口：照守则练习台「并脚」——先把两只脚连在一起再接一路信号——拉杆即收工（插队修复）', () => {
+    const s1 = shiftSelfCheck(wireAll(powered(), DOOR_OK), 10);
+    expect(s1.circuit.stage).toBe('escape');
+    const tied: Array<[string, string]> = [
+      ['u1.in0', 'u1.in1'],
+      ['in:ALARM', 'u1.in0'],
+      ['in:LIFE', 'u2.in0'],
+      ['u1.out', 'u2.in1'],
+      ['u3.in0', 'u3.in1'],
+      ['u2.out', 'u3.in0'],
+      ['u3.out', 'out:HATCH'],
+    ];
+    const wired = wireAll(s1, tied);
+    expect(wired.circuit.wires).toHaveLength(7);
+    expect(circuitFaults(wired)).toEqual({ short: [], loop: [] });
+    // 试电：活体在线、无警报 → 舱口来电；并脚线跟着发光
+    const lit = shiftProbe(wired, 'LIFE');
+    expect(circuitProbe(lit).outputs['out:HATCH']).toBe(true);
+    expect(circuitProbe(lit).pins['u1.in1']).toBe(false);
+    expect(circuitProbe(shiftProbe(wired, 'ALARM')).pins['u1.in1']).toBe(true);
+    const s2 = shiftSelfCheck(wired, 20);
+    expect(s2.circuit.lastCheck?.result.status).toBe('pass');
+    expect(s2.game.solved.escape).toBe(true);
+    expect(s2.game.activeEnding).toBeNull();
+  });
+
+  it('隐患预警认并脚：并在一起的脚吃两路电，两路电之间的线冒火花；经并脚成环的那一路线标成环', () => {
+    const s1 = shiftSelfCheck(wireAll(powered(), DOOR_OK), 10);
+    const twoFeeds = wireAll(s1, [
+      ['u1.in0', 'u1.in1'],
+      ['in:ALARM', 'u1.in0'],
+      ['in:LIFE', 'u1.in1'],
+      ['in:LIFE', 'u2.in0'],
+    ]);
+    // 只有两路电之间那一路冒火花；活体接到 u2 的那根线不在这一路上
+    expect([...circuitFaults(twoFeeds).short].sort()).toEqual(['in:ALARM~u1.in0', 'in:LIFE~u1.in1', 'u1.in0~u1.in1']);
+    const loop = wireAll(s1, [
+      ['in:LIFE', 'u2.in0'],
+      ['u4.in0', 'u4.in1'],
+      ['u4.out', 'u4.in1'],
+      ['u4.out', 'u2.in1'],
+    ]);
+    expect(circuitFaults(loop).short).toEqual([]);
+    expect([...circuitFaults(loop).loop].sort()).toEqual(['u4.in0~u4.in1', 'u4.in1~u4.out']);
+    expect(previewSelfCheck(loop).status).toBe('bad-ending');
+  });
+
   it('防爆门验收通过 → 记完成、主门件烧毁换逃生段新板；逃生舱口通过 → 第一夜收工、供氧停走', () => {
     const door = wireAll(powered(), DOOR_OK);
     expect(previewSelfCheck(door).status).toBe('pass');

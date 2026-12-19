@@ -25,6 +25,7 @@ import {
   wireKey,
   type CircuitBoard,
   type CircuitLevel,
+  type CircuitNet,
   type GateInstance,
   type ProbeResult,
   type SelfCheckResult,
@@ -291,28 +292,70 @@ export function circuitProbe(s: ShiftState): ProbeResult {
   return probeCircuit(circuitBoard(s), s.circuit.probe);
 }
 
-/** 拉杆之前就能看见的隐患：短接的导线、成环的导线。 */
+/**
+ * 在一张网内的导线上，从 from 出发走到每个目标接头，返回沿途经过的导线（wireKey）。
+ * 网里有多条路时取最短的一条。
+ */
+function netPathWires(net: CircuitNet, wires: readonly Wire[], from: string, targets: readonly string[]): string[] {
+  const inNet = new Set(net.ports);
+  const adj = new Map<string, Array<[string, string]>>();
+  for (const w of wires) {
+    if (w.a === w.b || !inNet.has(w.a) || !inNet.has(w.b)) continue;
+    const key = wireKey(w.a, w.b);
+    adj.set(w.a, [...(adj.get(w.a) ?? []), [w.b, key]]);
+    adj.set(w.b, [...(adj.get(w.b) ?? []), [w.a, key]]);
+  }
+  const via = new Map<string, [string, string]>([[from, [from, '']]]);
+  const queue = [from];
+  while (queue.length > 0) {
+    const at = queue.shift()!;
+    for (const [to, key] of adj.get(at) ?? []) {
+      if (via.has(to)) continue;
+      via.set(to, [at, key]);
+      queue.push(to);
+    }
+  }
+  const out = new Set<string>();
+  for (const t of targets) {
+    for (let cur = t; cur !== from && via.has(cur); ) {
+      const [prev, key] = via.get(cur)!;
+      out.add(key);
+      cur = prev;
+    }
+  }
+  return [...out];
+}
+
+/**
+ * 拉杆之前就能看见的隐患：短接的导线、成环的导线。导线按所在网络判定：
+ * - 短接：同一张网里两路信号源之间那一路上的线冒火花（含中间的脚接脚并脚线）；
+ * - 成环：环上元件的出电口 → 环上元件的脚这一路上的线。
+ */
 export function circuitFaults(s: ShiftState): CircuitFaults {
   const analysis = analyzeCircuit(circuitBoard(s));
-  const shortPorts = new Set<string>();
   const loopGates = new Set<string>();
-  for (const issue of analysis.issues) {
-    if (issue.kind === 'short') for (const p of issue.ports) shortPorts.add(p);
-    if (issue.kind === 'cycle') for (const g of issue.gates) loopGates.add(g);
-  }
+  for (const issue of analysis.issues) if (issue.kind === 'cycle') for (const g of issue.gates) loopGates.add(g);
   const gateOf = (port: string) => (port.includes('.') ? port.slice(0, port.lastIndexOf('.')) : null);
+  const wires = s.circuit.wires;
+  const shortWires = new Set<string>();
+  const loopWires = new Set<string>();
+  for (const w of wires) if (isSourcePort(w.a) && isSourcePort(w.b)) shortWires.add(wireKey(w.a, w.b));
+  for (const net of analysis.nets) {
+    if (net.sources.length > 1) {
+      for (const k of netPathWires(net, wires, net.sources[0]!, net.sources.slice(1))) shortWires.add(k);
+      continue;
+    }
+    const src = net.sources[0];
+    if (!src || !src.endsWith('.out') || !loopGates.has(gateOf(src)!)) continue;
+    const targets = net.sinks.filter((p) => !p.startsWith('out:') && loopGates.has(gateOf(p)!));
+    for (const k of netPathWires(net, wires, src, targets)) loopWires.add(k);
+  }
   const short: string[] = [];
   const loop: string[] = [];
-  for (const w of s.circuit.wires) {
+  for (const w of wires) {
     const key = wireKey(w.a, w.b);
-    const bothSources = isSourcePort(w.a) && isSourcePort(w.b);
-    const sink = isSourcePort(w.a) ? w.b : w.a;
-    if (bothSources || (shortPorts.has(sink) && !isSourcePort(sink))) short.push(key);
-    else {
-      const ga = gateOf(w.a);
-      const gb = gateOf(w.b);
-      if (ga && gb && loopGates.has(ga) && loopGates.has(gb)) loop.push(key);
-    }
+    if (shortWires.has(key)) short.push(key);
+    else if (loopWires.has(key)) loop.push(key);
   }
   return { short, loop };
 }
