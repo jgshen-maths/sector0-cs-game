@@ -44,7 +44,7 @@ const NIGHT_ONLY = /机房|值班员|供氧|氧气|防爆门|隔离门|死亡|�
 const SKINS: Skin[] = ['night-shift', 'museum'];
 const PARAMS = {
   count: 3, total: 6, lo: 1, hi: 1024, k: 512, n: 7, from: 1, to: 512, used: 2, limit: 10,
-  celsius: '41.3', load: 92, probe: 3,
+  celsius: '41.3', load: 92, probe: 3, page: 3,
 };
 const say = (key: TextKey, skin: Skin) => resolveText(key, { locale: 'zh-CN', skin }, PARAMS);
 

@@ -208,8 +208,43 @@ function renderBench(b: RenderedBench): HTMLElement {
   return box;
 }
 
+/** 守则块的画法；第二夜守则夹（`ui/folder.ts`）共用（WO-11）。 */
+export function renderRulebookBlock(block: RenderedBlock): HTMLElement {
+  return renderBlock(block);
+}
+
 function renderBlock(block: RenderedBlock): HTMLElement {
   switch (block.kind) {
+    case 'patrol': {
+      const table = el('table', 'signin patrol');
+      table.dataset.testid = 'patrol';
+      const head = el('tr');
+      for (const c of block.columns) head.append(el('th', undefined, c));
+      table.append(el('thead'), el('tbody'));
+      table.tHead!.append(head);
+      for (const r of block.rows) {
+        const tr = el('tr', r.isPlayer ? 'signin-you' : undefined);
+        if (r.isPlayer) tr.dataset.testid = 'patrol-you';
+        tr.append(
+          el('td', undefined, r.isPlayer ? `${r.id}${block.playerMark}` : r.id),
+          el('td', 'patrol-probes', r.probes),
+          el('td', 'patrol-seals', r.seals),
+          el('td', r.torn ? 'patrol-torn' : 'patrol-out', r.signOut),
+        );
+        table.tBodies[0]!.append(tr);
+      }
+      return table;
+    }
+    case 'sketch': {
+      const box = el('figure', 'sketch');
+      box.dataset.testid = 'sketch';
+      box.append(el('figcaption', 'ink-note sketch-title', block.title));
+      const boxes = el('div', 'sketch-boxes');
+      boxes.setAttribute('aria-hidden', 'true');
+      boxes.append(el('span', 'sketch-box sketch-left', block.left), el('span', 'sketch-jaw'), el('span', 'sketch-box', block.right));
+      box.append(boxes, el('p', 'ink-note sketch-line', block.hot), el('p', 'ink-note sketch-line', block.normal));
+      return box;
+    }
     case 'bench':
       return renderBench(block);
     case 'slips': {

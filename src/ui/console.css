@@ -3605,3 +3605,157 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* ── 第二夜守则夹 #02 与监控对质（WO-11） ── */
+.n2-desk.has-folder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--folder-w);
+  align-items: start;
+  gap: 20px;
+}
+
+.n2-desk.has-folder .n2-bays {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.n2 .paper {
+  padding-bottom: 72px; /* 给折角留位置，别压住登记表与手绘示意 */
+}
+
+/* 019 的手绘示意：钳子左右两只小方框 */
+.sketch {
+  margin: 4px 0 14px;
+}
+
+.sketch-title {
+  margin-bottom: 6px;
+}
+
+.sketch-boxes {
+  display: flex;
+  align-items: stretch;
+  max-width: 340px;
+  margin: 0 0 8px 18px;
+  font-family: var(--hand);
+  color: var(--red-ink);
+  transform: rotate(-1deg);
+}
+
+.sketch-box {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 6px;
+  border: 2px solid var(--red-ink);
+  border-radius: 6px 10px 5px 9px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.sketch-left {
+  background: rgba(179, 38, 30, 0.08);
+}
+
+.sketch-jaw {
+  flex: 0 0 10px;
+  position: relative;
+}
+
+.sketch-jaw::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -6px;
+  bottom: -6px;
+  width: 4px;
+  background: var(--red-ink);
+  border-radius: 2px;
+}
+
+.sketch-line {
+  margin: 0 0 4px 18px;
+  font-size: 15px;
+}
+
+/* 巡检登记表：019 那一格被划破 */
+.patrol-torn {
+  color: var(--red-ink);
+  background: repeating-linear-gradient(-20deg, transparent 0 5px, rgba(179, 38, 30, 0.25) 5px 6px);
+}
+
+.signin-you .patrol-probes,
+.signin-you .patrol-seals {
+  font-family: var(--hand);
+  color: #1d3a7a;
+  font-size: 16px;
+}
+
+/* 提示旁的「翻开守则 · 第 N 页」 */
+.n2-notice-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.n2-notice-box .n2-notice {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.n2-notice-book {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid #6b4a26;
+  background: linear-gradient(180deg, #4e3519, #3a2712);
+  color: #f1dfbd;
+  font-size: 12px;
+}
+
+/* 手里那一行封存记录：灯阵上用红笔圈出 */
+.n2-cell.e {
+  background: #4a120d;
+  box-shadow:
+    inset 0 0 0 1px #e0523f,
+    0 0 4px rgba(224, 82, 63, 0.55);
+}
+
+.n2-cell.e.f {
+  outline: 1px solid var(--amber);
+}
+
+.n2-present[data-ready='false']:not(:disabled) {
+  opacity: 0.55;
+  filter: saturate(0.5);
+}
+
+.n2-present-hint[data-held='true'] {
+  color: #f0907e;
+}
+
+@media (max-width: 1300px) {
+  .n2-desk.has-folder .n2-bays {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .n2-desk.has-folder {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 12px 76px;
+  }
+
+  .sketch-boxes {
+    margin-left: 6px;
+  }
+
+  .sketch-line {
+    margin-left: 6px;
+  }
+}
+
+.s0[data-skin='museum'] .n2-notice-book {
+  border-radius: 8px;
+}
