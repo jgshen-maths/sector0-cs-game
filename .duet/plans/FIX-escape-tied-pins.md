@@ -36,3 +36,8 @@
 - `src/engine/shift.ts`：`circuitFaults` 按网标火花线与成环线。
 - `src/ui/circuit.ts`：并脚线按 `pins` 发光（1 行）。
 - 测试：新增 `tests/tied-pins.test.ts`（并脚 / 链式 / 反向点线 / u4 代替 / 闲脚转接等 8 种等价接法、真悬空与短接成环的负例、试电读数、扇出与并脚链随机等价性：逃生 3000 + 标准解法 500 + 防爆门 3000）；`tests/shift.test.ts` 补走完整值班流程的并脚通关与隐患预警两条；`tests/e2e/circuit.spec.ts` 补一条 1440 / 390 下用界面点出并脚接法、切英文试电与通关、再切回中文的用例。
+
+## 5. 变更说明（施工中追加）
+
+- CI 第二轮发现一处旧问题：手机竖排（390px）英文态下，元件白话铭牌（如 NAND 的「Power cut only when both legs have power」）没有逗号，只成一行，伸出屏幕约 50px。之前的英文 e2e 没走到配电板，所以没测到。本单的新用例覆盖了它，顺手修：`src/ui/circuit.ts` 新增 `wrapPlate`，竖排时先在逗号处断开，太长再按空格折行，最多三行（三行时字号 10px），估算仍超宽时用 `textLength` 压窄这一行。中文仍是逗号处两行，宽屏不变。补 `tests/plate-wrap.test.ts`（中英 × 两皮肤 × 四种门全部 ≤ 3 行、每行 ≤ 14 字、不丢字）。
+- 分支用本会话授权的 `claude/project-thread-8saiwj`（不是 `wo/*`）。`gate` 工作流在 PR 上照常跑全部门禁与 1440 / 390 浏览器检查，但截图只在推送 `wo/**` 时提交回分支，所以本单的截图没有落盘到 `.duet/screenshots/`；e2e 里 0 报错、0 横向溢出、中英两态的断言照常执行。
