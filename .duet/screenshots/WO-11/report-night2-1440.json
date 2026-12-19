@@ -97,6 +97,18 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "offenders": []
+    },
+    {
+      "step": "held-row",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "book-en",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
     }
   ],
   "screenshots": [
@@ -118,7 +130,8 @@
     ".duet/screenshots/WO-11/1440-n2-16-book-cover.png",
     ".duet/screenshots/WO-11/1440-n2-17-book-sketch.png",
     ".duet/screenshots/WO-11/1440-n2-18-book-patrol.png",
-    ".duet/screenshots/WO-11/1440-n2-19-notice-book.png"
+    ".duet/screenshots/WO-11/1440-n2-19-notice-book.png",
+    ".duet/screenshots/WO-11/1440-n2-20-held-row.png"
   ],
   "probes": [
     10
