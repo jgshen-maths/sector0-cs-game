@@ -175,6 +175,36 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "offenders": []
+    },
+    {
+      "step": "night2-en-debrief-night-shift",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-wall-night-shift",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-cabinet-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-debrief-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-wall-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
     }
   ],
   "screenshots": [
@@ -195,6 +225,11 @@
     ".duet/screenshots/WO-12/1440-11-night2-en-museum.png",
     ".duet/screenshots/WO-12/1440-11b-night2-en-museum-book.png",
     ".duet/screenshots/WO-12/1440-12-console-zh-tools.png",
-    ".duet/screenshots/WO-12/1440-12-night2-en-cabinet-night-shift.png"
+    ".duet/screenshots/WO-12/1440-12-night2-en-cabinet-night-shift.png",
+    ".duet/screenshots/WO-12/1440-13-night2-en-debrief-night-shift.png",
+    ".duet/screenshots/WO-12/1440-14-night2-en-wall-night-shift.png",
+    ".duet/screenshots/WO-12/1440-12-night2-en-cabinet-museum.png",
+    ".duet/screenshots/WO-12/1440-13-night2-en-debrief-museum.png",
+    ".duet/screenshots/WO-12/1440-14-night2-en-wall-museum.png"
   ]
 }
