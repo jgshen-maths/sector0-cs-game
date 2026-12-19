@@ -408,9 +408,17 @@ test('守则夹 #02：翻遍 6 页、登记表本班一行随现场走、提示�
   await shot(page, width, '19-notice-book');
   if (mobile) await page.keyboard.press('Escape');
 
-  // 封存一段：本班「封存 1」
+  // 封存一段：翻回登记表，本班「封存 1」
   await sealCorrect(page);
+  if (mobile) await folder.locator('.folder-handle').click();
+  for (let i = 3; i < 6; i++) {
+    await folder.locator('[data-dir="next"]').click();
+    await page.waitForTimeout(450);
+  }
+  await expect(count).toHaveText('第 6 / 6 页');
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('1');
   await expect(folder.locator('[data-testid="patrol-you"] .patrol-seals')).toHaveText('1');
+  if (mobile) await page.keyboard.press('Escape');
   await expect(page.getByTestId('n2-present')).toHaveAttribute('data-ready', 'false');
 
   // 下一钳之后点一行封存记录：灯阵上红笔圈出那一段，举证钮亮起；再点一次放下
@@ -432,8 +440,8 @@ test('守则夹 #02：翻遍 6 页、登记表本班一行随现场走、提示�
   // 中途拨成英文：守则夹跟着换
   await page.getByTestId('lang-switch').click();
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-locale', 'en');
-  await expect(count).toHaveText('Page 3 / 6');
-  await expect(folder).toContainText('Rule 4:');
+  await expect(count).toHaveText('Page 6 / 6');
+  await expect(folder).toContainText('Patrol register');
   await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('2');
   await expectNoOverflow(page, 'book-en');
 
