@@ -129,6 +129,12 @@
       "offenders": []
     },
     {
+      "step": "debrief-02-tail",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
       "step": "wall",
       "scrollWidth": 390,
       "clientWidth": 390,
