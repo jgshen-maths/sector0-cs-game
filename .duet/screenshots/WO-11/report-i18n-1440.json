@@ -1,0 +1,15 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "console-zh-tools",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-11/1440-12-console-zh-tools.png"
+  ]
+}
