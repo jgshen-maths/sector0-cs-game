@@ -354,14 +354,16 @@ test('逃生舱口并脚接法（插队修复）：脚接脚再接一路信号�
   await expect(page.locator('.wire[data-state="short"]')).toHaveCount(0);
   await expect(page.locator('.wire[data-state="loop"]')).toHaveCount(0);
 
-  // 试电：警报响 → 并脚线跟着来电；只有活体 → 舱口来电
+  // 试电：只有警报 → u1 的并脚线来电，u2 出电，u3 的并脚线也来电，舱口不开
   await page.locator('.probe-btn[data-input="ALARM"]').click();
   await expect(page.locator('.wire[data-wire="u1.in0~u1.in1"]')).toHaveAttribute('data-state', 'live');
+  await expect(page.locator('.wire[data-wire="u3.in0~u3.in1"]')).toHaveAttribute('data-state', 'live');
   await expect(page.locator('.probe-door')).toHaveAttribute('data-open', 'false');
+  // 只有活体 → 两根并脚线都没电，舱口来电
   await page.locator('.probe-btn[data-input="ALARM"]').click();
   await page.locator('.probe-btn[data-input="LIFE"]').click();
   await expect(page.locator('.wire[data-wire="u1.in0~u1.in1"]')).toHaveAttribute('data-state', 'dead');
-  await expect(page.locator('.wire[data-wire="u3.in0~u3.in1"]')).toHaveAttribute('data-state', 'live');
+  await expect(page.locator('.wire[data-wire="u3.in0~u3.in1"]')).toHaveAttribute('data-state', 'dead');
   await expect(page.locator('.probe-door')).toHaveAttribute('data-open', 'true');
   await page.waitForTimeout(800); // 新导线晃动停稳
   await boardInView(page);
