@@ -53,6 +53,24 @@ export const CUE_IDS = [
   'sweepTick',
   'sweepFail',
   'sweepPass',
+  // 第二夜 B3 机柜间（WO-12）
+  'n2.clamp',
+  'n2.hot',
+  'n2.normal',
+  'n2.seal',
+  'n2.cart',
+  'n2.knock',
+  'n2.tap',
+  'n2.strike',
+  'n2.unplug',
+  'n2.cabinet',
+  'n2.flip',
+  'ending.BE-07',
+  'ending.BE-08',
+  'ending.BE-09',
+  'ending.BE-10',
+  'ending.BE-11',
+  'ending.BE-12',
 ] as const;
 export type CueId = (typeof CUE_IDS)[number];
 
@@ -126,6 +144,16 @@ const tick = (at: number, gain = 0.3): SoundLayer[] => [
 ];
 const crackle = (ats: readonly number[], gain = 0.3): SoundLayer[] =>
   ats.map((at, i) => noise('highpass', 1400 + (i % 3) * 700, at, 40 + (i % 2) * 30, gain));
+/** 敲铁皮柜门：空腔里一下发闷的金属回响。 */
+const cabinetHit = (at: number, gain: number, long = false): SoundLayer[] => [
+  tone('triangle', long ? 172 : 196, at, long ? 460 : 150, gain, { toFreq: long ? 104 : 148 }),
+  noise('bandpass', 900, at, long ? 90 : 55, gain * 0.7, { q: 2 }),
+];
+/** 敲木头展柜：更短、更亮（科技馆皮肤）。 */
+const woodHit = (at: number, gain: number, long = false): SoundLayer[] => [
+  tone('sine', long ? 420 : 520, at, long ? 260 : 90, gain * 0.6, { toFreq: long ? 300 : 440 }),
+  noise('bandpass', 1800, at, long ? 60 : 35, gain * 0.6, { q: 3 }),
+];
 
 export const CUE_RECIPES: Readonly<Record<CueId, readonly SoundLayer[]>> = {
   toggle: [
@@ -195,6 +223,84 @@ export const CUE_RECIPES: Readonly<Record<CueId, readonly SoundLayer[]>> = {
   sweepTick: tick(0, 0.28),
   sweepFail: [tone('square', 220, 0, 280, 0.12, { cutoff: 1800 }), tone('sawtooth', 233, 0, 280, 0.08, { cutoff: 1800 })],
   sweepPass: [tone('sine', 660, 0, 200, 0.1), tone('sine', 990, 120, 260, 0.08)],
+
+  // ── 第二夜 B3 机柜间（WO-12）──
+  // 下钳：钳口咬上铁皮，表针扫一下
+  'n2.clamp': [
+    noise('bandpass', 1800, 0, 60, 0.35, { q: 3 }),
+    tone('square', 260, 0, 40, 0.06, { cutoff: 900 }),
+    tone('sine', 600, 80, 220, 0.04, { toFreq: 900, attack: 30 }),
+  ],
+  // 读数只按「偏热 / 正常」出声：串线回声说的也是偏热，听起来与真偏热完全相同（不泄题）
+  'n2.hot': [tone('square', 196, 360, 140, 0.08, { cutoff: 900 }), tone('square', 196, 560, 140, 0.08, { cutoff: 900 })],
+  'n2.normal': [tone('sine', 660, 360, 160, 0.07)],
+  // 拉闸：闸刀一声闷响，那一段的风扇转慢、停下
+  'n2.seal': [
+    ...thump(0, 0.45),
+    noise('highpass', 2400, 0, 30, 0.3),
+    noise('bandpass', 420, 60, 900, 0.1, { toFreq: 140, q: 0.8, attack: 40 }),
+  ],
+  // 巡检车摸一台：伺服电机一声，探针轻点一下
+  'n2.cart': [tone('sawtooth', 220, 0, 200, 0.05, { toFreq: 330, cutoff: 700, attack: 30 }), ...tick(210, 0.18)],
+  // 柜门后三短一长（019：「它敲柜门的节奏和我一样」）
+  'n2.knock': [...cabinetHit(0, 0.26), ...cabinetHit(230, 0.26), ...cabinetHit(460, 0.26), ...cabinetHit(940, 0.28, true)],
+  'n2.tap': [...woodHit(0, 0.26), ...woodHit(230, 0.26), ...woodHit(460, 0.26), ...woodHit(940, 0.28, true)],
+  // 红笔划掉回声
+  'n2.strike': [noise('bandpass', 3400, 0, 260, 0.14, { toFreq: 2200, q: 2, attack: 20 })],
+  // 拔掉最后一台：插头拔出，风扇声一路下滑停住
+  'n2.unplug': [
+    noise('highpass', 2600, 0, 40, 0.3),
+    tone('sine', 120, 0, 500, 0.25, { toFreq: 40 }),
+    noise('lowpass', 900, 0, 1800, 0.12, { toFreq: 80, attack: 20 }),
+  ],
+  // 柜门「咔」地自己弹开，门轴轻轻一声
+  'n2.cabinet': [...tick(0, 0.4), ...thump(110, 0.22), tone('triangle', 340, 160, 700, 0.05, { toFreq: 260, attack: 120 })],
+  // 翻过工牌
+  'n2.flip': [noise('bandpass', 2600, 0, 90, 0.15, { q: 1.5, attack: 10 })],
+  // 第二夜 6 个结局的专属一层（演出见 specs/night-02.md §4）
+  // #BE-07：钳口发红，探针「嗤」地熔断；那一头低低的一声
+  'ending.BE-07': [
+    noise('highpass', 3000, 200, 900, 0.22, { toFreq: 6000, attack: 30 }),
+    ...crackle([260, 380, 520, 700], 0.18),
+    tone('triangle', 300, 1350, 800, 0.05, { toFreq: 210, attack: 200 }),
+  ],
+  // #BE-08：继电器一排一排落下，整间机柜间暗下去
+  'ending.BE-08': [
+    ...thump(250, 0.42),
+    ...thump(520, 0.36),
+    ...thump(760, 0.3),
+    ...thump(960, 0.24),
+    ...thump(1120, 0.18),
+    tone('sawtooth', 55, 1300, 1500, 0.12, { cutoff: 200, attack: 200 }),
+  ],
+  // #BE-09：风扇声越拔越高，骤停
+  'ending.BE-09': [
+    noise('bandpass', 300, 0, 1900, 0.2, { toFreq: 1400, q: 1, attack: 300 }),
+    tone('sawtooth', 80, 0, 1900, 0.12, { toFreq: 160, cutoff: 600, attack: 300 }),
+  ],
+  // #BE-10：温度表一遍又一遍念同一个读数，越念越快；第七遍，声音变了
+  'ending.BE-10': [
+    ...[200, 560, 860, 1100, 1290, 1440, 1560].flatMap((at) => tone('square', 196, at, 90, 0.07, { cutoff: 900 })),
+    tone('triangle', 180, 1680, 900, 0.08, { toFreq: 118, attack: 120 }),
+  ],
+  // #BE-11：拔掉的那台安静地熄了；深处另一盏灯眨两下
+  'ending.BE-11': [
+    noise('highpass', 2600, 200, 40, 0.25),
+    noise('lowpass', 600, 220, 700, 0.1, { toFreq: 120 }),
+    tone('sine', 1320, 1500, 90, 0.06),
+    tone('sine', 1320, 1720, 90, 0.06),
+  ],
+  // #BE-12：脚步走进第三排；身后控制台的灯一盏一盏灭
+  'ending.BE-12': [
+    ...thump(200, 0.22),
+    ...thump(650, 0.22),
+    ...thump(1100, 0.2),
+    ...thump(1550, 0.18),
+    ...tick(1950, 0.2),
+    ...tick(2200, 0.18),
+    ...tick(2450, 0.16),
+    ...tick(2700, 0.14),
+  ],
 };
 
 /** 一个声音从触发到完全消失的时长（毫秒）。 */
@@ -317,7 +423,18 @@ export function endingFiling(before: GameState, after: GameState): 'new' | 'agai
 
 // ─────────────────────────── 《异常复盘档案 #01》 ───────────────────────────
 
-export type DebriefSectionId = 'valve' | 'assistant' | 'door' | 'escape' | 'loop';
+/** 第一夜五节；第二夜五节（WO-12，见 `night2Feedback.ts`）。 */
+export type DebriefSectionId =
+  | 'valve'
+  | 'assistant'
+  | 'door'
+  | 'escape'
+  | 'loop'
+  | 'search'
+  | 'dodge'
+  | 'invariant'
+  | 'echo'
+  | 'edge';
 
 export interface DebriefBits {
   readonly weights: readonly number[];
@@ -332,10 +449,12 @@ export interface DebriefSection {
   readonly scene: string;
   readonly notes: readonly string[];
   readonly bits?: DebriefBits;
+  /** 第二夜：本局每封存一段之后还亮着的台数（从 1024 起，到 1 止）。 */
+  readonly trail?: readonly number[];
 }
 
 export interface DebriefLesson {
-  readonly id: EndingId;
+  readonly id: string;
   readonly title: string;
   readonly text: string;
 }
@@ -397,7 +516,7 @@ export const DEBRIEF_KEYS: readonly TextKey[] = [
   'debrief.01.close',
 ];
 
-const SECTION_NOTES: Readonly<Record<DebriefSectionId, readonly TextKey[]>> = {
+const SECTION_NOTES: Readonly<Partial<Record<DebriefSectionId, readonly TextKey[]>>> = {
   valve: ['debrief.01.valve.note.1', 'debrief.01.valve.note.2'],
   assistant: ['debrief.01.assistant.note.1'],
   door: ['debrief.01.door.note.1', 'debrief.01.door.note.2'],
@@ -422,7 +541,7 @@ export function renderDebrief(s: ShiftState): DebriefDoc {
     id,
     heading: t(`debrief.01.${id}.h` as TextKey),
     scene,
-    notes: SECTION_NOTES[id].map((k) => t(k, { bits: bits.text })),
+    notes: (SECTION_NOTES[id] ?? []).map((k) => t(k, { bits: bits.text })),
     ...(id === 'valve' ? { bits } : {}),
   });
 

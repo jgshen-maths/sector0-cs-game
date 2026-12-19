@@ -42,6 +42,7 @@ import {
   stampWall,
   sweepSchedule,
   type CueId,
+  type DebriefDoc,
 } from '../engine/feedback';
 import {
   createShift,
@@ -828,68 +829,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   }
 
   function buildDebrief(): HTMLButtonElement {
-    const doc = renderDebrief(shift);
-    let i = 0;
-    const line = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) => {
-      const node = el(tag, cls, text);
-      node.style.setProperty('--i', String(i++));
-      return node;
-    };
-    const closeTop = el('button', 'debrief-close', doc.close);
-    closeTop.type = 'button';
-    const closeEnd = el('button', 'debrief-close', doc.close);
-    closeEnd.type = 'button';
-    for (const b of [closeTop, closeEnd]) b.addEventListener('click', () => closeLayers());
-
-    const sheet = el('article', 'debrief-sheet');
-    const title = line('h2', 'debrief-title', doc.title);
-    title.id = 's0-debrief-title';
-    debrief.setAttribute('aria-labelledby', title.id);
-    sheet.append(closeTop, title, line('p', 'debrief-sub', doc.sub), line('p', 'debrief-stats', doc.stats));
-    for (const sec of doc.sections) {
-      const part = el('section', 'debrief-part');
-      part.dataset.part = sec.id;
-      part.append(line('h3', 'debrief-h', sec.heading));
-      const scene = line('p', 'debrief-scene');
-      scene.append(el('b', undefined, `${doc.sceneLabel}　`), sec.scene);
-      part.append(scene);
-      if (sec.bits) {
-        const row = line('p', 'debrief-bits');
-        row.setAttribute('aria-label', sec.bits.text);
-        sec.bits.weights.forEach((w, k) => {
-          const cell = el('span', 'debrief-bit');
-          cell.dataset.on = String(sec.bits!.on[k]);
-          cell.append(el('i', undefined, sec.bits!.on[k] ? '1' : '0'), el('small', undefined, String(w)));
-          row.append(cell);
-        });
-        part.append(row);
-      }
-      sec.notes.forEach((n, k) => {
-        const note = line('p', 'debrief-note');
-        if (k === 0) note.append(el('b', undefined, `${doc.noteLabel}　`));
-        note.append(n);
-        part.append(note);
-      });
-      sheet.append(part);
-    }
-    const lessons = el('section', 'debrief-part');
-    lessons.dataset.part = 'lessons';
-    lessons.append(line('h3', 'debrief-h', doc.lessonsHeading));
-    if (doc.lessons.length === 0) lessons.append(line('p', 'debrief-note', doc.noLessons));
-    for (const l of doc.lessons) {
-      const p = line('p', 'debrief-lesson');
-      p.dataset.ending = l.id;
-      p.append(el('b', undefined, l.title), ` ${l.text}`);
-      lessons.append(p);
-    }
-    sheet.append(lessons);
-    const tail = el('section', 'debrief-tail');
-    tail.append(line('h3', 'debrief-h', doc.tailHeading), ...doc.tail.map((x) => line('p', 'debrief-tail-line', x)));
-    tail.append(line('p', 'debrief-next', doc.next));
-    sheet.append(tail, closeEnd);
-    debrief.replaceChildren(sheet);
-    debrief.scrollTop = 0;
-    return closeTop;
+    return renderDebriefSheet(debrief, renderDebrief(shift), () => closeLayers(), 's0-debrief-title');
   }
   slip.addEventListener('click', () => {
     if (!isNightCleared(state)) return;
@@ -1083,4 +1023,82 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
       commit({ ...shift, game: nextState });
     },
   };
+}
+
+/**
+ * 《异常复盘档案》的纸页（黑底琥珀字）：第一夜、第二夜共用同一种画法（WO-12 抽出）。
+ * 把纸页画进 `host`，返回顶部「收起档案」按钮（打开时焦点落在它上面）。
+ */
+export function renderDebriefSheet(host: HTMLElement, doc: DebriefDoc, onClose: () => void, titleId: string): HTMLButtonElement {
+  let i = 0;
+  const line = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) => {
+    const node = el(tag, cls, text);
+    node.style.setProperty('--i', String(i++));
+    return node;
+  };
+  const closeTop = el('button', 'debrief-close', doc.close);
+  closeTop.type = 'button';
+  const closeEnd = el('button', 'debrief-close', doc.close);
+  closeEnd.type = 'button';
+  for (const b of [closeTop, closeEnd]) b.addEventListener('click', () => onClose());
+
+  const sheet = el('article', 'debrief-sheet');
+  const title = line('h2', 'debrief-title', doc.title);
+  title.id = titleId;
+  host.setAttribute('aria-labelledby', title.id);
+  sheet.append(closeTop, title, line('p', 'debrief-sub', doc.sub), line('p', 'debrief-stats', doc.stats));
+  for (const sec of doc.sections) {
+    const part = el('section', 'debrief-part');
+    part.dataset.part = sec.id;
+    part.append(line('h3', 'debrief-h', sec.heading));
+    const scene = line('p', 'debrief-scene');
+    scene.append(el('b', undefined, `${doc.sceneLabel}　`), sec.scene);
+    part.append(scene);
+    if (sec.bits) {
+      const row = line('p', 'debrief-bits');
+      row.setAttribute('aria-label', sec.bits.text);
+      sec.bits.weights.forEach((w, k) => {
+        const cell = el('span', 'debrief-bit');
+        cell.dataset.on = String(sec.bits!.on[k]);
+        cell.append(el('i', undefined, sec.bits!.on[k] ? '1' : '0'), el('small', undefined, String(w)));
+        row.append(cell);
+      });
+      part.append(row);
+    }
+    if (sec.trail) {
+      const row = line('p', 'debrief-bits debrief-trail');
+      row.dataset.testid = 'debrief-trail';
+      row.setAttribute('aria-label', sec.trail.join(' → '));
+      sec.trail.forEach((n, k) => {
+        if (k > 0) row.append(el('span', 'debrief-arrow', '→'));
+        row.append(el('span', 'debrief-step', String(n)));
+      });
+      part.append(row);
+    }
+    sec.notes.forEach((n, k) => {
+      const note = line('p', 'debrief-note');
+      if (k === 0) note.append(el('b', undefined, `${doc.noteLabel}　`));
+      note.append(n);
+      part.append(note);
+    });
+    sheet.append(part);
+  }
+  const lessons = el('section', 'debrief-part');
+  lessons.dataset.part = 'lessons';
+  lessons.append(line('h3', 'debrief-h', doc.lessonsHeading));
+  if (doc.lessons.length === 0) lessons.append(line('p', 'debrief-note', doc.noLessons));
+  for (const l of doc.lessons) {
+    const p = line('p', 'debrief-lesson');
+    p.dataset.ending = l.id;
+    p.append(el('b', undefined, l.title), ` ${l.text}`);
+    lessons.append(p);
+  }
+  sheet.append(lessons);
+  const tail = el('section', 'debrief-tail');
+  tail.append(line('h3', 'debrief-h', doc.tailHeading), ...doc.tail.map((x) => line('p', 'debrief-tail-line', x)));
+  tail.append(line('p', 'debrief-next', doc.next));
+  sheet.append(tail, closeEnd);
+  host.replaceChildren(sheet);
+  host.scrollTop = 0;
+  return closeTop;
 }

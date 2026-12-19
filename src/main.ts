@@ -105,8 +105,9 @@ function mountB3(host: HTMLElement, seed: string): void {
     skin,
     locale,
     bgm,
+    muted: save.muted,
     onPrefs: (p) => {
-      let next = setMusicPref(save, p.music);
+      let next = setMutedPref(setMusicPref(save, p.music), p.muted);
       if (p.locale !== locale) next = setLocalePref(next, p.locale);
       locale = p.locale;
       saveIfChanged(next);
