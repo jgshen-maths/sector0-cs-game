@@ -559,6 +559,7 @@ test('交班演出与复盘档案 #02：柜门弹开、翻工牌、打印机吐�
   await expect(page.locator('.wall-card[data-filed="true"]')).toHaveCount(1);
   await expect(page.locator('.wall-card[data-ending="BE-11"] .wall-stamp')).toHaveText('#BE-11 拔错电源');
   await expect(page.locator('.wall-card[data-ending="BE-07"] .wall-stamp')).toHaveText('未归档');
+  await page.waitForTimeout(350); // 抽屉拉开的动画走完再拍
   await expectNoOverflow(page, 'wall');
   await shot(page, width, '25-wall');
   await page.locator('.wall-close').click();

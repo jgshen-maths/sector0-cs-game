@@ -450,6 +450,7 @@ test('第二夜英文交班：柜门、工牌、打印机、复盘档案 #02、�
     await page.getByTestId('n2-archive').click();
     await expect(page.locator('.wall-title')).toHaveText(skin === 'museum' ? 'Oops Record Wall · B3' : 'Incident Death File Cabinet · B3');
     await expectEnglish(page, skin);
+    await page.waitForTimeout(350);
     await expectNoOverflow(page, `night2-en-wall-${skin}`);
     await shot(page, width, `14-night2-en-wall-${skin}`);
     await page.keyboard.press('Escape');
