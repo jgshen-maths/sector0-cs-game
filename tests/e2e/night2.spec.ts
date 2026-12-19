@@ -545,10 +545,12 @@ test('交班演出与复盘档案 #02：柜门弹开、翻工牌、打印机吐�
   await expect(debrief).toContainText('#BE-11 拔错电源');
   await expect(debrief).toContainText('B4 电报室：电报机自己响了 41 秒。');
   await expect(debrief).toContainText('第三夜《被污染的电报》 · 待接班');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(4500); // 逐行打印完（与第一夜复盘档案同一节奏）
   await expectNoOverflow(page, 'debrief-02');
   await shot(page, width, '23-debrief');
   await debrief.locator('.debrief-tail').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await expectNoOverflow(page, 'debrief-02-tail');
   await shot(page, width, '24-debrief-tail');
   await debrief.locator('.debrief-close').first().click();
   await expect(debrief).toBeHidden();
