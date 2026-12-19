@@ -1042,6 +1042,8 @@ export function renderDebriefSheet(host: HTMLElement, doc: DebriefDoc, onClose: 
   closeEnd.type = 'button';
   for (const b of [closeTop, closeEnd]) b.addEventListener('click', () => onClose());
 
+  // 标签后的空隙：中文用全角空格，英文用普通空格（WO-12：英文档案里不该混进全角字符）
+  const gap = /[\u3400-\u9fff]/.test(doc.sceneLabel) ? '\u3000' : ' ';
   const sheet = el('article', 'debrief-sheet');
   const title = line('h2', 'debrief-title', doc.title);
   title.id = titleId;
@@ -1052,7 +1054,7 @@ export function renderDebriefSheet(host: HTMLElement, doc: DebriefDoc, onClose: 
     part.dataset.part = sec.id;
     part.append(line('h3', 'debrief-h', sec.heading));
     const scene = line('p', 'debrief-scene');
-    scene.append(el('b', undefined, `${doc.sceneLabel}　`), sec.scene);
+    scene.append(el('b', undefined, `${doc.sceneLabel}${gap}`), sec.scene);
     part.append(scene);
     if (sec.bits) {
       const row = line('p', 'debrief-bits');
@@ -1077,7 +1079,7 @@ export function renderDebriefSheet(host: HTMLElement, doc: DebriefDoc, onClose: 
     }
     sec.notes.forEach((n, k) => {
       const note = line('p', 'debrief-note');
-      if (k === 0) note.append(el('b', undefined, `${doc.noteLabel}　`));
+      if (k === 0) note.append(el('b', undefined, `${doc.noteLabel}${gap}`));
       note.append(n);
       part.append(note);
     });
