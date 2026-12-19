@@ -278,6 +278,7 @@ const ZH_NIGHT_SHIFT = {
 
   // ── 第二夜《1024 号幽灵节点》控制台（WO-10）──
   'n2.plate': '0号地下机房 · B3 机柜间',
+  'n2.skin.switched': '已切换至「{name}」· 灯阵、读数与封存记录原样保留',
   'n2.shift': '值班员 020 · 第二夜《1024 号幽灵节点》',
   'n2.archive': '异常死亡档案柜 · B3 {count}/{total}',
   'n2.cooling': '冷却余量',
@@ -735,6 +736,7 @@ const ZH_MUSEUM: Dictionary = {
   'ending.BE-06.caption': '应急灯闪了两下，灭了。四周一片漆黑。',
   // 第二夜（WO-10）：地下三层展柜库房
   'n2.plate': '科技馆 · 地下三层展柜库房',
+  'n2.skin.switched': '换好啦：{name}。关掉的灯和封箱记录都还在。',
   'n2.shift': '守馆员 020 · 第二夜《1024 号幽灵节点》',
   'n2.archive': '探险失误记录 · 地下三层 {count}/{total}',
   'n2.cooling': '应急灯电量',

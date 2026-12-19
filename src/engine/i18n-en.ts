@@ -49,6 +49,7 @@ export const EN_NIGHT_SHIFT: Readonly<Record<TextKey, string>> = {
   'ending.filed.again': 'This file is already in the cabinet',
 
   'n2.plate': 'Sector 0 Underground · B3 Cabinet Hall',
+  'n2.skin.switched': 'Switched to "{name}" · the light grid, the reading and the seal log stay as they were',
   'n2.shift': 'Duty officer 020 · Night 2: Ghost No. 1024',
   'n2.archive': 'Incident Death Files · B3 {count}/{total}',
   'n2.cooling': 'Cooling left',
@@ -509,6 +510,7 @@ export const EN_MUSEUM: Dictionary = {
   'ending.BE-05.caption': 'Pop! A little puff of white smoke from the fuse.',
   'ending.BE-06.caption': 'The emergency light flickers twice and goes out. Everything is pitch black.',
   'n2.plate': 'Science Museum · B3 Display Storeroom',
+  'n2.skin.switched': 'All set: {name}. The lights you turned off and your packing log are all still here.',
   'n2.shift': 'Night keeper 020 · Night 2: Ghost No. 1024',
   'n2.archive': 'Oops Records · B3 {count}/{total}',
   'n2.cooling': 'Emergency light battery',

@@ -75,9 +75,9 @@ describe('楼层表与结局编号', () => {
     expect(all).toEqual(Array.from({ length: 24 }, (_, i) => `BE-${String(i + 1).padStart(2, '0')}`));
   });
 
-  it('本阶段只有第一夜施工完成；第二夜只开预览直链（大厅仍显示检修中）', () => {
-    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1']);
-    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-2']);
+  it('第二夜封版（WO-13）：前两夜施工完成、没有预览夜；新档仍要先交完 B2', () => {
+    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2']);
+    expect(NIGHTS.filter((n) => n.preview)).toEqual([]);
     expect(canEnter(emptySave(), 'night-2')).toBe(false);
   });
 });
@@ -175,7 +175,7 @@ describe('并入一局结果', () => {
     expect(createGame().collected).toEqual([]);
   });
 
-  it('第二夜（WO-10 预览）：只收 BE-07～BE-12，并入存档；交班不改大厅的检修中状态', () => {
+  it('第二夜：只收 BE-07～BE-12，并入存档；交过 B2 再交 B3，大厅 B3 盖已交班章（WO-13 封版）', () => {
     const r = night2Result(['BE-10', 'BE-03', 'BE-07', 'BE-10', 'BE-99'], true, 61_000.4);
     expect(r).toEqual({ collected: ['BE-07', 'BE-10'], cleared: true, usedMs: 61_000.4 });
     const save = recordNight(emptySave(), 'night-2', r);
@@ -183,7 +183,8 @@ describe('并入一局结果', () => {
     expect(save.nights['night-2'].bestMs).toBe(61_000);
     expect(night2Collected(emptySave())).toEqual([]);
     const opened = recordNight(emptySave(), 'night-1', { collected: [], cleared: true, usedMs: 1000 });
-    expect(floorStatus(recordNight(opened, 'night-2', r), 'night-2')).toBe('building');
+    expect(floorStatus(opened, 'night-2')).toBe('open');
+    expect(floorStatus(recordNight(opened, 'night-2', r), 'night-2')).toBe('cleared');
   });
 
   it('偏好：皮肤与扬声器，没有变化时返回原对象', () => {
@@ -202,19 +203,25 @@ describe('楼层状态', () => {
     expect(NIGHT_IDS.map((id) => canEnter(s, id))).toEqual([true, false, false, false]);
   });
 
-  it('第一夜交班后：B2 已交班（可重玩），B3 线路检修中（还没施工完），B4 仍锁', () => {
+  it('第一夜交班后：B2 已交班（可重玩），B3 可接班（WO-13 封版），B4 仍锁', () => {
     const s = withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 });
-    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'building', 'locked', 'locked']);
+    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'open', 'locked', 'locked']);
     expect(canEnter(s, 'night-1')).toBe(true);
-    expect(canEnter(s, 'night-2')).toBe(false);
+    expect(canEnter(s, 'night-2')).toBe(true);
   });
 
-  it('第二夜施工完成后（未来翻转 built），交过第一夜即可下 B3', () => {
-    const future: NightFloor[] = NIGHTS.map((n) => (n.id === 'night-2' ? { ...n, built: true } : n));
-    const s = withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 });
-    expect(floorStatus(s, 'night-2', future)).toBe('open');
-    expect(floorStatus(emptySave(), 'night-2', future)).toBe('locked');
-    expect(canEnter(s, 'night-2', future)).toBe(true);
+  it('第二夜交班后：B3 已交班，B4 线路检修中（第三夜还没施工完）', () => {
+    const s = withNight(withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 }), 'night-2', { cleared: true, bestMs: 2 });
+    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'cleared', 'building', 'locked']);
+    expect(canEnter(s, 'night-3')).toBe(false);
+  });
+
+  it('第三夜施工完成后（未来翻转 built），交过第二夜即可下 B4', () => {
+    const future: NightFloor[] = NIGHTS.map((n) => (n.id === 'night-3' ? { ...n, built: true } : n));
+    const s = withNight(withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 }), 'night-2', { cleared: true, bestMs: 2 });
+    expect(floorStatus(s, 'night-3', future)).toBe('open');
+    expect(floorStatus(emptySave(), 'night-3', future)).toBe('locked');
+    expect(canEnter(s, 'night-3', future)).toBe(true);
   });
 
   it('穷举 16 种「各夜交班与否」组合：只有上一层交过班才可能开放；状态与 canEnter 一致', () => {
@@ -256,7 +263,7 @@ describe('路由与开局皮肤', () => {
     expect(parseRoute('?night=night-1&skin=museum')).toEqual({ view: 'night', night: 'night-1' });
     expect(parseRoute('?seed=wo03-a')).toEqual({ view: 'night', night: 'night-1' });
     expect(parseRoute('?seed=')).toEqual({ view: 'hall' });
-    expect(parseRoute('?night=2')).toEqual({ view: 'night', night: 'night-2' }); // WO-10 预览直链
+    expect(parseRoute('?night=2')).toEqual({ view: 'night', night: 'night-2' }); // WO-13 起第二夜已封版
     expect(parseRoute('?night=night-2&skin=museum')).toEqual({ view: 'night', night: 'night-2' });
     expect(parseRoute('?night=3')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=9')).toEqual({ view: 'hall' });

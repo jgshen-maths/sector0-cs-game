@@ -1,5 +1,5 @@
 /**
- * WO-10 · 第二夜 B3 机柜间控制台（施工预览直链 ?night=2）：
+ * WO-10 · 第二夜 B3 机柜间控制台（直链 ?night=2；WO-13 封版后大厅也能下）：
  * 开机字幕 → 灯阵与仪表台 → 拔早了（BE-11）→ 照读数拉错闸（BE-08）→ 举错证（BE-10）
  * → 一路推平钳子、认出回声举证驳回、收到 1 台拔电源交班；
  * 交给巡检车（BE-07）与倒带落点；敲柜门（BE-12，假时钟快进 6 分钟）；科技馆皮肤不串台。
@@ -149,12 +149,12 @@ test.afterAll(({}, testInfo) => {
   writeFileSync(join(OUT, `report-night2-${width}.json`), `${JSON.stringify(report, null, 2)}\n`);
 });
 
-test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证驳回回声 → 收到 1 台拔电源交班', async ({ page }, testInfo) => {
+test('B3 直链：开机 → 三种出事入柜 → 推平钳子、举证驳回回声 → 收到 1 台拔电源交班', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
 
-  // 大厅不变：电梯还不停 B3（新档是锁层，交完 B2 也只是检修中）
+  // 新档：B3 是锁层（先交完 B2，WO-13 封版后交完 B2 才停 B3）
   await page.goto('/');
   await page.getByTestId('hall').waitFor();
   await expect(page.getByTestId('floor-2')).toHaveAttribute('data-enter', 'false');
@@ -256,7 +256,7 @@ test('B3 预览直链：开机 → 三种出事入柜 → 推平钳子、举证�
   // 交班后离开不用确认；档案留在存档里
   await page.getByTestId('exit').click();
   await page.getByTestId('hall').waitFor();
-  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-enter', 'false');
+  await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'cleared'); // WO-13 封版：交过的班留章
   await openB3(page, 'seed=wo10-e2e-again');
   await waitBooted(page);
   await expect(page.getByTestId('n2-archive')).toContainText('3/6');

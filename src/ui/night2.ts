@@ -18,14 +18,18 @@
  * - 档案柜 · B3（WO-12）：顶部 6 盏灯就是把手，一按拉开 6 格档案卡。
  * - 交班（WO-12）：拔掉最后一台 → 1 秒后柜门自己弹开（纸带 + 019 工牌，可以翻过来看背面）
  *   → 再 1.2 秒交接班打印机吐纸 → 《异常复盘档案 #02》（本局真实数据）。
+ * - 氛围拨杆（WO-13）：工具条最左，和第一夜同一只；原地换「深夜值班 / 科技馆断电夜」，现场原样保留，
+ *   换台闪一下、滑出纸条，地址栏同步 `?skin=`；盖章演出中、档案层打开时不响应。
  *
  * 本文件顶层导出的纯函数不碰 DOM，供 Vitest 在 node 环境里单测。
  */
 import {
   BAD_ENDING_DURATION_MS,
   REWIND_DURATION_MS,
+  SKINS,
   formatClock,
   nextLocale,
+  nextSkin,
   resolveText,
   type Locale,
   type Skin,
@@ -178,6 +182,14 @@ export function endingKeys(id: Night2EndingId): { title: TextKey; caption: TextK
 }
 
 /** 本层是否还有会丢掉的现场：开过工、没交班。 */
+/**
+ * 氛围拨杆与语言拨钮什么时候不响应（WO-13）：盖章演出中、档案柜或复盘档案打开时——
+ * 和第一夜同一条规则，免得半截演出换了措辞。
+ */
+export function night2SkinLocked(view: { readonly ending: boolean; readonly layer: 'wall' | 'debrief' | null }): boolean {
+  return view.ending || view.layer !== null;
+}
+
 export function hasLiveNight2(s: Pick<Night2State, 'status' | 'probes' | 'sealedLog' | 'struck'>, deaths: number): boolean {
   if (s.status === 'cleared') return false;
   return deaths > 0 || s.probes > 0 || s.sealedLog.length > 0 || s.struck.length > 0;
@@ -201,6 +213,9 @@ const NUDGES = [-100, -10, -1, 1, 10, 100] as const;
 const CABINET_DELAY_MS = 1000;
 /** 柜门弹开之后，打印机多久吐纸（与第一夜交班后吐纸同一节奏）。 */
 const PRINTER_DELAY_MS = 1200;
+/** 换台闪动与切换纸条的时长（与第一夜相同）。 */
+const RETUNE_MS = 320;
+const SKIN_NOTE_MS = 2400;
 
 export interface Night2Report {
   readonly collected: readonly Night2EndingId[];
@@ -215,8 +230,8 @@ export interface Night2Options {
   readonly bgm?: BgmPlayer;
   /** 扬声器开局是否静音（存档，WO-12；两夜共用）。 */
   readonly muted?: boolean;
-  /** 拨了语言拨钮、开关了收音机或扬声器时调用，由入口写进存档（WO-10C / WO-12）。 */
-  onPrefs?(prefs: { readonly locale: Locale; readonly music: boolean; readonly muted: boolean }): void;
+  /** 拨了语言拨钮、氛围拨杆，开关了收音机或扬声器时调用，由入口写进存档（WO-10C / WO-12 / WO-13）。 */
+  onPrefs?(prefs: { readonly locale: Locale; readonly skin: Skin; readonly music: boolean; readonly muted: boolean }): void;
   /** 档案柜里已有的第二夜结局（存档）。 */
   readonly collected?: readonly Night2EndingId[];
   /** 出事入柜、交班时调用，由入口写进存档。 */
@@ -249,7 +264,7 @@ function reducedMotion(): boolean {
 
 export function mountNight2(host: HTMLElement, initial: Night2State, options: Night2Options): Night2Handle {
   let s = initial;
-  /** 语言可以在值班中途拨（WO-10C），皮肤仍只认开局（控制台内的氛围拨杆留给 WO-13）。 */
+  /** 语言（WO-10C）与氛围（WO-13）都可以在值班中途拨，现场原样保留。 */
   const ctx: { locale: Locale; skin: Skin } = { locale: options.locale ?? 'zh-CN', skin: options.skin };
   const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, ctx, params);
   const knockAt = knockCabinet(s.seed);
@@ -309,9 +324,29 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const bgm = options.bgm;
   music.node.hidden = !bgm;
   const speaker = button('speaker', 'speaker');
+  // 氛围拨杆（WO-13）：和第一夜同一只，左右两档刻着两种夜晚的名字
+  const skinSwitch = button('skin-switch', 'skin-switch');
+  skinSwitch.setAttribute('role', 'switch');
+  const skinLabel = el('span', 'skin-label');
+  const skinTrack = el('span', 'skin-track');
+  const skinOpts = SKINS.map((id) => {
+    const opt = el('span', 'skin-opt');
+    opt.dataset.skin = id;
+    return opt;
+  });
+  const skinKnob = el('i', 'skin-knob');
+  skinKnob.setAttribute('aria-hidden', 'true');
+  skinTrack.append(...skinOpts, skinKnob);
+  skinSwitch.append(skinLabel, skinTrack);
   const tools = el('div', 'bar-tools');
-  tools.append(lang.node, music.node, speaker, exit);
+  tools.append(skinSwitch, lang.node, music.node, speaker, exit);
   bar.append(plate, archive, cooling, tools);
+
+  // 切换后滑出的小纸条（读屏同步播报，不挡按钮）
+  const skinNote = el('p', 'skin-note');
+  skinNote.dataset.testid = 'skin-note';
+  skinNote.setAttribute('role', 'status');
+  skinNote.hidden = true;
 
   // ── 三块台面 ──
   const desk = el('main', 'n2-desk');
@@ -552,7 +587,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   debrief.setAttribute('role', 'dialog');
   debrief.setAttribute('aria-modal', 'true');
 
-  root.append(bar, desk, endingLayer, wall, debrief, boot);
+  root.append(bar, skinNote, desk, endingLayer, wall, debrief, boot);
   host.replaceChildren(root);
 
   // ── 声音（WO-12）──
@@ -890,9 +925,53 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     paintCabinet();
   });
 
-  // ── 语言拨钮与收音机（WO-10C）──
+  // ── 氛围拨杆（WO-13）与语言拨钮、收音机（WO-10C）──
+  function toolsLocked(): boolean {
+    return night2SkinLocked({ ending: ending !== null, layer: !wall.hidden ? 'wall' : !debrief.hidden ? 'debrief' : null });
+  }
+  function paintSkinSwitch(): void {
+    skinSwitch.setAttribute('aria-checked', String(ctx.skin === 'museum'));
+    skinSwitch.dataset.skin = ctx.skin;
+    skinSwitch.setAttribute('aria-label', t('ui.skin.switch', { name: t(`ui.skin.${ctx.skin}`) }));
+    skinSwitch.setAttribute('aria-disabled', String(toolsLocked()));
+    skinLabel.textContent = t('ui.skin.label');
+    for (const opt of skinOpts) {
+      const id = opt.dataset.skin as Skin;
+      opt.textContent = t(`ui.skin.${id}`);
+      opt.dataset.on = String(id === ctx.skin);
+    }
+  }
+  let retuneTimer = 0;
+  let noteTimer = 0;
+  /** 换台闪一下（只改 CRT 层与台面亮度，不改尺寸），再滑出一张纸条。 */
+  function retune(note: string): void {
+    if (!reducedMotion()) {
+      window.clearTimeout(retuneTimer);
+      root.classList.remove('retune');
+      void root.offsetWidth; // 重新触发动画
+      root.classList.add('retune');
+      retuneTimer = window.setTimeout(() => root.classList.remove('retune'), RETUNE_MS);
+    }
+    skinNote.textContent = note;
+    skinNote.hidden = false;
+    window.clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => (skinNote.hidden = true), SKIN_NOTE_MS);
+  }
+  skinSwitch.addEventListener('click', () => {
+    if (toolsLocked()) return;
+    ctx.skin = nextSkin(ctx.skin);
+    root.dataset.skin = ctx.skin;
+    sound('toggle');
+    syncSearchParam('skin', ctx.skin);
+    applyDocumentLocale(ctx.locale, t('ui.title'));
+    paint(); // 现场 s、钳位、手里那行记录都不动，只换措辞与材质
+    retune(t('n2.skin.switched', { name: t(`ui.skin.${ctx.skin}`) }));
+    prefs();
+  });
+
   function paintTools(): void {
-    lang.paint(ctx.locale, t, ending !== null || layerOpen());
+    paintSkinSwitch();
+    lang.paint(ctx.locale, t, toolsLocked());
     if (bgm) {
       bgm.setSkin(ctx.skin);
       bgm.setMood(night2Mood(s, booted, ending !== null));
@@ -902,10 +981,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     }
   }
   function prefs(): void {
-    options.onPrefs?.({ locale: ctx.locale, music: bgm?.enabled ?? true, muted: deck.muted });
+    options.onPrefs?.({ locale: ctx.locale, skin: ctx.skin, music: bgm?.enabled ?? true, muted: deck.muted });
   }
   lang.node.addEventListener('click', () => {
-    if (ending !== null || layerOpen()) return;
+    if (toolsLocked()) return;
     ctx.locale = nextLocale(ctx.locale);
     syncSearchParam('lang', ctx.locale);
     applyDocumentLocale(ctx.locale, t('ui.title'));

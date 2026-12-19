@@ -28,7 +28,7 @@ export interface NightFloor {
 
 export const NIGHTS: readonly NightFloor[] = [
   { id: 'night-1', number: 1, built: true },
-  { id: 'night-2', number: 2, built: false, preview: true },
+  { id: 'night-2', number: 2, built: true }, // WO-13 第二夜封版：B3 从大厅开放
   { id: 'night-3', number: 3, built: false },
   { id: 'night-4', number: 4, built: false },
 ];
