@@ -205,6 +205,8 @@ export interface RenderedBench {
   readonly lampLabel: string;
   readonly lampLit: boolean;
   readonly lampText: string;
+  /** 「灯：亮」整句（WO-10C：冒号随语言走）。 */
+  readonly lampLine: string;
   /** 一行读数，供读屏与测试：左脚、右脚 → 门 → 灯。 */
   readonly reading: string;
   readonly hint: string | null;
@@ -289,6 +291,7 @@ function renderBench(bench: BenchState, ctx: Ctx): RenderedBench {
     lampLabel: resolveText('rulebook.bench.lamp', ctx),
     lampLit: r.out,
     lampText,
+    lampLine: resolveText('rulebook.bench.lampState', ctx, { lamp: resolveText('rulebook.bench.lamp', ctx), state: lampText }),
     reading,
     hint: oneLeg ? resolveText('rulebook.bench.oneLeg', ctx) : null,
   };

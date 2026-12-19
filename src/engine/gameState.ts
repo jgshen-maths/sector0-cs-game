@@ -4,8 +4,9 @@
  * - 6 个 Bad Ending 定义、死亡收集墙、0.5 秒回退（不惩罚进度）
  * - 氧气倒计时（归零触发 #BE-06）
  * - 可复现的随机种子工具
- * - i18n 字典：locale → skin → key，供 UI 层取文本
+ * - i18n 字典：locale → skin → key，供 UI 层取文本（英文字典在 `i18n-en.ts`，WO-10C）
  */
+import { EN_MUSEUM, EN_NIGHT_SHIFT } from './i18n-en';
 
 // ─────────────────────────── 结局 ───────────────────────────
 
@@ -205,6 +206,27 @@ export function nextSkin(skin: Skin): Skin {
   return SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length]!;
 }
 
+/** 两种语言，拨钮顺序（WO-10C）。 */
+export const LOCALES: readonly Locale[] = ['zh-CN', 'en'];
+
+/** 地址栏 `?lang=` 解析：认 `en` / `en-US` / `zh` / `zh-CN` / `cn`，不认识的返回 `null`。 */
+export function parseLocale(raw: string | null | undefined): Locale | null {
+  const v = (raw ?? '').trim().toLowerCase();
+  if (v === '') return null;
+  if (v === 'en' || v.startsWith('en-') || v.startsWith('en_')) return 'en';
+  if (v === 'zh' || v === 'cn' || v.startsWith('zh-') || v.startsWith('zh_')) return 'zh-CN';
+  return null;
+}
+
+export function nextLocale(locale: Locale): Locale {
+  return LOCALES[(LOCALES.indexOf(locale) + 1) % LOCALES.length]!;
+}
+
+/** 换语言只换文本，现场原样保留；同语言返回原对象。 */
+export function setLocale(state: GameState, locale: Locale): GameState {
+  return state.locale === locale ? state : { ...state, locale };
+}
+
 /** 顶部常驻徽章：「异常死亡档案 x/6」。 */
 export function archiveBadge(state: GameState): string {
   return resolveText('ui.archiveBadge', state, {
@@ -228,6 +250,15 @@ const ZH_NIGHT_SHIFT = {
   'ui.skin.switch': '一键切换氛围（当前：{name}）',
   'ui.skin.switched': '已切换至「{name}」· 现场进度原样保留',
   'ui.oxygen': '氧气余量',
+  'ui.title': '0号地下机房：值班守则',
+  'ui.lang.label': '语言',
+  'ui.lang.zh-CN': '中文',
+  'ui.lang.en': 'EN',
+  'ui.lang.switch': '切换语言（当前：{name}）',
+  'ui.lang.switched': '已切换至{name} · 现场进度原样保留',
+  'music.on': '收音机：开',
+  'music.off': '收音机：关',
+  'music.title': '值班台上的旧收音机：没人开过它，它自己在放',
 
   'ending.BE-01': '#BE-01 错码释气',
   'ending.BE-02': '#BE-02 轻信伪声',
@@ -414,6 +445,7 @@ const ZH_NIGHT_SHIFT = {
   'circuit.state.off': '没电',
   'circuit.door.open': '开',
   'circuit.door.shut': '关',
+  'circuit.door.state': '{door}：{state}',
   'circuit.wire': '导线：{a} — {b}（点击拆掉）',
 
   'hall.plate': '0号地下机房 · B1 主控大厅',
@@ -523,6 +555,7 @@ const ZH_NIGHT_SHIFT = {
   'rulebook.bench.lamp': '灯',
   'rulebook.bench.lit': '亮',
   'rulebook.bench.dark': '灭',
+  'rulebook.bench.lampState': '{lamp}：{state}',
   'rulebook.bench.oneLeg': 'NOT 只有一只脚，右脚和并脚都用不上。',
   'rulebook.bench.read': '左脚{left}、右脚{right} → {gate} {first} → 灯{out}',
   'rulebook.note.bench': '先在这儿试，别拿真门试。',
@@ -584,6 +617,11 @@ const ZH_MUSEUM: Dictionary = {
   'ui.archiveBadge': '探险失误记录 {count}/{total}',
   'ui.skin.switched': '换好啦：{name}。刚才修好的都还在。',
   'ui.oxygen': '应急灯电量',
+  'ui.title': '科技馆断电夜：值守手册',
+  'ui.lang.switched': '换好啦：{name}。刚才修好的都还在。',
+  'music.on': '背景音乐：开',
+  'music.off': '背景音乐：关',
+  'music.title': '馆内背景音乐',
   'assistant.glitch': '我我我——是——讲讲讲——解——员——',
   'debrief.01.valve.scene': '任务卡让你分三次给通风口加压，档位依次是 {targets}。最后一次你拨成 1 的格子是 {weights}，加起来正是 {target}。',
   'debrief.01.assistant.h': '二 · 大门广播：一个反例就够了',
@@ -825,7 +863,7 @@ const ZH_MUSEUM: Dictionary = {
 
 export const DICTIONARY: Readonly<Record<Locale, Partial<Record<Skin, Dictionary>>>> = {
   'zh-CN': { 'night-shift': ZH_NIGHT_SHIFT, museum: ZH_MUSEUM },
-  en: {}, // 预留英文版
+  en: { 'night-shift': EN_NIGHT_SHIFT, museum: EN_MUSEUM }, // WO-10C 启用
 };
 
 export const TEXT_KEYS = Object.keys(ZH_NIGHT_SHIFT) as TextKey[];
@@ -838,6 +876,7 @@ export type TextParams = Readonly<Record<string, string | number>>;
 
 /**
  * 取文本：当前 locale+skin → 当前 locale 深夜值班 → 中文同皮肤 → 中文深夜值班。
+ * 英文深夜值班是全量字典（类型强制），所以英文态永远停在前两级，不会漏出中文。
  */
 export function resolveText(
   key: TextKey,

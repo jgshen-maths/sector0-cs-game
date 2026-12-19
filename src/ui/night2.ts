@@ -17,6 +17,7 @@ import {
   BAD_ENDING_DURATION_MS,
   REWIND_DURATION_MS,
   formatClock,
+  nextLocale,
   resolveText,
   type Locale,
   type Skin,
@@ -45,6 +46,9 @@ import {
   type Night2Notice,
   type Night2State,
 } from '../engine/night2';
+import { night2Mood } from '../engine/bgm';
+import type { BgmPlayer } from './bgm';
+import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
 
 // ─────────────────────────── 纯函数（不碰 DOM） ───────────────────────────
 
@@ -154,6 +158,10 @@ export interface Night2Report {
 export interface Night2Options {
   readonly skin: Skin;
   readonly locale?: Locale;
+  /** 一页一台收音机（WO-10C），由入口创建；不传则没有背景音。 */
+  readonly bgm?: BgmPlayer;
+  /** 拨了语言拨钮、开关了收音机时调用，由入口写进存档（WO-10C）。 */
+  onPrefs?(prefs: { readonly locale: Locale; readonly music: boolean }): void;
   /** 档案柜里已有的第二夜结局（存档）。 */
   readonly collected?: readonly Night2EndingId[];
   /** 出事入柜、交班时调用，由入口写进存档。 */
@@ -186,7 +194,8 @@ function reducedMotion(): boolean {
 
 export function mountNight2(host: HTMLElement, initial: Night2State, options: Night2Options): Night2Handle {
   let s = initial;
-  const ctx = { locale: options.locale ?? ('zh-CN' as Locale), skin: options.skin };
+  /** 语言可以在值班中途拨（WO-10C），皮肤仍只认开局（控制台内的氛围拨杆留给 WO-13）。 */
+  const ctx: { locale: Locale; skin: Skin } = { locale: options.locale ?? 'zh-CN', skin: options.skin };
   const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, ctx, params);
   const knockAt = knockCabinet(s.seed);
 
@@ -234,8 +243,12 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
 
   const exit = button('exit', 'exit');
   exit.hidden = !options.onExit;
+  const lang = createLangSwitch();
+  const music = createMusicButton();
+  const bgm = options.bgm;
+  music.node.hidden = !bgm;
   const tools = el('div', 'bar-tools');
-  tools.append(exit);
+  tools.append(lang.node, music.node, exit);
   bar.append(plate, archive, cooling, tools);
 
   // ── 三块台面 ──
@@ -424,7 +437,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
 
   let logSig = '';
   function paintLog(): void {
-    const sig = [ctx.skin, s.sealedLog.length, s.struck.length, selectedRow, locked(), s.wastedProbe].join('|');
+    const sig = [ctx.skin, ctx.locale, s.sealedLog.length, s.struck.length, selectedRow, locked(), s.wastedProbe].join('|');
     if (sig === logSig) return;
     logSig = sig;
     logTitle.textContent = t('n2.log.title');
@@ -470,6 +483,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     root.dataset.cart = cartRunning ? 'running' : 'idle';
     root.dataset.knocked = String(s.knocked);
     root.dataset.booted = String(booted);
+    root.dataset.locale = ctx.locale;
+    root.lang = ctx.locale;
+    paintTools();
+    bootLines.forEach((line, i) => (line.textContent = t(`n2.boot.${i + 1}` as TextKey)));
     plateName.textContent = t('n2.plate');
     plateShift.textContent = t('n2.shift');
     archiveText.textContent = t('n2.archive', { count: collected.length, total: NIGHT2_ENDING_IDS.length });
@@ -600,6 +617,44 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     }
   }
 
+  // ── 语言拨钮与收音机（WO-10C）──
+  function paintTools(): void {
+    lang.paint(ctx.locale, t, ending !== null);
+    if (bgm) {
+      bgm.setSkin(ctx.skin);
+      bgm.setMood(night2Mood(s, booted, ending !== null));
+      music.paint(bgm, t);
+      root.dataset.music = bgm.status;
+      root.dataset.bgm = bgm.mood;
+    }
+  }
+  function prefs(): void {
+    options.onPrefs?.({ locale: ctx.locale, music: bgm?.enabled ?? true });
+  }
+  lang.node.addEventListener('click', () => {
+    if (ending !== null) return;
+    ctx.locale = nextLocale(ctx.locale);
+    syncSearchParam('lang', ctx.locale);
+    applyDocumentLocale(ctx.locale, t('ui.title'));
+    paint();
+    prefs();
+  });
+  music.node.addEventListener('click', () => {
+    if (!bgm) return;
+    bgm.unlock();
+    bgm.setEnabled(!bgm.enabled);
+    paintTools();
+    prefs();
+  });
+  const unlockAudio = (): void => {
+    if (!bgm) return;
+    const before = bgm.status;
+    bgm.unlock();
+    if (bgm.status !== before) paintTools();
+  };
+  document.addEventListener('pointerdown', unlockAudio, true);
+  document.addEventListener('keydown', unlockAudio, true);
+
   // ── 存档与离岗 ──
   function persist(): void {
     options.onSave?.({ collected, cleared: s.status === 'cleared', usedMs: s.coolingTotalMs - s.coolingMs });
@@ -698,6 +753,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     }
     s = next; // 平时只走冷却表，不重建记录台（免得按到一半按钮被换掉）
     paintCooling();
+    if (bgm) {
+      bgm.setMood(night2Mood(s, booted, false));
+      root.dataset.bgm = bgm.mood;
+    }
     if (!overrule.hidden && now >= overruleUntil) paint();
   }
 

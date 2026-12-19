@@ -14,14 +14,16 @@
 - 2026-12-18 17:00（NZDT）运行认领 `WO-10` 并完成（第二夜 B3 机柜间控制台 UI，预览直链 `?night=2`）。
 - 2026-12-19（NZDT）用户亲自下发纠偏插单 `WO-10A` 并完成（标准门名豁免、逻辑门标准化、逃生关分级提示与守则练习台）。
 - 2026-12-19 09:00（NZDT）运行认领纠偏插单 `WO-10B` 并完成（二进制阀门改纯 0 / 1、守则第七条讲位置算法、三段连续加压）。
+- 2026-12-19 17:00（NZDT）运行认领纠偏插单 `WO-10C` 并完成（中英一键切换 + 程序化 BGM「收音机」）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）
-- **下一张待领工单**：**WO-10C**（TODO，纠偏插单：中英一键切换 + Web Audio 合成 BGM）；之后 WO-11（从此起文案工单同步维护 `zh-CN` 与 `en`）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）
+- **下一张待领工单**：**WO-11**（TODO，第二夜《夜班巡检守则 #02》）。**从 WO-11 起，凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**；英文叫法照 `plans/WO-10C.md` §3。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-10B）**：`npx tsc --noEmit` ✅ · `npx vitest run` 240/240 ✅（新增 `tests/valve-streak.test.ts` 8 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（16 份报告 0 控制台报错、0 横向溢出；puzzles 新增 `valve-stage-1` 检查点，console 新增守则阀门页截图 `04b-rulebook-valve`）
+- **最近门禁（WO-10C）**：GATE_PLACEHOLDER
+- **上一次门禁（WO-10B）**：`npx tsc --noEmit` ✅ · `npx vitest run` 240/240 ✅（新增 `tests/valve-streak.test.ts` 8 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（16 份报告 0 控制台报错、0 横向溢出；puzzles 新增 `valve-stage-1` 检查点，console 新增守则阀门页截图 `04b-rulebook-valve`）
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）
@@ -113,6 +115,14 @@
 - e2e：`puzzles / feedback / regression` 三个 spec 都有 `solveValve(page)` 助手（读 `data-streak` 循环三段，返回末段档位），新的整夜回归照此调用，别再假设拉一次闸就通风。
 - 复盘档案阀门段用 `{targets}` 列出三段档位（`19 → 6 → 27` 这样）。
 
+## 双语与收音机速查（WO-10C，给 WO-11 及以后）
+- 字典：中文在 `engine/gameState.ts`（`ZH_NIGHT_SHIFT` 定义全部键 + `ZH_MUSEUM`），英文在 `engine/i18n-en.ts`（`EN_NIGHT_SHIFT: Record<TextKey, string>` 全量、`EN_MUSEUM`）。**新加一个中文键而不写英文，`tsc` 就不过**；新加一个中文科技馆覆盖而不写英文科技馆覆盖，`tests/i18n.test.ts` 不过；占位符中英必须逐键一致。英文禁词表在 `tests/i18n.test.ts`（含 `code` / `node` / `input` / `output` / `bit`——注意「a bit」也会被拦）。
+- 语言：`LOCALES` / `parseLocale` / `nextLocale` / `setLocale`（gameState）；`startLocale`（hub，地址栏 `?lang=` > 存档 > 中文，带 `?lang=` 的链接不改写存档）；存档新增 `locale`（null = 没拨过）与 `music`（默认 true），老档缺字段照默认读。
+- 拨钮与收音机：`ui/toolbar.ts` 的 `createLangSwitch()`（`[data-testid="lang-switch"]`，外形复用 `.skin-switch`，`aria-checked` = 英文，两档写「中文」「EN」）与 `createMusicButton()`（`[data-testid="music"]`，复用 `.speaker`）；`applyDocumentLocale` 改 `<html lang>` 与标题，`syncSearchParam` 改地址栏。第一夜、第二夜原地切换（现场保留），大厅由入口重画（`HallOptions.onLocale`）。盖章演出中、档案层打开时拨钮不响应。根节点写 `data-locale`、`data-music`（`locked | on | off | none`）、`data-bgm`（当前情绪）。
+- 新界面接语言：把 `ctx.locale` 做成可变，重绘签名里带上语言（第一夜各工位与守则已带；第二夜 `logSig` 已带），切换后整块 `paint()`。
+- BGM：`engine/bgm.ts`（纯逻辑）`bgmBar(seed, bar, mood, skin)` 每小节 16 拍 × 375 ms；情绪 `hall | calm | tense | alarm | cleared | hush`，`night1Mood` / `night2Mood` 从现场推出；单事件增益 ≤ `BGM_MAX_GAIN`（0.22），科技馆无心跳脉动。`ui/bgm.ts` 的 `createBgm(seed, { enabled, skin })` 自带 AudioContext、0.2 秒预排程、`hush` 立刻压到无声。**一页一台**：`main.ts` 创建后传给大厅 / 第一夜 / 第二夜（`options.bgm`），各界面只 `setMood` / `setSkin`。WO-12 做第二夜音效时，敲门声与 BGM 情绪可在 `night2Mood` 里联动。
+- e2e：`tests/e2e/i18n.spec.ts`（报告 `report-i18n-<宽度>.json`）有 `expectEnglish(page, skin)`：英文态除拨钮上的「中文」外不许有汉字；新的夜晚上线时照此加英文态的检查点。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -137,5 +147,6 @@
 - WO-09：https://github.com/jgshen-maths/sector0-cs-game/pull/10（已合并）
 - WO-10：https://github.com/jgshen-maths/sector0-cs-game/pull/11（已合并）
 - WO-10A：https://github.com/jgshen-maths/sector0-cs-game/pull/12（已合并）
-- WO-10B：https://github.com/jgshen-maths/sector0-cs-game/pull/13（本单）
+- WO-10B：https://github.com/jgshen-maths/sector0-cs-game/pull/13（已合并）
+- WO-10C：https://github.com/jgshen-maths/sector0-cs-game/pull/14（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

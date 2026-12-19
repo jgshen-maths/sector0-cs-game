@@ -83,6 +83,7 @@ const CONTEXTS: Array<{ locale: Locale; skin: Skin }> = [
   { locale: 'zh-CN', skin: 'night-shift' },
   { locale: 'zh-CN', skin: 'museum' },
   { locale: 'en', skin: 'night-shift' },
+  { locale: 'en', skin: 'museum' },
 ];
 
 function board(inputs: string[], outputs: string[], gates: GateInstance[], wires: Array<[string, string]>): CircuitBoard {
@@ -1017,14 +1018,15 @@ describe('全局状态 · 死亡收集墙、氧气、皮肤与字典', () => {
     expect(advanceTime(cleared, 20_000)).toBe(cleared);
   });
 
-  it('双皮肤共享同一套键：科技馆皮肤缺的键回落到深夜值班，英文预留回落到中文', () => {
+  it('双皮肤共享同一套键：科技馆皮肤缺的键回落到深夜值班；英文（WO-10C 起）有自己的两套文本', () => {
     const night = { locale: 'zh-CN' as const, skin: 'night-shift' as const };
     const museum = { locale: 'zh-CN' as const, skin: 'museum' as const };
     const en = { locale: 'en' as const, skin: 'museum' as const };
     expect(resolveText(endingTitleKey('BE-01'), night)).toBe('#BE-01 错码释气');
     expect(resolveText(endingTitleKey('BE-01'), museum)).not.toBe('#BE-01 错码释气');
     expect(resolveText('circuit.selfcheck', museum)).toBe(resolveText('circuit.selfcheck', night));
-    expect(resolveText(endingTitleKey('BE-01'), en)).toBe(resolveText(endingTitleKey('BE-01'), museum));
+    expect(resolveText(endingTitleKey('BE-01'), en)).toBe('#BE-01 The Valve Sneezed');
+    expect(resolveText('circuit.selfcheck', en)).toBe(resolveText('circuit.selfcheck', { locale: 'en', skin: 'night-shift' }));
     expect(resolveText('valve.prompt', night, { target: 19 })).toContain('19');
     for (const id of ENDING_IDS) {
       expect(resolveText(endingTitleKey(id), night)).toContain(`#${id}`);
