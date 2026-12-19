@@ -17,14 +17,16 @@
 - 2026-12-19 17:00（NZDT）运行认领纠偏插单 `WO-10C` 并完成（中英一键切换 + 程序化 BGM「收音机」）。
 - 2026-12-20 00:00（NZDT）用户试玩反馈插队修复（不占 WO 编号）：逃生舱口「并脚」接法被误判接头悬空。引擎改为按网判定，见 `plans/FIX-escape-tied-pins.md`、`audit/FIX-escape-tied-pins.md`（PR #15）。
 - 2026-12-20 01:00（NZDT）运行认领 `WO-11` 并完成（第二夜《夜班巡检守则 #02》守则夹 + 红笔圈出封存记录的监控对质）。
+- 2026-12-20 05:00（NZDT）运行认领 `WO-12` 并完成（第二夜声床与音效、档案柜 · B3、柜门弹开与《异常复盘档案 #02》）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）
-- **下一张待领工单**：**WO-12**（TODO，第二夜音效、6 结局盖章墙与《异常复盘档案 #02》）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**；英文叫法照 `plans/WO-10C.md` §3。
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）
+- **下一张待领工单**：**WO-13**（TODO，第二夜双氛围皮肤适配 + Playwright 双端全流程通关回归；合并后打 Tag `v2.0-night2`，并把 `hub.NIGHTS` 第二夜改成 `built: true`）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**；英文叫法照 `plans/WO-10C.md` §3。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
+- **最近门禁（WO-12）**：`npx tsc --noEmit` ✅ · `npx vitest run` 317/317 ✅（新增 `tests/night2-feedback.test.ts` 21 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50511760681 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增交班柜门、翻工牌、复盘档案 #02 与档案柜检查点，`report-i18n-*` 新增英文两皮肤的柜门、复盘档案与档案柜）
+- **上一次门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
 - **上上次门禁（WO-10C）**：`npx tsc --noEmit` ✅ · `npx vitest run` 266/266 ✅（新增 `tests/i18n.test.ts` 17 条、`tests/bgm.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50443400218 起；18 份报告 0 控制台报错、0 横向溢出；新增 `report-i18n-*` 覆盖英文两皮肤的大厅、第一夜、守则 8 页、盖章、第二夜与中途切换）
 - **上一次门禁（WO-10B）**：`npx tsc --noEmit` ✅ · `npx vitest run` 240/240 ✅（新增 `tests/valve-streak.test.ts` 8 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（16 份报告 0 控制台报错、0 横向溢出；puzzles 新增 `valve-stage-1` 检查点，console 新增守则阀门页截图 `04b-rulebook-valve`）
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
@@ -134,6 +136,15 @@
 - 监控对质：`ui/night2.ts` 纯函数 `heldRow(s, selected)`、`presentReady(s, selected)`、`noticePage(notice)`；`cellState(s, n, clampK, knockAt, held)` 的 `held` → 格子类名 `e`（红笔圈，可与读数框 `f` 叠加）。举证钮 `[data-testid="n2-present"][data-ready]`（暗下去时仍可按，不写 `aria-disabled`），提示 `n2-present-hint[data-held]`；提示旁按钮 `n2-notice-book`（`data-page` = 页 id，文本键 `n2.notice.book`）。红圈只照玩家选的行画，**不调用 `isEcho`**。
 - 留给 WO-12：守则翻页声（`onTurn`）、档案墙（1440 下记录台右侧有留白可放）、复盘档案 #02 与通关纸带演出；留给 WO-27：第一夜内联守则夹改用 `ui/folder.ts`。
 
+## 第二夜音效、档案柜与复盘档案 #02 速查（WO-12，给 WO-13 及以后）
+- 引擎 `engine/night2Feedback.ts`（纯逻辑）：`deriveNight2Cues(prev, next, skin)` 从两帧 `Night2State` 推音效（下钳 `n2.clamp` + `n2.hot` / `n2.normal`，拉闸 `n2.seal`，巡检车一步 `n2.cart`，驳回 `objection` + `n2.strike`，出事 `stamp` + `ending.BE-07`～`12`，倒带 `rewind`，交班 `n2.unplug` + `clear`，敲门 `knockCue(skin)` 开始一轮、之后冷却每走 `N2_KNOCK_EVERY_MS` = 20 秒一轮，冷却跌破两成 `alarm`）。**只看读数 verdict，不判断回声**（单测读源码确认不 import `isEcho`）。`fanLevel(s, booted, stamping)` 风扇声床强弱；`night2Wall(collected)` 6 格；`litTrail` / `dodges` 从封存记录推台数串牌与夹偏钳数；`renderDebrief02(s, { locale, skin, deaths, collected })` → `DebriefDoc`（第一节带 `trail`）。
+- 配方在 `engine/feedback.ts` 的 `CUE_IDS` / `CUE_RECIPES`（全局单测管 ≤ 3 秒、增益 ≤ 0.6）；`DebriefSectionId` 加了第二夜五节，`DebriefSection.trail` 可选。
+- `ui/audio.ts`：`SoundDeck.setFan(level)` 风扇声床（第二夜用，第一夜不调用）。
+- `ui/console.ts` 导出 `renderDebriefSheet(host, doc, onClose, titleId)`：两夜共用的复盘档案纸页画法（支持 `bits` 与 `trail`；标签后的空隙随语言走：中文全角、英文普通空格）。第三、四夜照此调用。
+- `ui/night2.ts`：扬声器 `[data-testid="speaker"]`（偏好经 `onPrefs.muted` 写存档，两夜共用 `save.muted`）；档案柜把手就是顶部 `n2-archive`（现在是按钮），覆盖层 `wall`（`.wall-card[data-ending][data-filed]`），根节点 `data-layer = wall | debrief`；层开着时台面、语言拨钮、离岗都不响应，Esc 先关层、方向键不翻守则。交班三拍：拔掉最后一台 → `CABINET_DELAY_MS` 1 秒后 `n2-cabinet`（根节点 `data-cabinet = open`，纸带 `.n2-tape i` 36 孔只是装饰）与 `n2-badge`（`data-flipped`）→ 再 `PRINTER_DELAY_MS` 1.2 秒 `printer-slip` → 覆盖层 `debrief`（合上即清空内容）。根节点 `data-cue` / `data-audio` 供 e2e 断言。
+- 字典：`n2.wall.*`、`n2.cabinet.*`、`n2.printer.take`、`debrief.02.*`（中英两皮肤；`debrief.01.scene / note / close` 复用）。
+- 留给 WO-13：控制台内的氛围拨杆（第二夜现在只认开局皮肤）、大厅 B3 开放、第二夜整夜双皮肤回归（可直接调 e2e 里的 `solveToOne(page)`）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -161,5 +172,6 @@
 - WO-10B：https://github.com/jgshen-maths/sector0-cs-game/pull/13（已合并）
 - WO-10C：https://github.com/jgshen-maths/sector0-cs-game/pull/14（已合并）
 - 插队修复（逃生舱口并脚）：https://github.com/jgshen-maths/sector0-cs-game/pull/15（已合并）
-- WO-11：https://github.com/jgshen-maths/sector0-cs-game/pull/16（本单）
+- WO-11：https://github.com/jgshen-maths/sector0-cs-game/pull/16（已合并）
+- WO-12：https://github.com/jgshen-maths/sector0-cs-game/pull/17（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）

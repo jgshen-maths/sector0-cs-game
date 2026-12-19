@@ -13,7 +13,11 @@
  * - 监控对质（WO-11）：点一行封存记录，灯阵上用红笔圈出那一段（只照玩家所选画，不判断真假）；举证钮在手里没记录或
  *   温度表没读数时变暗（仍可按，按了给提示）
  *
- * 档案墙、音效、复盘档案 #02 由 WO-12 接上。
+ * - 音效（WO-12）：`deriveNight2Cues` 从两帧现场推出声音；机柜风扇声床随冷却余量变急，盖章掐断、交班停转；
+ *   柜门后三短一长，冷却每走 20 秒再敲一轮；扬声器按钮单独开关，偏好写进存档。
+ * - 档案柜 · B3（WO-12）：顶部 6 盏灯就是把手，一按拉开 6 格档案卡。
+ * - 交班（WO-12）：拔掉最后一台 → 1 秒后柜门自己弹开（纸带 + 019 工牌，可以翻过来看背面）
+ *   → 再 1.2 秒交接班打印机吐纸 → 《异常复盘档案 #02》（本局真实数据）。
  *
  * 本文件顶层导出的纯函数不碰 DOM，供 Vitest 在 node 环境里单测。
  */
@@ -52,6 +56,10 @@ import {
   type SealEntry,
 } from '../engine/night2';
 import { NIGHT2_RULEBOOK } from '../engine/rulebook';
+import type { CueId } from '../engine/feedback';
+import { deriveNight2Cues, fanLevel, night2Wall, renderDebrief02 } from '../engine/night2Feedback';
+import { createSoundDeck } from './audio';
+import { renderDebriefSheet } from './console';
 import { mountFolder } from './folder';
 import { night2Mood } from '../engine/bgm';
 import type { BgmPlayer } from './bgm';
@@ -189,6 +197,10 @@ const EXIT_CONFIRM_MS = 3000;
 /** 冷却余量低于这个比例时转红。 */
 const LOW_COOLING_RATIO = 0.2;
 const NUDGES = [-100, -10, -1, 1, 10, 100] as const;
+/** 拔掉最后一台之后，柜门多久自己弹开。 */
+const CABINET_DELAY_MS = 1000;
+/** 柜门弹开之后，打印机多久吐纸（与第一夜交班后吐纸同一节奏）。 */
+const PRINTER_DELAY_MS = 1200;
 
 export interface Night2Report {
   readonly collected: readonly Night2EndingId[];
@@ -201,8 +213,10 @@ export interface Night2Options {
   readonly locale?: Locale;
   /** 一页一台收音机（WO-10C），由入口创建；不传则没有背景音。 */
   readonly bgm?: BgmPlayer;
-  /** 拨了语言拨钮、开关了收音机时调用，由入口写进存档（WO-10C）。 */
-  onPrefs?(prefs: { readonly locale: Locale; readonly music: boolean }): void;
+  /** 扬声器开局是否静音（存档，WO-12；两夜共用）。 */
+  readonly muted?: boolean;
+  /** 拨了语言拨钮、开关了收音机或扬声器时调用，由入口写进存档（WO-10C / WO-12）。 */
+  onPrefs?(prefs: { readonly locale: Locale; readonly music: boolean; readonly muted: boolean }): void;
   /** 档案柜里已有的第二夜结局（存档）。 */
   readonly collected?: readonly Night2EndingId[];
   /** 出事入柜、交班时调用，由入口写进存档。 */
@@ -250,6 +264,11 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   let cartTimer = 0;
   let overruleUntil = 0;
   let booted = false;
+  /** 交班演出：柜门弹开、工牌翻过来、打印机吐纸（WO-12）。 */
+  let cabinetOpen = false;
+  let badgeFlipped = false;
+  let printed = false;
+  let showTimers: number[] = [];
 
   const root = el('div', 's0 n2');
   root.dataset.skin = ctx.skin;
@@ -263,8 +282,9 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const plateShift = el('span', 'plate-shift');
   plate.append(plateName, plateShift);
 
-  const archive = el('div', 'archive n2-archive');
-  archive.dataset.testid = 'n2-archive';
+  const archive = button('archive n2-archive', 'n2-archive');
+  archive.setAttribute('aria-haspopup', 'dialog');
+  archive.setAttribute('aria-controls', 'n2-wall');
   const archiveText = el('span', 'archive-text');
   archiveText.setAttribute('aria-live', 'polite');
   const lamps = el('span', 'archive-lamps');
@@ -288,8 +308,9 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const music = createMusicButton();
   const bgm = options.bgm;
   music.node.hidden = !bgm;
+  const speaker = button('speaker', 'speaker');
   const tools = el('div', 'bar-tools');
-  tools.append(lang.node, music.node, exit);
+  tools.append(lang.node, music.node, speaker, exit);
   bar.append(plate, archive, cooling, tools);
 
   // ── 三块台面 ──
@@ -327,7 +348,33 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     grid.append(c);
   }
   const nameplate = el('p', 'n2-nameplate');
-  matrixInner.append(litLine, grid, nameplate);
+  // 交班后柜门自己弹开（WO-12）
+  const cabinet = el('div', 'n2-cabinet');
+  cabinet.dataset.testid = 'n2-cabinet';
+  cabinet.hidden = true;
+  const cabinetTitle = el('p', 'n2-cabinet-title');
+  const cabinetOpenLine = el('p', 'n2-cabinet-open');
+  const tape = el('div', 'n2-tape');
+  tape.setAttribute('aria-hidden', 'true');
+  const tapeSeed = String(s.seed)
+    .split('')
+    .reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+  for (let i = 0; i < 36; i++) {
+    const hole = el('i');
+    // 孔位只是装饰：由种子决定的一串孔，不编码任何东西（纸带上写了什么留给第三夜）
+    if (((Math.imul(i + 1, 2654435761) ^ tapeSeed) >>> 0) % 5 < 2) hole.className = 'on';
+    tape.append(hole);
+  }
+  const tapeLine = el('p', 'n2-tape-line');
+  const badge = button('n2-badge', 'n2-badge');
+  badge.dataset.flipped = 'false';
+  const badgeFront = el('span', 'n2-badge-face n2-badge-front');
+  const badgeBack = el('span', 'n2-badge-face n2-badge-back');
+  badge.append(badgeFront, badgeBack);
+  const badgeLine = el('p', 'n2-badge-line');
+  const keepLine = el('p', 'n2-cabinet-keep');
+  cabinet.append(cabinetTitle, cabinetOpenLine, tape, tapeLine, badgeLine, badge, keepLine);
+  matrixInner.append(litLine, grid, nameplate, cabinet);
 
   // 仪表台
   const [gaugeCard, gaugeTitle, gaugeInner] = panel('gauge');
@@ -426,6 +473,15 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   knock.append(knockLine, knockBtn);
   recordInner.append(logBox, cart, knock);
 
+  // 交接班打印机（WO-12，与第一夜同一台）
+  const printer = el('div', 'printer n2-printer');
+  printer.hidden = true;
+  const slipNote = el('p', 'printer-note');
+  const slip = button('printer-slip', 'printer-slip');
+  slip.setAttribute('aria-haspopup', 'dialog');
+  printer.append(slipNote, slip);
+  bays.append(printer);
+
   // 守则夹 #02（WO-11）
   const folder = mountFolder({
     pages: NIGHT2_RULEBOOK,
@@ -437,6 +493,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       patrol: { probes: s.probes, seals: s.sealedLog.length, cleared: s.status === 'cleared' },
     }),
     t,
+    onTurn: () => sound('page'),
   });
   desk.classList.add('has-folder');
   desk.append(bays, folder.scrim, folder.node);
@@ -461,12 +518,57 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const endingRewind = el('p', 'ending-rewind');
   endingLayer.append(endingStamp, endingCaption, endingFiled, endingRewind);
 
-  root.append(bar, desk, endingLayer, boot);
+  // ── 档案柜 · B3（WO-12）──
+  const wall = el('div', 'wall');
+  wall.hidden = true;
+  wall.id = 'n2-wall';
+  wall.dataset.testid = 'wall';
+  wall.setAttribute('role', 'dialog');
+  wall.setAttribute('aria-modal', 'true');
+  const wallPanel = el('div', 'wall-panel');
+  const wallHead = el('header', 'wall-head');
+  const wallTitle = el('h2', 'wall-title');
+  wallTitle.id = 'n2-wall-title';
+  wall.setAttribute('aria-labelledby', wallTitle.id);
+  const wallSub = el('p', 'wall-sub');
+  const wallClock = el('p', 'wall-clock');
+  const wallClose = button('wall-close');
+  wallHead.append(wallTitle, wallSub, wallClock, wallClose);
+  const wallGrid = el('ol', 'wall-grid');
+  const wallCards = NIGHT2_ENDING_IDS.map((id) => {
+    const card = el('li', 'wall-card');
+    card.dataset.ending = id;
+    card.append(el('span', 'wall-no', `#${id}`), el('p', 'wall-stamp'), el('p', 'wall-caption'));
+    wallGrid.append(card);
+    return card;
+  });
+  wallPanel.append(wallHead, wallGrid);
+  wall.append(wallPanel);
+
+  // ── 《异常复盘档案 #02》（WO-12）──
+  const debrief = el('div', 'debrief');
+  debrief.hidden = true;
+  debrief.dataset.testid = 'debrief';
+  debrief.setAttribute('role', 'dialog');
+  debrief.setAttribute('aria-modal', 'true');
+
+  root.append(bar, desk, endingLayer, wall, debrief, boot);
   host.replaceChildren(root);
 
+  // ── 声音（WO-12）──
+  const deck = createSoundDeck();
+  if (options.muted) deck.setMuted(true);
+  function sound(cue: CueId): void {
+    root.dataset.cue = cue;
+    deck.play(cue);
+  }
+
   // ── 渲染 ──
+  function layerOpen(): boolean {
+    return !wall.hidden || !debrief.hidden;
+  }
   function locked(): boolean {
-    return !booted || ending !== null || cartRunning || s.status !== 'searching';
+    return !booted || ending !== null || cartRunning || s.status !== 'searching' || layerOpen();
   }
 
   function paintCells(): void {
@@ -552,6 +654,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     plateName.textContent = t('n2.plate');
     plateShift.textContent = t('n2.shift');
     archiveText.textContent = t('n2.archive', { count: collected.length, total: NIGHT2_ENDING_IDS.length });
+    archive.setAttribute('aria-label', `${t('wall.open')} · ${archiveText.textContent}`);
+    archive.setAttribute('aria-disabled', String(!booted || ending !== null));
     [...lamps.children].forEach((lamp, i) => lamp.classList.toggle('lit', i < collected.length));
     paintCooling();
     paintExit();
@@ -659,7 +763,44 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     knockBtn.textContent = t('n2.knock.go');
     knockBtn.disabled = locked();
 
+    paintCabinet();
+    paintSpeaker();
+    if (!wall.hidden) paintWall();
+    deck.setFan(fanLevel(s, booted, ending !== null));
     folder.paint(0);
+  }
+
+  function paintCabinet(): void {
+    cabinet.hidden = !cabinetOpen;
+    root.dataset.cabinet = cabinetOpen ? 'open' : 'shut';
+    cabinetTitle.textContent = t('n2.cabinet.title', { n: s.lo });
+    cabinetOpenLine.textContent = t('n2.cabinet.open', { n: s.lo });
+    tapeLine.textContent = t('n2.cabinet.tape');
+    badgeLine.textContent = t('n2.cabinet.badge');
+    badge.dataset.flipped = String(badgeFlipped);
+    badge.setAttribute('aria-pressed', String(badgeFlipped));
+    badgeFront.textContent = badgeFlipped ? '' : `019 · ${t('n2.cabinet.flip')}`;
+    badgeBack.textContent = badgeFlipped ? t('n2.cabinet.back') : '';
+    badge.setAttribute('aria-label', badgeFlipped ? t('n2.cabinet.back') : t('n2.cabinet.flip'));
+    keepLine.textContent = t('n2.cabinet.keep');
+    printer.hidden = !printed;
+    slipNote.textContent = t('printer.slip');
+    slip.textContent = t('n2.printer.take');
+  }
+
+  function paintWall(): void {
+    wallTitle.textContent = t('n2.wall.title');
+    wallSub.textContent = t('wall.sub');
+    wallClock.textContent = t('n2.wall.cooling', { clock: formatClock(s.coolingMs) });
+    wallClose.textContent = t('wall.close');
+    night2Wall(collected).forEach((slot, i) => {
+      const card = wallCards[i]!;
+      card.dataset.filed = String(slot.filed);
+      const [, stamp, caption] = card.children as unknown as [HTMLElement, HTMLElement, HTMLElement];
+      stamp.textContent = slot.filed ? t(slot.title) : t('wall.empty');
+      caption.textContent = slot.filed ? t(slot.caption) : '';
+      caption.hidden = !slot.filed;
+    });
   }
 
   // ── 盖章层 ──
@@ -687,9 +828,71 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     }
   }
 
+  // ── 扬声器（WO-12）──
+  function paintSpeaker(): void {
+    root.dataset.audio = deck.status;
+    speaker.hidden = deck.status === 'none';
+    speaker.textContent = t(deck.muted ? 'sound.off' : 'sound.on');
+    speaker.setAttribute('aria-pressed', String(!deck.muted));
+  }
+  speaker.addEventListener('click', () => {
+    deck.unlock();
+    deck.setMuted(!deck.muted);
+    paintSpeaker();
+    prefs();
+  });
+
+  // ── 档案柜与复盘档案（对话层，WO-12）──
+  let opener: HTMLElement | null = null;
+  function openLayer(layer: HTMLElement, from: HTMLElement, focus: HTMLElement): void {
+    opener = from;
+    layer.hidden = false;
+    root.dataset.layer = layer === wall ? 'wall' : 'debrief';
+    folder.setOpen(false);
+    paint();
+    paintExit();
+    focus.focus({ preventScroll: true });
+  }
+  function closeLayers(): boolean {
+    if (!layerOpen()) return false;
+    if (!wall.hidden) sound('drawer');
+    wall.hidden = true;
+    debrief.hidden = true;
+    debrief.replaceChildren(); // 合上就收走：纸页只在打开时存在
+    delete root.dataset.layer;
+    paint();
+    paintExit();
+    opener?.focus({ preventScroll: true });
+    opener = null;
+    return true;
+  }
+  archive.addEventListener('click', () => {
+    if (!booted || ending !== null || layerOpen()) return;
+    sound('drawer');
+    paintWall();
+    openLayer(wall, archive, wallClose);
+  });
+  wallClose.addEventListener('click', () => closeLayers());
+  wall.addEventListener('click', (e) => {
+    if (e.target === wall) closeLayers();
+  });
+  slip.addEventListener('click', () => {
+    if (s.status !== 'cleared' || layerOpen()) return;
+    sound('printer');
+    const doc = renderDebrief02(s, { locale: ctx.locale, skin: ctx.skin, deaths, collected });
+    const focus = renderDebriefSheet(debrief, doc, () => closeLayers(), 'n2-debrief-title');
+    openLayer(debrief, slip, focus);
+  });
+  badge.addEventListener('click', () => {
+    if (!cabinetOpen || layerOpen()) return;
+    badgeFlipped = !badgeFlipped;
+    sound('n2.flip');
+    paintCabinet();
+  });
+
   // ── 语言拨钮与收音机（WO-10C）──
   function paintTools(): void {
-    lang.paint(ctx.locale, t, ending !== null);
+    lang.paint(ctx.locale, t, ending !== null || layerOpen());
     if (bgm) {
       bgm.setSkin(ctx.skin);
       bgm.setMood(night2Mood(s, booted, ending !== null));
@@ -699,10 +902,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     }
   }
   function prefs(): void {
-    options.onPrefs?.({ locale: ctx.locale, music: bgm?.enabled ?? true });
+    options.onPrefs?.({ locale: ctx.locale, music: bgm?.enabled ?? true, muted: deck.muted });
   }
   lang.node.addEventListener('click', () => {
-    if (ending !== null) return;
+    if (ending !== null || layerOpen()) return;
     ctx.locale = nextLocale(ctx.locale);
     syncSearchParam('lang', ctx.locale);
     applyDocumentLocale(ctx.locale, t('ui.title'));
@@ -717,6 +920,12 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     prefs();
   });
   const unlockAudio = (): void => {
+    const deckBefore = deck.status;
+    deck.unlock();
+    if (deck.status !== deckBefore) {
+      paintSpeaker();
+      deck.setFan(fanLevel(s, booted, ending !== null));
+    }
     if (!bgm) return;
     const before = bgm.status;
     bgm.unlock();
@@ -735,10 +944,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   function paintExit(): void {
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
     exit.dataset.confirm = String(exitConfirm);
-    exit.setAttribute('aria-disabled', String(ending !== null || cartRunning));
+    exit.setAttribute('aria-disabled', String(ending !== null || cartRunning || layerOpen()));
   }
   exit.addEventListener('click', () => {
-    if (!options.onExit || ending !== null || cartRunning) return;
+    if (!options.onExit || ending !== null || cartRunning || layerOpen()) return;
     if (hasLiveNight2(s, deaths) && !exitConfirm) {
       exitConfirm = true;
       paintExit();
@@ -761,6 +970,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     const prev = s;
     s = next;
     const now = performance.now();
+    for (const cue of deriveNight2Cues(prev, next, ctx.skin)) sound(cue);
     if (action) remark = cartRemark(prev, next);
     if (next.struck.length > prev.struck.length) overruleUntil = now + OVERRULE_MS;
     if (next.sealedLog !== prev.sealedLog || next.pending === null) selectedRow = null;
@@ -778,8 +988,27 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     if (next.status === 'cleared' && prev.status !== 'cleared') {
       stopCart();
       persist();
+      startClearedShow();
     }
     paint();
+  }
+
+  /** 交班三拍：风扇停（已在 paint 里）→ 柜门自己弹开 → 打印机吐纸。翻不翻工牌都不挡打印机。 */
+  function startClearedShow(): void {
+    showTimers.forEach((id) => window.clearTimeout(id));
+    showTimers = [
+      window.setTimeout(() => {
+        cabinetOpen = true;
+        sound('n2.cabinet');
+        paintCabinet();
+      }, CABINET_DELAY_MS),
+      window.setTimeout(() => {
+        printed = true;
+        sound('printer');
+        paintCabinet();
+        printer.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      }, CABINET_DELAY_MS + PRINTER_DELAY_MS),
+    ];
   }
 
   function stopCart(): void {
@@ -807,6 +1036,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
         ending = null;
         paintEnding();
         const back = rewindNight2(s);
+        for (const cue of deriveNight2Cues(s, back, ctx.skin)) sound(cue);
         s = back;
         clampK = clampAfter(s, null); // 倒带后钳子同样退回段首（读数挂着时仍停在读数钳位）
         selectedRow = null;
@@ -821,8 +1051,11 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       commit(next, false); // 出事（冷却归零）或开始敲门：整块重画
       return;
     }
+    for (const cue of deriveNight2Cues(s, next, ctx.skin)) sound(cue); // 敲门轮次、冷却告急
     s = next; // 平时只走冷却表，不重建记录台（免得按到一半按钮被换掉）
     paintCooling();
+    deck.setFan(fanLevel(s, booted, false));
+    if (!wall.hidden) wallClock.textContent = t('n2.wall.cooling', { clock: formatClock(s.coolingMs) });
     if (bgm) {
       bgm.setMood(night2Mood(s, booted, false));
       root.dataset.bgm = bgm.mood;
@@ -896,9 +1129,11 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       return;
     }
     if (e.key === 'Escape') {
+      if (closeLayers()) return;
       folder.setOpen(false);
       return;
     }
+    if (layerOpen()) return; // 档案层开着时，方向键不翻守则
     // 方向键只在守则夹里（或没有任何控件获得焦点时）翻页，不和钳臂滑轨抢
     const focus = document.activeElement;
     const free = !focus || focus === document.body || folder.node.contains(focus);

@@ -1,0 +1,235 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-switched-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "console-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p5",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p6",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p7",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p8",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "valve-stage-1-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-01-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "console-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "mid-switch-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "radio-off",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-book-cover",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-book-p2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-book-p3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-book-p4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-book-p5",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-book-p6",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-back-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-museum-book",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "console-zh-tools",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-cabinet-night-shift",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-debrief-night-shift",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-wall-night-shift",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-cabinet-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-debrief-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-wall-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-12/390-01-hall-en.png",
+    ".duet/screenshots/WO-12/390-01b-hall-en-museum.png",
+    ".duet/screenshots/WO-12/390-02-hall-switched-en.png",
+    ".duet/screenshots/WO-12/390-03-console-en.png",
+    ".duet/screenshots/WO-12/390-04-rulebook-en-valve.png",
+    ".duet/screenshots/WO-12/390-04b-rulebook-en-bench.png",
+    ".duet/screenshots/WO-12/390-04c-rulebook-en-signin.png",
+    ".duet/screenshots/WO-12/390-05-valve-stage-1-en.png",
+    ".duet/screenshots/WO-12/390-06-ending-BE-01-en.png",
+    ".duet/screenshots/WO-12/390-07-console-en-museum.png",
+    ".duet/screenshots/WO-12/390-08-mid-switch-en.png",
+    ".duet/screenshots/WO-12/390-09-radio-off.png",
+    ".duet/screenshots/WO-12/390-10-night2-en.png",
+    ".duet/screenshots/WO-12/390-10b-night2-en-book.png",
+    ".duet/screenshots/WO-12/390-11-night2-en-museum.png",
+    ".duet/screenshots/WO-12/390-11b-night2-en-museum-book.png",
+    ".duet/screenshots/WO-12/390-12-console-zh-tools.png",
+    ".duet/screenshots/WO-12/390-12-night2-en-cabinet-night-shift.png",
+    ".duet/screenshots/WO-12/390-13-night2-en-debrief-night-shift.png",
+    ".duet/screenshots/WO-12/390-14-night2-en-wall-night-shift.png",
+    ".duet/screenshots/WO-12/390-12-night2-en-cabinet-museum.png",
+    ".duet/screenshots/WO-12/390-13-night2-en-debrief-museum.png",
+    ".duet/screenshots/WO-12/390-14-night2-en-wall-museum.png"
+  ]
+}

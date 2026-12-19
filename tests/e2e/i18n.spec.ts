@@ -387,3 +387,74 @@ test('中文态也过一遍：新加的两只按钮不撑爆工具条，0 术语
   report.consoleErrors.push(...errors);
   expect(errors).toEqual([]);
 });
+
+test('第二夜英文交班：柜门、工牌、打印机、复盘档案 #02、档案柜（WO-12，两种皮肤）', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  for (const skin of ['night-shift', 'museum'] as const) {
+    await page.goto(`/?night=2&seed=wo12-en-${skin}&lang=en&skin=${skin}`);
+    const root = page.locator('.s0.n2');
+    await page.locator('.s0.n2[data-booted="true"]').waitFor();
+    await page.waitForTimeout(450);
+    for (let guard = 0; guard < 20; guard++) {
+      const lo = Number(await root.getAttribute('data-lo'));
+      const hi = Number(await root.getAttribute('data-hi'));
+      if (lo === hi) break;
+      const k = lo + Math.floor((hi - lo + 1) / 2) - 1;
+      await page.getByTestId('n2-clamp').fill(String(k));
+      await page.getByTestId('n2-probe').click();
+      const reading = page.getByTestId('n2-reading');
+      await expect(reading).toHaveAttribute('data-verdict', /^(hot|normal)$/);
+      const from = Number(await reading.getAttribute('data-from'));
+      const to = Number(await reading.getAttribute('data-to'));
+      const verdict = await reading.getAttribute('data-verdict');
+      const rows = await page
+        .getByTestId('n2-row')
+        .evaluateAll((els) => els.map((e) => [Number((e as HTMLElement).dataset.from), Number((e as HTMLElement).dataset.to)]));
+      const row = rows.findIndex(([a, b]) => from <= b! && a! <= to);
+      if (row >= 0) {
+        await page.getByTestId('n2-row').nth(row).click();
+        await page.getByTestId('n2-present').click();
+      } else {
+        await page.getByTestId(verdict === 'hot' ? 'n2-seal-right' : 'n2-seal-left').click();
+      }
+      await expect(reading).not.toHaveAttribute('data-verdict', /.+/);
+    }
+    await page.getByTestId('n2-plug').click();
+    await expect(root).toHaveAttribute('data-status', 'cleared');
+    await expect(page.getByTestId('n2-cabinet')).toBeVisible({ timeout: 4000 });
+    await page.getByTestId('n2-badge').click();
+    await expect(page.getByTestId('n2-cabinet')).toContainText(skin === 'museum' ? 'I am on floor B4.' : 'I am on B4.');
+    await expect(page.getByTestId('printer-slip')).toBeVisible({ timeout: 4000 });
+    await expect(page.getByTestId('printer-slip')).toHaveText('Take out Incident Review File #02');
+    await expectEnglish(page, skin);
+    await page.getByTestId('n2-cabinet').scrollIntoViewIfNeeded();
+    await expectNoOverflow(page, `night2-en-cabinet-${skin}`);
+    await shot(page, width, `12-night2-en-cabinet-${skin}`);
+
+    await page.getByTestId('printer-slip').click();
+    const debrief = page.getByTestId('debrief');
+    await expect(debrief).toBeVisible();
+    await expect(debrief.locator('.debrief-title')).toHaveText('Incident Review File #02');
+    await expect(debrief).toContainText('binary search');
+    await expect(debrief).toContainText('Night 3: The Tainted Telegram');
+    const docText = await debrief.innerText();
+    expect(docText.match(CJK)?.[0] ?? null, `复盘档案漏了中文：${docText.slice(0, 400)}`).toBeNull();
+    await page.waitForTimeout(600);
+    await expectNoOverflow(page, `night2-en-debrief-${skin}`);
+    await shot(page, width, `13-night2-en-debrief-${skin}`);
+    await page.keyboard.press('Escape');
+    await expect(debrief).toBeHidden();
+
+    await page.getByTestId('n2-archive').click();
+    await expect(page.locator('.wall-title')).toHaveText(skin === 'museum' ? 'Oops Record Wall · B3' : 'Incident Death File Cabinet · B3');
+    await expectEnglish(page, skin);
+    await page.waitForTimeout(350);
+    await expectNoOverflow(page, `night2-en-wall-${skin}`);
+    await shot(page, width, `14-night2-en-wall-${skin}`);
+    await page.keyboard.press('Escape');
+  }
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});

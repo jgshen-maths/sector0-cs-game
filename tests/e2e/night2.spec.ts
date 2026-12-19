@@ -3,6 +3,7 @@
  * 开机字幕 → 灯阵与仪表台 → 拔早了（BE-11）→ 照读数拉错闸（BE-08）→ 举错证（BE-10）
  * → 一路推平钳子、认出回声举证驳回、收到 1 台拔电源交班；
  * 交给巡检车（BE-07）与倒带落点；敲柜门（BE-12，假时钟快进 6 分钟）；科技馆皮肤不串台。
+ * WO-12：交班后柜门弹开、翻工牌、打印机吐纸、《异常复盘档案 #02》；档案柜 · B3 覆盖层；扬声器。
  * 1440px / 390px 两个视口都跑；截图与报告写入 .duet/screenshots/<工单号>/。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -71,8 +72,10 @@ async function shot(page: Page, width: number, name: string, fullPage = false): 
 }
 
 async function expectClean(page: Page, skin: 'night-shift' | 'museum'): Promise<void> {
+  // 复盘档案（WO-12）允许术语，扫描时排除
   const text = await page.evaluate(() =>
     Array.from(document.querySelector('.s0')?.children ?? [])
+      .filter((n) => (n as HTMLElement).dataset.testid !== 'debrief')
       .map((n) => (n as HTMLElement).innerText ?? '')
       .join('\n'),
   );
@@ -444,6 +447,131 @@ test('守则夹 #02：翻遍 6 页、登记表本班一行随现场走、提示�
   await expect(folder).toContainText('Patrol register');
   await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('2');
   await expectNoOverflow(page, 'book-en');
+
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
+
+/** 从正中间夹、认出回声就举证驳回，一路收到只剩 1 台（WO-12 用例共用）。 */
+async function solveToOne(page: Page): Promise<void> {
+  for (let guard = 0; guard < 20; guard++) {
+    const [lo, hi] = await lohi(page);
+    if (lo === hi) return;
+    await probeEven(page);
+    const row = await rowUnderFrame(page);
+    if (row === null) {
+      await sealCorrect(page);
+      continue;
+    }
+    await page.getByTestId('n2-row').nth(row).click();
+    await page.getByTestId('n2-present').click();
+    await expect(page.getByTestId('n2-overrule')).toBeVisible();
+  }
+}
+
+test('交班演出与复盘档案 #02：柜门弹开、翻工牌、打印机吐纸、档案柜 · B3、扬声器（WO-12）', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  const root = page.locator('.s0.n2');
+
+  await openB3(page, 'seed=wo12-e2e');
+  await waitBooted(page);
+  await expect(page.getByTestId('speaker')).toBeVisible();
+  await expect(page.getByTestId('speaker')).toHaveText('扬声器：开');
+  await expect(root).toHaveAttribute('data-audio', /^(on|locked)$/);
+
+  // 档案柜是空的：6 格只露编号
+  await page.getByTestId('n2-archive').click();
+  await expect(page.getByTestId('wall')).toBeVisible();
+  await expect(root).toHaveAttribute('data-layer', 'wall');
+  await expect(page.locator('.wall-title')).toHaveText('异常死亡档案柜 · B3');
+  await expect(page.locator('.wall-card[data-filed="true"]')).toHaveCount(0);
+  await expect(page.locator('.wall-card')).toHaveCount(6);
+  await expect(page.getByTestId('n2-probe')).toBeDisabled(); // 层开着时台面不响应
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('wall')).toBeHidden();
+  await expect(root).not.toHaveAttribute('data-layer', /.+/);
+
+  // 出一次事（拔早了 → #BE-11），盖章一声；再一路收到 1 台
+  await page.getByTestId('n2-plug').click();
+  await expect(root).toHaveAttribute('data-ending', 'BE-11');
+  await expect(root).toHaveAttribute('data-cue', 'ending.BE-11');
+  await waitRewind(page);
+  await expect(root).toHaveAttribute('data-cue', 'rewind');
+  await probeEven(page);
+  await expect(root).toHaveAttribute('data-cue', /^n2\.(hot|normal)$/);
+  await sealCorrect(page);
+  await expect(root).toHaveAttribute('data-cue', 'n2.seal');
+  await solveToOne(page);
+  await page.getByTestId('n2-plug').click();
+  await expect(root).toHaveAttribute('data-status', 'cleared');
+
+  // 柜门自己弹开：纸带 + 019 工牌，翻过来才看到背面
+  const cabinet = page.getByTestId('n2-cabinet');
+  await expect(cabinet).toBeVisible({ timeout: 4000 });
+  await expect(root).toHaveAttribute('data-cabinet', 'open');
+  const ghost = (await lohi(page))[0];
+  await expect(cabinet).toContainText(`第 ${ghost} 台的柜门自己弹开了`);
+  await expect(cabinet.locator('.n2-tape i')).toHaveCount(36);
+  await expect(cabinet).not.toContainText('我在 B4');
+  await expectClean(page, 'night-shift');
+  await cabinet.scrollIntoViewIfNeeded();
+  await expectNoOverflow(page, 'cabinet');
+  await shot(page, width, '21-cabinet');
+  await page.getByTestId('n2-badge').click();
+  await expect(page.getByTestId('n2-badge')).toHaveAttribute('data-flipped', 'true');
+  await expect(cabinet).toContainText('如果你看到这张工牌，我在 B4。');
+  await expect(root).toHaveAttribute('data-cue', 'n2.flip');
+  await page.waitForTimeout(450);
+  await expectNoOverflow(page, 'badge-back');
+  await shot(page, width, '22-badge-back');
+
+  // 打印机吐纸 → 《异常复盘档案 #02》
+  const slip = page.getByTestId('printer-slip');
+  await expect(slip).toBeVisible({ timeout: 4000 });
+  await expect(slip).toHaveText('取出《异常复盘档案 #02》');
+  await expectClean(page, 'night-shift');
+  await slip.click();
+  const debrief = page.getByTestId('debrief');
+  await expect(debrief).toBeVisible();
+  await expect(root).toHaveAttribute('data-layer', 'debrief');
+  await expect(debrief.locator('.debrief-title')).toHaveText('异常复盘档案 #02');
+  await expect(debrief.locator('.debrief-part[data-part]')).toHaveCount(6);
+  const trail = debrief.getByTestId('debrief-trail');
+  await expect(trail.locator('.debrief-step').first()).toHaveText('1024');
+  await expect(trail.locator('.debrief-step').last()).toHaveText('1');
+  await expect(debrief).toContainText('二分查找');
+  await expect(debrief).toContainText('#BE-11 拔错电源');
+  await expect(debrief).toContainText('B4 电报室：电报机自己响了 41 秒。');
+  await expect(debrief).toContainText('第三夜《被污染的电报》 · 待接班');
+  await page.waitForTimeout(4500); // 逐行打印完（与第一夜复盘档案同一节奏）
+  await expectNoOverflow(page, 'debrief-02');
+  await shot(page, width, '23-debrief');
+  await debrief.locator('.debrief-tail').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await expectNoOverflow(page, 'debrief-02-tail');
+  await shot(page, width, '24-debrief-tail');
+  await debrief.locator('.debrief-close').first().click();
+  await expect(debrief).toBeHidden();
+  await expect(slip).toBeFocused();
+
+  // 档案柜里多了一格
+  await page.getByTestId('n2-archive').click();
+  await expect(page.locator('.wall-card[data-filed="true"]')).toHaveCount(1);
+  await expect(page.locator('.wall-card[data-ending="BE-11"] .wall-stamp')).toHaveText('#BE-11 拔错电源');
+  await expect(page.locator('.wall-card[data-ending="BE-07"] .wall-stamp')).toHaveText('未归档');
+  await page.waitForTimeout(350); // 抽屉拉开的动画走完再拍
+  await expectNoOverflow(page, 'wall');
+  await shot(page, width, '25-wall');
+  await page.locator('.wall-close').click();
+  await expect(page.getByTestId('wall')).toBeHidden();
+
+  // 扬声器：一键静音，偏好写进存档
+  await page.getByTestId('speaker').click();
+  await expect(page.getByTestId('speaker')).toHaveText('扬声器：关');
+  const saved = JSON.parse((await page.evaluate(() => window.localStorage.getItem('sector0.save.v1'))) ?? '{}');
+  expect(saved.muted).toBe(true);
 
   report.consoleErrors.push(...errors);
   expect(errors).toEqual([]);

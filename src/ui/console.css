@@ -3759,3 +3759,146 @@ button:focus-visible {
 .s0[data-skin='museum'] .n2-notice-book {
   border-radius: 8px;
 }
+
+/* ── WO-12 · 第二夜交班：柜门弹开、纸带、019 工牌；档案 #02 的台数串牌 ── */
+.n2-cabinet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 14px 16px;
+  border: 1px solid #3d2c11;
+  border-left: 3px solid var(--amber);
+  background: linear-gradient(180deg, #14100a, #0b0906);
+  color: #e6c995;
+  min-width: 0;
+  animation: n2-cabinet-in 0.6s ease-out both;
+}
+
+.n2-cabinet[hidden] {
+  display: none;
+}
+
+@keyframes n2-cabinet-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.n2-cabinet p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.n2-cabinet-title {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+}
+
+.n2-cabinet-keep {
+  font-family: var(--hand);
+  color: #e05a4f;
+}
+
+.n2-tape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  max-width: 100%;
+  background: #d9c9a3;
+  border-top: 1px dashed rgba(0, 0, 0, 0.3);
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.3);
+}
+
+.n2-tape i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(43, 32, 20, 0.14);
+}
+
+.n2-tape i.on {
+  background: #1c140b;
+}
+
+.n2-badge {
+  position: relative;
+  align-self: flex-start;
+  max-width: min(100%, 360px);
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid #8b7a55;
+  border-radius: 6px;
+  background: #ece2c8;
+  color: var(--paper-ink);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: transform 0.35s ease;
+}
+
+.n2-badge[data-flipped='true'] {
+  background: #f3ecda;
+  font-family: var(--hand);
+  color: var(--red-ink);
+  animation: n2-badge-flip 0.35s ease-out;
+}
+
+@keyframes n2-badge-flip {
+  from {
+    transform: perspective(400px) rotateY(80deg);
+  }
+  to {
+    transform: perspective(400px) rotateY(0deg);
+  }
+}
+
+.n2-badge:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.n2-printer {
+  grid-column: 1 / -1;
+}
+
+.debrief-trail {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.debrief-step {
+  min-width: 40px;
+  padding: 4px 6px;
+  border: 1px solid rgba(255, 181, 71, 0.35);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.debrief-step:last-child {
+  background: rgba(255, 181, 71, 0.16);
+  border-color: var(--amber);
+}
+
+.debrief-arrow {
+  color: #a07a3a;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n2-cabinet,
+  .n2-badge[data-flipped='true'] {
+    animation: none;
+  }
+}
