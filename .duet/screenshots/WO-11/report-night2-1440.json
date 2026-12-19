@@ -91,6 +91,12 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "offenders": []
+    },
+    {
+      "step": "notice-book",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
     }
   ],
   "screenshots": [
@@ -110,7 +116,9 @@
     ".duet/screenshots/WO-11/1440-n2-14-museum.png",
     ".duet/screenshots/WO-11/1440-n2-15-museum-stamp.png",
     ".duet/screenshots/WO-11/1440-n2-16-book-cover.png",
-    ".duet/screenshots/WO-11/1440-n2-17-book-sketch.png"
+    ".duet/screenshots/WO-11/1440-n2-17-book-sketch.png",
+    ".duet/screenshots/WO-11/1440-n2-18-book-patrol.png",
+    ".duet/screenshots/WO-11/1440-n2-19-notice-book.png"
   ],
   "probes": [
     10
