@@ -1,0 +1,149 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-switched-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "console-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p5",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p6",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p7",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-en-p8",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "valve-stage-1-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-01-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "console-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "mid-switch-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "radio-off",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-back-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "night2-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "console-zh-tools",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-10C/390-01-hall-en.png",
+    ".duet/screenshots/WO-10C/390-01b-hall-en-museum.png",
+    ".duet/screenshots/WO-10C/390-02-hall-switched-en.png",
+    ".duet/screenshots/WO-10C/390-03-console-en.png",
+    ".duet/screenshots/WO-10C/390-04-rulebook-en-valve.png",
+    ".duet/screenshots/WO-10C/390-04b-rulebook-en-bench.png",
+    ".duet/screenshots/WO-10C/390-04c-rulebook-en-signin.png",
+    ".duet/screenshots/WO-10C/390-05-valve-stage-1-en.png",
+    ".duet/screenshots/WO-10C/390-06-ending-BE-01-en.png",
+    ".duet/screenshots/WO-10C/390-07-console-en-museum.png",
+    ".duet/screenshots/WO-10C/390-08-mid-switch-en.png",
+    ".duet/screenshots/WO-10C/390-09-radio-off.png",
+    ".duet/screenshots/WO-10C/390-10-night2-en.png",
+    ".duet/screenshots/WO-10C/390-11-night2-en-museum.png",
+    ".duet/screenshots/WO-10C/390-12-console-zh-tools.png"
+  ]
+}

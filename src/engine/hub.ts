@@ -2,12 +2,13 @@
  * 四夜主控大厅与本地存档（纯逻辑，不触碰 DOM）。
  *
  * - 楼层表：B2–B5 对应第一至第四夜；`built` 表示这一夜已经施工完成、可以下去
- * - 存档 v1：每夜是否交班过、最快用时、档案柜里收过的结局（按夜分组），皮肤偏好与扬声器开关。
+ * - 存档 v1：每夜是否交班过、最快用时、档案柜里收过的结局（按夜分组），皮肤偏好与扬声器开关；
+ *   WO-10C 起加语言偏好与收音机（BGM）开关，老档缺这两个字段时按默认（中文、收音机开）。
  *   一局之内的现场（开关、导线、读数）不存。
  * - 容错：读不出、被篡改、版本不对一律当新档；存储不可用时退回内存存档
  * - 路由：无参数 = 大厅；`?night=1` 或带 `?seed=` = 直达第一夜；未开放的夜回落到大厅
  */
-import { ENDING_IDS, parseSkin, type EndingId, type GameState, type NightId, type Skin } from './gameState';
+import { ENDING_IDS, parseLocale, parseSkin, type EndingId, type GameState, type Locale, type NightId, type Skin } from './gameState';
 import { NIGHT2_ENDING_IDS, type Night2EndingId } from './night2';
 
 // ─────────────────────────── 楼层表 ───────────────────────────
@@ -69,6 +70,10 @@ export interface SaveData {
   /** 玩家亲手拨过的氛围；从没拨过为 null。 */
   readonly skin: Skin | null;
   readonly muted: boolean;
+  /** 玩家亲手拨过的语言；从没拨过为 null（WO-10C）。 */
+  readonly locale: Locale | null;
+  /** 收音机（BGM）开关，默认开（WO-10C）。 */
+  readonly music: boolean;
   readonly nights: Readonly<Record<NightId, NightRecord>>;
 }
 
@@ -79,6 +84,8 @@ export function emptySave(): SaveData {
     version: SAVE_VERSION,
     skin: null,
     muted: false,
+    locale: null,
+    music: true,
     nights: { 'night-1': EMPTY_NIGHT, 'night-2': EMPTY_NIGHT, 'night-3': EMPTY_NIGHT, 'night-4': EMPTY_NIGHT },
   };
 }
@@ -120,6 +127,8 @@ export function parseSave(raw: string | null | undefined): SaveData {
     version: SAVE_VERSION,
     skin: typeof data.skin === 'string' ? parseSkin(data.skin) : null,
     muted: data.muted === true,
+    locale: typeof data.locale === 'string' ? parseLocale(data.locale) : null,
+    music: data.music !== false,
     nights,
   };
 }
@@ -165,6 +174,14 @@ export function setSkinPref(save: SaveData, skin: Skin): SaveData {
 
 export function setMutedPref(save: SaveData, muted: boolean): SaveData {
   return save.muted === muted ? save : { ...save, muted };
+}
+
+export function setLocalePref(save: SaveData, locale: Locale): SaveData {
+  return save.locale === locale ? save : { ...save, locale };
+}
+
+export function setMusicPref(save: SaveData, music: boolean): SaveData {
+  return save.music === music ? save : { ...save, music };
 }
 
 /**
@@ -255,7 +272,12 @@ export function startSkin(urlSkin: Skin | null, save: SaveData): Skin {
   return urlSkin ?? save.skin ?? 'night-shift';
 }
 
-/** 从当前地址算出下到某一夜的地址（保留 `skin=`，去掉 `seed=`）。 */
+/** 开局语言（WO-10C）：地址栏 `?lang=` → 存档里玩家拨过的语言 → 默认中文。 */
+export function startLocale(urlLocale: Locale | null, save: SaveData): Locale {
+  return urlLocale ?? save.locale ?? 'zh-CN';
+}
+
+/** 从当前地址算出下到某一夜的地址（保留 `skin=` 与 `lang=`，去掉 `seed=`）。 */
 export function nightSearch(search: string, night: NightId): string {
   const params = new URLSearchParams(search);
   params.delete('seed');
@@ -263,7 +285,7 @@ export function nightSearch(search: string, night: NightId): string {
   return `?${params.toString()}`;
 }
 
-/** 从当前地址算出回大厅的地址（保留 `skin=`，去掉 `night=` 与 `seed=`）。 */
+/** 从当前地址算出回大厅的地址（保留 `skin=` 与 `lang=`，去掉 `night=` 与 `seed=`）。 */
 export function hallSearch(search: string): string {
   const params = new URLSearchParams(search);
   params.delete('seed');

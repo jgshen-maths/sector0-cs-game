@@ -5,8 +5,11 @@
  * - 楼层按钮 B2–B5：亮着的可以下去；已交班的盖红章、可以重玩；暗着的照样能按，状态条写出原因
  * - 按下亮着的按钮：电梯门合拢 → 调用 `onEnter`（由入口改地址进入那一夜）
  * - 「撕掉交接记录」要按两次（3 秒内）才生效，防止误触
+ * - 顶部工具条（WO-10C）：语言拨钮（交给入口重画大厅）、收音机（BGM）开关
  */
-import { formatClock, resolveText, type GameState, type NightId, type Skin, type TextKey } from '../engine/gameState';
+import { formatClock, nextLocale, resolveText, type GameState, type Locale, type NightId, type Skin, type TextKey } from '../engine/gameState';
+import type { BgmPlayer } from './bgm';
+import { createLangSwitch, createMusicButton } from './toolbar';
 import {
   ENDINGS_PER_NIGHT,
   NIGHTS,
@@ -24,6 +27,14 @@ const CONFIRM_MS = 3000;
 
 export interface HallOptions {
   readonly skin: Skin;
+  /** 大厅用的语言（WO-10C）；不传为中文。 */
+  readonly locale?: Locale;
+  /** 一页一台收音机，由入口创建；大厅重画时沿用同一台。 */
+  readonly bgm?: BgmPlayer;
+  /** 拨了语言拨钮：入口记偏好、改地址并重画大厅。 */
+  onLocale?(locale: Locale): void;
+  /** 开关了收音机：入口记偏好。 */
+  onMusic?(enabled: boolean): void;
   /** 存档能否留到下次；false 时贴一张纸条说明。 */
   readonly durable: boolean;
   onEnter(night: NightId): void;
@@ -55,7 +66,7 @@ const STATUS_KEY: Record<FloorStatus, TextKey> = {
 
 export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOptions): HallHandle {
   let save = initial;
-  const ctx: Pick<GameState, 'locale' | 'skin'> = { locale: 'zh-CN', skin: opts.skin };
+  const ctx: Pick<GameState, 'locale' | 'skin'> = { locale: opts.locale ?? 'zh-CN', skin: opts.skin };
   const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, ctx, params);
   const floorName = (id: NightId) => t(`hall.floor.${id}` as TextKey);
   /** 楼层号：「B2 · 配电与隔离门」里点号前面那一截。 */
@@ -64,13 +75,39 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
   const root = el('div', 's0 hall');
   root.dataset.skin = opts.skin;
   root.dataset.testid = 'hall';
+  root.dataset.locale = ctx.locale;
+  root.lang = ctx.locale;
   root.append(el('div', 'crt-layer crt-scan'), el('div', 'crt-layer crt-vignette'));
 
   // ── 顶部铭牌 ──
   const bar = el('header', 'bar hall-bar');
   const plate = el('div', 'plate');
   plate.append(el('strong', 'plate-name', t('hall.plate')), el('span', 'plate-shift', t('hall.sub')));
-  bar.append(plate);
+  const tools = el('div', 'bar-tools');
+  const lang = createLangSwitch();
+  const music = createMusicButton();
+  tools.append(lang.node, music.node);
+  bar.append(plate, tools);
+  const bgm = opts.bgm;
+  music.node.hidden = !bgm;
+  function paintTools(): void {
+    lang.paint(ctx.locale, t, going);
+    if (bgm) {
+      music.paint(bgm, t);
+      root.dataset.music = bgm.status;
+    }
+  }
+  lang.node.addEventListener('click', () => {
+    if (going || !opts.onLocale) return;
+    opts.onLocale(nextLocale(ctx.locale));
+  });
+  music.node.addEventListener('click', () => {
+    if (!bgm) return;
+    bgm.unlock();
+    bgm.setEnabled(!bgm.enabled);
+    opts.onMusic?.(bgm.enabled);
+    paintTools();
+  });
 
   // ── 值班电梯面板 ──
   const desk = el('main', 'hall-desk');
@@ -172,6 +209,7 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
       [...lamps.children].forEach((lamp, k) => lamp.classList.toggle('lit', k < count));
     });
     paintReset();
+    paintTools();
   }
 
   let confirmReset = false;
@@ -202,6 +240,7 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
         return;
       }
       going = true;
+      paintTools();
       liftStatus.textContent = t('hall.going');
       liftStatus.dataset.tone = 'going';
       btn.dataset.pressed = 'true';
@@ -230,6 +269,22 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
     paint();
   });
 
+  bgm?.setSkin(opts.skin);
+  bgm?.setMood('hall');
+  // 浏览器只允许在手势之后出声：第一次点击 / 按键时打开收音机。大厅被重画后旧监听自己摘掉。
+  const unlock = (): void => {
+    if (!root.isConnected) {
+      document.removeEventListener('pointerdown', unlock, true);
+      document.removeEventListener('keydown', unlock, true);
+      return;
+    }
+    if (!bgm) return;
+    const before = bgm.status;
+    bgm.unlock();
+    if (bgm.status !== before) paintTools();
+  };
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('keydown', unlock, true);
   paint();
   return { root };
 }

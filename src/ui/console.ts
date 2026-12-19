@@ -22,9 +22,11 @@ import {
   formatClock,
   isNightCleared,
   isTextKey,
+  nextLocale,
   nextSkin,
   oxygenRatio,
   resolveText,
+  setLocale,
   setSkin,
   SKINS,
   type EndingId,
@@ -55,6 +57,9 @@ import {
   type ShiftState,
 } from '../engine/shift';
 import { createSoundDeck } from './audio';
+import { night1Mood } from '../engine/bgm';
+import type { BgmPlayer } from './bgm';
+import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
 import { gateSymbol, mountCircuitBay, type CircuitAction } from './circuit';
 import { BENCH_START, cycleBenchGate, toggleBench, type BenchState, type BenchSwitch } from '../engine/circuit';
 import { mountLogBay, mountValveBay, type BayView, type ShiftAction } from './puzzles';
@@ -100,11 +105,15 @@ export interface ConsoleHandle {
 /** 偏好：随存档保存（WO-07）。 */
 export interface ConsolePrefs {
   readonly muted: boolean;
+  /** 收音机（BGM）是否开着（WO-10C）。 */
+  readonly music: boolean;
 }
 
 export interface ConsoleOptions {
   /** 开局时扬声器是否静音（存档里的偏好）。 */
   readonly muted?: boolean;
+  /** 一页一台收音机（WO-10C），由入口创建；不传则没有背景音。 */
+  readonly bgm?: BgmPlayer;
   /** 档案柜、交班记录、氛围或扬声器有变化时调用，由入口写进存档。 */
   onSave?(game: GameState, prefs: ConsolePrefs): void;
   /** 玩家按下「回主控大厅」并确认后调用；不传则不显示这个按钮。 */
@@ -191,7 +200,7 @@ function renderBench(b: RenderedBench): HTMLElement {
   const bulb = el('span', 'bench-led');
   bulb.dataset.lit = String(b.lampLit);
   bulb.setAttribute('aria-hidden', 'true');
-  lamp.append(bulb, `${b.lampLabel}：${b.lampText}`);
+  lamp.append(bulb, b.lampLine);
   const reading = el('p', 'bench-reading', b.reading);
   reading.dataset.testid = 'bench-reading';
   box.append(head, benchDiagram(b), switches, lamp, reading);
@@ -334,8 +343,13 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   exit.type = 'button';
   exit.dataset.testid = 'exit';
   exit.hidden = !options.onExit;
+  // 语言拨钮与收音机（WO-10C）
+  const lang = createLangSwitch();
+  const music = createMusicButton();
+  const bgm = options.bgm;
+  music.node.hidden = !bgm;
   const tools = el('div', 'bar-tools');
-  tools.append(skinSwitch, speaker, exit);
+  tools.append(skinSwitch, lang.node, music.node, speaker, exit);
   bar.append(plate, archive, oxygen, tools);
 
   // 切换后滑出的小纸条（读屏同步播报）
@@ -519,6 +533,8 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
 
   function paint(): void {
     root.dataset.skin = state.skin;
+    root.dataset.locale = state.locale;
+    root.lang = state.locale;
     plateName.textContent = t('console.plate');
     plateShift.textContent = t('console.shift');
     archiveText.textContent = archiveBadge(state);
@@ -546,6 +562,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
     paintEnding();
     paintSpeaker();
     paintSkinSwitch();
+    paintTools();
     paintExit();
     paintPrinter();
     if (!wall.hidden) paintWall();
@@ -576,8 +593,11 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   }
   function unlockAudio(): void {
     const before = deck.status;
+    const radio = bgm?.status;
     deck.unlock();
+    bgm?.unlock();
     if (deck.status !== before) paintSpeaker();
+    if (bgm && bgm.status !== radio) paintTools();
   }
   document.addEventListener('pointerdown', unlockAudio, true);
   document.addEventListener('keydown', unlockAudio, true);
@@ -590,7 +610,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
 
   // ── 存档 ──
   function persist(): void {
-    options.onSave?.(state, { muted: deck.muted });
+    options.onSave?.(state, { muted: deck.muted, music: bgm?.enabled ?? true });
   }
 
   // ── 离岗 ──
@@ -675,6 +695,45 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
     noteTimer = window.setTimeout(() => (skinNote.hidden = true), SKIN_NOTE_MS);
   });
 
+  // ── 语言拨钮与收音机（WO-10C）──
+  /** 和氛围拨杆同一规则：盖章演出中、档案层打开时不响应。 */
+  function paintTools(): void {
+    lang.paint(state.locale, t, skinLocked());
+    if (bgm) {
+      bgm.setSkin(state.skin);
+      bgm.setMood(night1Mood(state, root.dataset.booted === 'true'));
+      music.paint(bgm, t);
+      root.dataset.music = bgm.status;
+      root.dataset.bgm = bgm.mood;
+    }
+  }
+  lang.node.addEventListener('click', () => {
+    if (skinLocked()) return;
+    const locale = nextLocale(state.locale);
+    commit({ ...shift, game: setLocale(state, locale) });
+    sound('toggle');
+    syncSearchParam('lang', locale);
+    applyDocumentLocale(locale, t('ui.title'));
+    if (!reducedMotion()) {
+      window.clearTimeout(retuneTimer);
+      root.classList.remove('retune');
+      void root.offsetWidth; // 重新触发动画
+      root.classList.add('retune');
+      retuneTimer = window.setTimeout(() => root.classList.remove('retune'), RETUNE_MS);
+    }
+    skinNote.textContent = t('ui.lang.switched', { name: t(`ui.lang.${locale}`) });
+    skinNote.hidden = false;
+    window.clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => (skinNote.hidden = true), SKIN_NOTE_MS);
+  });
+  music.node.addEventListener('click', () => {
+    if (!bgm) return;
+    bgm.unlock();
+    bgm.setEnabled(!bgm.enabled);
+    paintTools();
+    persist();
+  });
+
   // ── 档案柜与复盘档案（对话层） ──
   let opener: HTMLElement | null = null;
   function openLayer(layer: HTMLElement, from: HTMLElement, focus: HTMLElement): void {
@@ -682,6 +741,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
     layer.hidden = false;
     root.dataset.layer = layer === wall ? 'wall' : 'debrief';
     paintSkinSwitch();
+    paintTools();
     paintExit();
     focus.focus({ preventScroll: true });
   }
@@ -692,6 +752,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
     debrief.hidden = true;
     delete root.dataset.layer;
     paintSkinSwitch();
+    paintTools();
     paintExit();
     opener?.focus({ preventScroll: true });
     opener = null;
@@ -854,6 +915,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
     if (
       before.collected !== state.collected ||
       before.skin !== state.skin ||
+      before.locale !== state.locale ||
       isNightCleared(before) !== isNightCleared(state)
     ) {
       persist();

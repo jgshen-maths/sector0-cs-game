@@ -5,10 +5,12 @@
  * - `?night=1`：直达第一夜（老师可收藏课堂链接）；带 `?seed=…` 也视为第一夜，按该种子复现同一局
  * - `?night=2`：第二夜施工预览（WO-10 起；电梯还不停 B3，只有直达链接能下去），也认 `?seed=`
  * - `?skin=museum`：以「科技馆断电夜」开机；地址栏优先于存档里拨过的氛围，且不改写存档
+ * - `?lang=en`：以英文开机（WO-10C），规则同 `?skin=`；玩家亲手拨了语言拨钮才写进存档
+ * - 一页一台收音机（BGM，WO-10C）：入口创建，各界面只设情绪；开关偏好写进存档
  * - 大厅与各夜之间靠改地址切换（保留 `skin=`），每次都是干净开局
  */
 import './ui/console.css';
-import { createGame, isNightCleared, parseSkin } from './engine/gameState';
+import { createGame, isNightCleared, parseLocale, parseSkin, resolveText, type Locale } from './engine/gameState';
 import {
   createSaveStore,
   hallSearch,
@@ -19,8 +21,11 @@ import {
   nightSearch,
   parseRoute,
   recordNight,
+  setLocalePref,
+  setMusicPref,
   setMutedPref,
   setSkinPref,
+  startLocale,
   startSkin,
   type KeyValueStorage,
 } from './engine/hub';
@@ -28,6 +33,8 @@ import { createNight2 } from './engine/night2';
 import { mountConsole } from './ui/console';
 import { mountNight2 } from './ui/night2';
 import { mountHall } from './ui/hub';
+import { createBgm } from './ui/bgm';
+import { applyDocumentLocale, syncSearchParam } from './ui/toolbar';
 
 function localStore(): KeyValueStorage | null {
   try {
@@ -49,18 +56,36 @@ let save = store.load();
 const params = new URLSearchParams(window.location.search);
 const urlSkin = parseSkin(params.get('skin'));
 const skin = startSkin(urlSkin, save);
+let locale: Locale = startLocale(parseLocale(params.get('lang')), save);
 const route = parseRoute(window.location.search);
+const bgm = createBgm(params.get('seed') ?? `${Date.now()}`, { enabled: save.music, skin });
+applyDocumentLocale(locale, resolveText('ui.title', { locale, skin }));
 
-if (app && route.view === 'hall') {
-  mountHall(app, save, {
+function mountLobby(host: HTMLElement): void {
+  mountHall(host, save, {
     skin,
+    locale,
+    bgm,
     durable: store.durable,
     onEnter: (night) => go(nightSearch(window.location.search, night)),
     onReset: () => {
       save = store.clear();
       return save;
     },
+    onLocale: (next) => {
+      locale = next;
+      saveIfChanged(setLocalePref(save, next));
+      syncSearchParam('lang', next);
+      applyDocumentLocale(next, resolveText('ui.title', { locale: next, skin }));
+      mountLobby(host);
+      host.querySelector<HTMLElement>('[data-testid="lang-switch"]')?.focus();
+    },
+    onMusic: (on) => saveIfChanged(setMusicPref(save, on)),
   });
+}
+
+if (app && route.view === 'hall') {
+  mountLobby(app);
 } else if (app) {
   const fixed = params.get('seed');
   const seed = fixed && fixed.trim() !== '' ? fixed.trim() : `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -78,6 +103,14 @@ function saveIfChanged(next: typeof save): void {
 function mountB3(host: HTMLElement, seed: string): void {
   mountNight2(host, createNight2(seed), {
     skin,
+    locale,
+    bgm,
+    onPrefs: (p) => {
+      let next = setMusicPref(save, p.music);
+      if (p.locale !== locale) next = setLocalePref(next, p.locale);
+      locale = p.locale;
+      saveIfChanged(next);
+    },
     collected: night2Collected(save),
     onSave: (r) => saveIfChanged(recordNight(save, 'night-2', night2Result(r.collected, r.cleared, r.usedMs))),
     onExit: () => go(hallSearch(window.location.search)),
@@ -86,14 +119,19 @@ function mountB3(host: HTMLElement, seed: string): void {
 
 function mountB2(app: HTMLElement, seed: string): void {
   let lastSkin = skin;
-  mountConsole(app, createGame({ seed, skin, collected: night1Collected(save) }), {
+  mountConsole(app, createGame({ seed, skin, locale, collected: night1Collected(save) }), {
     muted: save.muted,
+    bgm,
     onSave: (game, prefs) => {
       let next = recordNight(save, 'night-1', night1Result(game, isNightCleared(game)));
       // 只有玩家亲手拨过氛围拨杆才写入偏好（带 ?skin= 的课堂链接不改写学生自己的设置）
       if (game.skin !== lastSkin) next = setSkinPref(next, game.skin);
       lastSkin = game.skin;
+      // 语言同理：拨了拨钮才写（WO-10C）
+      if (game.locale !== locale) next = setLocalePref(next, game.locale);
+      locale = game.locale;
       next = setMutedPref(next, prefs.muted);
+      next = setMusicPref(next, prefs.music);
       saveIfChanged(next);
     },
     onExit: () => go(hallSearch(window.location.search)),

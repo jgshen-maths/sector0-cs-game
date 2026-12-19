@@ -183,6 +183,7 @@ export function mountLogBay(screen: HTMLElement, ctx: BayContext): BayView {
     if (last) paint(last); // 圈中一行后「举证驳回」才可拍
   }
 
+  let builtRound = -1;
   function buildLines(s: ShiftState): void {
     const ctxSkin = { locale: s.game.locale, skin: s.game.skin };
     lineButtons = s.assistant.scenario.lines.map((line, i) => {
@@ -202,7 +203,11 @@ export function mountLogBay(screen: HTMLElement, ctx: BayContext): BayView {
         return li;
       }),
     );
-    selected = null;
+    // 只换皮肤或语言时（同一份日志）保留已圈中的那一行；换了一份新日志才清空（WO-10C）
+    const keep = s.assistant.scenario.lines.some((line) => line.id === selected) && builtRound === s.assistant.round;
+    if (!keep) selected = null;
+    for (const b of lineButtons) b.setAttribute('aria-pressed', String(b.dataset.lineId === selected));
+    builtRound = s.assistant.round;
   }
 
   function paint(s: ShiftState): void {

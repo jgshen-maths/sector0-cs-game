@@ -448,9 +448,10 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
     for (const inp of geo.inputs) portNodes.get(`in:${inp.name}`)?.setAttribute('data-live', String(p.sources[`in:${inp.name}`] === true));
     const door = p.outputs[`out:${geo.output.name}`];
     gParts.querySelector('.door')?.setAttribute('data-open', door === null || door === undefined ? 'unknown' : String(door));
-    probeDoor.textContent = `${ctx.t(`circuit.output.${geo.output.name}` as TextKey)}：${
-      door === true ? ctx.t('circuit.door.open') : door === false ? ctx.t('circuit.door.shut') : '—'
-    }`;
+    probeDoor.textContent = ctx.t('circuit.door.state', {
+      door: ctx.t(`circuit.output.${geo.output.name}` as TextKey),
+      state: door === true ? ctx.t('circuit.door.open') : door === false ? ctx.t('circuit.door.shut') : '—',
+    });
     probeDoor.dataset.open = door === null || door === undefined ? 'unknown' : String(door);
 
     warn.textContent = faults.short.length > 0 ? ctx.t('circuit.warn.short') : faults.loop.length > 0 ? ctx.t('circuit.warn.loop') : '';
@@ -503,7 +504,7 @@ export function mountCircuitBay(screen: HTMLElement, ctx: CircuitContext): BayVi
       const output = ctx.t(`circuit.output.${CIRCUIT_STAGES[rec.stage].level.output}` as TextKey);
       sheetCaption.textContent = ctx.t('circuit.check.previous', { output });
     }
-    const sig = rec ? `${rec.stage}|${rec.result.status}|${rows.length}|${s.game.skin}` : '';
+    const sig = rec ? `${rec.stage}|${rec.result.status}|${rows.length}|${s.game.skin}|${s.game.locale}` : '';
     sheet.hidden = rows.length === 0;
     if (sig === sheetSig) return;
     sheetSig = sig;

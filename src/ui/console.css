@@ -3560,3 +3560,48 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* ── WO-10C · 语言拨钮与收音机 ──
+   语言拨钮沿用氛围拨杆的外形（.skin-switch），两档「中文 / EN」等宽；
+   收音机沿用扬声器的外形（.speaker），两种皮肤自动换色。 */
+.lang-switch .skin-opt {
+  min-width: 2.8em;
+}
+
+.lang-switch[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.music::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  vertical-align: 1px;
+}
+
+.music[aria-pressed='true']::before {
+  opacity: 1;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.s0[data-music='on'] .music[aria-pressed='true']::before {
+  animation: s0-radio-blink 2.4s steps(2, jump-none) infinite;
+}
+
+@keyframes s0-radio-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s0[data-music='on'] .music[aria-pressed='true']::before {
+    animation: none;
+  }
+}
