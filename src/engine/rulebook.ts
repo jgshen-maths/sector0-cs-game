@@ -5,10 +5,12 @@
  * - 条款里的数值取自引擎常量，守则与谜题永不吃书
  * - 翻页状态机：首页不能往前、末页不能往后、越界钳制
  * - 附页（WO-10A）：「试电练习台」沙盒与 019 的三张胶带草稿（逃生舱口分级提示）
+ * - 第二夜《夜班巡检守则 #02》（WO-11）：6 页，019 的手绘示意，末页巡检登记表的本班一行随现场填写
  */
 import { DEFAULT_FLIP_BUDGET, VALVE_STREAK } from './binaryValve';
 import { BENCH_START, GATE_LABEL, readBench, type BenchState, type BenchSwitch } from './circuit';
 import { DUTY_RULES } from './contradiction';
+import { NIGHT2_COOLING_MS, NIGHT2_PROBE_BUDGET } from './night2';
 import {
   DEFAULT_OXYGEN_MS,
   resolveText,
@@ -36,6 +38,17 @@ export interface SignRow {
   readonly isPlayer?: boolean;
 }
 
+/** 巡检登记表的一行（第二夜，WO-11）。 */
+export interface PatrolRow {
+  readonly id: string;
+  /** 下钳次数；本班一行取现场。 */
+  readonly probes: number | null;
+  readonly seals: number | null;
+  /** null = 签退栏空白；'torn' = 墨迹被划破的「——」（019 号）。 */
+  readonly signOut: string | null | 'torn';
+  readonly isPlayer?: boolean;
+}
+
 export type RulebookBlock =
   | { readonly kind: 'title'; readonly key: TextKey }
   | { readonly kind: 'subtitle'; readonly key: TextKey }
@@ -48,7 +61,11 @@ export type RulebookBlock =
   /** 试电练习台：一只插座、两只拨钮、并脚与串接两个开关、一盏灯。 */
   | { readonly kind: 'bench' }
   /** 019 的胶带草稿：按顺序揭开的分级提示。 */
-  | { readonly kind: 'slips'; readonly keys: readonly TextKey[] };
+  | { readonly kind: 'slips'; readonly keys: readonly TextKey[] }
+  /** 第二夜巡检登记表：工号 / 下钳 / 封存 / 签退，本班一行随现场填写。 */
+  | { readonly kind: 'patrol'; readonly rows: readonly PatrolRow[] }
+  /** 019 在页边画的示意：钳子左右两只小方框，下面两行推论。 */
+  | { readonly kind: 'sketch' };
 
 /** 胶带草稿的状态：防爆门验收通过（主门件烧毁）后才能撕，`opened` 是已撕开的张数。 */
 export interface SlipsState {
@@ -167,6 +184,81 @@ export const NIGHT1_RULEBOOK: readonly RulebookPage[] = [
   },
 ];
 
+/** 第二夜冷却余量（分钟），守则第二条取它。 */
+export const NIGHT2_COOLING_MINUTES = Math.round(NIGHT2_COOLING_MS / 60000);
+
+/** 第二夜版《夜班巡检守则 #02》全文（`specs/night-02.md` §2）。 */
+export const NIGHT2_RULEBOOK: readonly RulebookPage[] = [
+  {
+    id: 'cover',
+    blocks: [
+      { kind: 'title', key: 'rb2.cover.title' },
+      { kind: 'subtitle', key: 'rb2.cover.sub' },
+      { kind: 'stamp', key: 'rb2.cover.stamp' },
+      { kind: 'note', key: 'rb2.note.cover' },
+    ],
+  },
+  {
+    id: 'general',
+    blocks: [
+      { kind: 'heading', key: 'rb2.h.general' },
+      { kind: 'clause', key: 'rb2.c01' },
+      { kind: 'clause', key: 'rb2.c02', params: { minutes: NIGHT2_COOLING_MINUTES } },
+      { kind: 'clause', key: 'rb2.c03', params: { limit: NIGHT2_PROBE_BUDGET, over: NIGHT2_PROBE_BUDGET + 1 } },
+      { kind: 'note', key: 'rb2.note.middle' },
+    ],
+  },
+  {
+    id: 'seal',
+    blocks: [
+      { kind: 'heading', key: 'rb2.h.seal' },
+      { kind: 'clause', key: 'rb2.c04' },
+      { kind: 'note', key: 'rb2.note.dodge' },
+      // WO-08 审计建议：读数只说左边，右边要自己反推——019 在页边画了一张小图
+      { kind: 'sketch' },
+      { kind: 'clause', key: 'rb2.c05' },
+      { kind: 'clause', key: 'rb2.c06' },
+    ],
+  },
+  {
+    id: 'verify',
+    blocks: [
+      { kind: 'heading', key: 'rb2.h.verify' },
+      { kind: 'clause', key: 'rb2.c07' },
+      { kind: 'note', key: 'rb2.note.echo' },
+      { kind: 'clause', key: 'rb2.c08' },
+    ],
+  },
+  {
+    id: 'cart',
+    blocks: [
+      { kind: 'heading', key: 'rb2.h.cart' },
+      { kind: 'clause', key: 'rb2.c09' },
+      { kind: 'clause', key: 'rb2.c10' },
+      { kind: 'note', key: 'rb2.note.knock' },
+      { kind: 'clause', key: 'rb2.c11' },
+      { kind: 'clause', key: 'rb2.c12' },
+    ],
+  },
+  {
+    id: 'patrol',
+    blocks: [
+      { kind: 'heading', key: 'rb2.h.patrol' },
+      {
+        kind: 'patrol',
+        rows: [
+          { id: '017', probes: 10, seals: 9, signOut: '03:12' },
+          { id: '018', probes: 10, seals: 9, signOut: '02:47' },
+          { id: '019', probes: 9, seals: 9, signOut: 'torn' },
+          { id: '020', probes: null, seals: null, signOut: null, isPlayer: true },
+        ],
+      },
+      { kind: 'note', key: 'rb2.note.tenth' },
+      { kind: 'note', key: 'rb2.note.margin' },
+    ],
+  },
+];
+
 // ─────────────────────────── 渲染（解析成纯文本片段） ───────────────────────────
 
 export type Segment =
@@ -222,6 +314,24 @@ export interface RenderedSlip {
   readonly waiting: string | null;
 }
 
+export interface RenderedPatrolRow {
+  readonly id: string;
+  readonly probes: string;
+  readonly seals: string;
+  readonly signOut: string;
+  readonly torn: boolean;
+  readonly isPlayer: boolean;
+}
+
+export interface RenderedSketch {
+  readonly kind: 'sketch';
+  readonly title: string;
+  readonly left: string;
+  readonly right: string;
+  readonly hot: string;
+  readonly normal: string;
+}
+
 export type RenderedBlock =
   | { readonly kind: 'title' | 'subtitle' | 'stamp' | 'heading' | 'note'; readonly text: string }
   | RenderedBench
@@ -232,21 +342,39 @@ export type RenderedBlock =
       readonly columns: readonly [string, string, string];
       readonly playerMark: string;
       readonly rows: readonly RenderedSignRow[];
-    };
+    }
+  | {
+      readonly kind: 'patrol';
+      readonly columns: readonly [string, string, string, string];
+      readonly playerMark: string;
+      readonly rows: readonly RenderedPatrolRow[];
+    }
+  | RenderedSketch;
 
 export interface RenderedPage {
   readonly id: string;
   readonly blocks: readonly RenderedBlock[];
 }
 
-type Ctx = {
+/** 本班在巡检登记表上的一行：取现场的下钳次数、封存段数，交班后签退栏写「已交班」。 */
+export interface PatrolLive {
+  readonly probes: number;
+  readonly seals: number;
+  readonly cleared: boolean;
+}
+
+export type RulebookContext = {
   readonly locale: Locale;
   readonly skin: Skin;
   /** 试电练习台当前拨钮；缺省为初始状态。 */
   readonly bench?: BenchState;
   /** 胶带草稿状态；缺省为未解封。 */
   readonly slips?: SlipsState;
+  /** 第二夜登记表本班一行；缺省时本班一行空着。 */
+  readonly patrol?: PatrolLive;
 };
+
+type Ctx = RulebookContext;
 
 function renderBench(bench: BenchState, ctx: Ctx): RenderedBench {
   const r = readBench(bench);
@@ -351,6 +479,46 @@ export function renderBlock(block: RulebookBlock, ctx: Ctx): RenderedBlock {
           isPlayer: r.isPlayer === true,
         })),
       };
+    case 'patrol':
+      return {
+        kind: 'patrol',
+        columns: [
+          resolveText('rb2.patrol.id', ctx),
+          resolveText('rb2.patrol.probes', ctx),
+          resolveText('rb2.patrol.seals', ctx),
+          resolveText('rb2.patrol.out', ctx),
+        ],
+        playerMark: resolveText('rb2.patrol.you', ctx),
+        rows: block.rows.map((r) => {
+          const live = r.isPlayer ? ctx.patrol : undefined;
+          const num = (fixed: number | null, now: number | undefined) =>
+            fixed !== null ? String(fixed) : now !== undefined ? String(now) : '';
+          return {
+            id: r.id,
+            probes: num(r.probes, live?.probes),
+            seals: num(r.seals, live?.seals),
+            signOut:
+              r.signOut === 'torn'
+                ? '——'
+                : typeof r.signOut === 'string'
+                  ? r.signOut
+                  : live?.cleared
+                    ? resolveText('rb2.patrol.done', ctx)
+                    : '',
+            torn: r.signOut === 'torn',
+            isPlayer: r.isPlayer === true,
+          };
+        }),
+      };
+    case 'sketch':
+      return {
+        kind: 'sketch',
+        title: resolveText('rb2.sketch.title', ctx),
+        left: resolveText('rb2.sketch.left', ctx),
+        right: resolveText('rb2.sketch.right', ctx),
+        hot: resolveText('rb2.sketch.hot', ctx),
+        normal: resolveText('rb2.sketch.normal', ctx),
+      };
     case 'bench':
       return renderBench(ctx.bench ?? BENCH_START, ctx);
     case 'slips':
@@ -376,6 +544,11 @@ export function pageText(page: RenderedPage): string[] {
       out.push(b.socket, b.swap, b.lampLabel, b.lampText, b.reading);
       for (const sw of b.switches) out.push(sw.label, sw.state);
       if (b.hint) out.push(b.hint);
+    } else if (b.kind === 'patrol') {
+      out.push(...b.columns, b.playerMark);
+      for (const r of b.rows) out.push(r.id, r.probes, r.seals, r.signOut);
+    } else if (b.kind === 'sketch') {
+      out.push(b.title, b.left, b.right, b.hot, b.normal);
     } else if (b.kind === 'slips') {
       out.push(b.intro);
       if (b.locked) out.push(b.locked);
@@ -410,6 +583,23 @@ export const SLIPS_UI_KEYS: readonly TextKey[] = [
   'rulebook.slips.wait',
 ];
 
+export const PATROL_KEYS: readonly TextKey[] = [
+  'rb2.patrol.id',
+  'rb2.patrol.probes',
+  'rb2.patrol.seals',
+  'rb2.patrol.out',
+  'rb2.patrol.you',
+  'rb2.patrol.done',
+];
+
+export const SKETCH_KEYS: readonly TextKey[] = [
+  'rb2.sketch.title',
+  'rb2.sketch.left',
+  'rb2.sketch.right',
+  'rb2.sketch.hot',
+  'rb2.sketch.normal',
+];
+
 /** 本守则用到的全部文本键。 */
 export function rulebookKeys(pages: readonly RulebookPage[] = NIGHT1_RULEBOOK): TextKey[] {
   const keys = new Set<TextKey>();
@@ -419,6 +609,10 @@ export function rulebookKeys(pages: readonly RulebookPage[] = NIGHT1_RULEBOOK): 
         (['rulebook.signin.id', 'rulebook.signin.in', 'rulebook.signin.out', 'rulebook.signin.you'] as const).forEach(
           (k) => keys.add(k),
         );
+      } else if (b.kind === 'patrol') {
+        PATROL_KEYS.forEach((k) => keys.add(k));
+      } else if (b.kind === 'sketch') {
+        SKETCH_KEYS.forEach((k) => keys.add(k));
       } else if (b.kind === 'bench') {
         BENCH_KEYS.forEach((k) => keys.add(k));
       } else if (b.kind === 'slips') {

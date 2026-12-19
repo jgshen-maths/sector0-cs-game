@@ -344,3 +344,107 @@ test('科技馆皮肤：同一块控制台换说法，不串台、不溢出', as
   report.consoleErrors.push(...errors);
   expect(errors).toEqual([]);
 });
+
+test('守则夹 #02：翻遍 6 页、登记表本班一行随现场走、提示旁翻到对应条款、红笔圈出手里那行记录（WO-11）', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const width = testInfo.project.use.viewport!.width;
+  const mobile = width < 900;
+  const errors = watchErrors(page);
+  await openB3(page, 'seed=wo11-book');
+  await waitBooted(page);
+
+  const folder = page.getByTestId('rulebook');
+  const count = folder.locator('.folder-count');
+  if (mobile) {
+    await expect(folder.locator('.folder-body')).toBeHidden();
+    await folder.locator('.folder-handle').click();
+  }
+  await expect(folder.locator('.folder-body')).toBeVisible();
+  await expect(count).toHaveText('第 1 / 6 页');
+  await expect(folder).toContainText('夜班巡检守则 #02');
+  await expect(folder).toContainText('019 已签收');
+  for (let i = 1; i <= 6; i++) {
+    await expect(count).toHaveText(`第 ${i} / 6 页`);
+    await expectClean(page, 'night-shift');
+    await expectNoOverflow(page, `book-p${i}`);
+    if (i === 1) await shot(page, width, '16-book-cover');
+    if (i === 3) {
+      await expect(folder.getByTestId('sketch')).toBeVisible();
+      await expect(folder).toContainText('左边偏热 → 热源在左边 → 拉右闸');
+      await shot(page, width, '17-book-sketch');
+    }
+    if (i === 4) await expect(folder).toContainText('第七条：已封存的区段不会再发热');
+    if (i < 6) {
+      await folder.locator('[data-dir="next"]').click();
+      await page.waitForTimeout(450);
+    }
+  }
+  await expect(folder.getByTestId('patrol')).toBeVisible();
+  await expect(folder).toContainText('019 · 第 10 钳：它在敲门。');
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('0');
+  await shot(page, width, '18-book-patrol');
+  await expect(folder.locator('[data-dir="next"]')).toBeDisabled();
+  if (mobile) {
+    await page.keyboard.press('Escape');
+    await expect(folder.locator('.folder-body')).toBeHidden();
+  }
+
+  // 下一钳：登记表本班一行「下钳 1」
+  await probeEven(page);
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('1');
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-seals')).toHaveText('0');
+
+  // 读数挂着时再下钳：提示第五条，旁边「翻开守则 · 第 3 页」
+  await page.getByTestId('n2-probe').click();
+  await expect(page.getByTestId('n2-notice')).toContainText('第五条');
+  const book = page.getByTestId('n2-notice-book');
+  await expect(book).toHaveText('翻开守则 · 第 3 页');
+  await book.click();
+  await expect(folder.locator('.folder-body')).toBeVisible();
+  await expect(count).toHaveText('第 3 / 6 页');
+  await expect(folder.locator('.paper')).toHaveAttribute('data-page-id', 'seal');
+  await page.waitForTimeout(450);
+  await expectNoOverflow(page, 'notice-book');
+  await shot(page, width, '19-notice-book');
+  if (mobile) await page.keyboard.press('Escape');
+
+  // 封存一段：翻回登记表，本班「封存 1」
+  await sealCorrect(page);
+  if (mobile) await folder.locator('.folder-handle').click();
+  for (let i = 3; i < 6; i++) {
+    await folder.locator('[data-dir="next"]').click();
+    await page.waitForTimeout(450);
+  }
+  await expect(count).toHaveText('第 6 / 6 页');
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('1');
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-seals')).toHaveText('1');
+  if (mobile) await page.keyboard.press('Escape');
+  await expect(page.getByTestId('n2-present')).toHaveAttribute('data-ready', 'false');
+
+  // 下一钳之后点一行封存记录：灯阵上红笔圈出那一段，举证钮亮起；再点一次放下
+  await probeEven(page);
+  const row = page.getByTestId('n2-row').first();
+  const from = Number(await row.getAttribute('data-from'));
+  const to = Number(await row.getAttribute('data-to'));
+  await row.click();
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.n2-cell.e')).toHaveCount(to - from + 1);
+  await expect(page.getByTestId('n2-present')).toHaveAttribute('data-ready', 'true');
+  await expect(page.getByTestId('n2-present-hint')).toContainText(`第 ${from}–${to} 台`);
+  await expectNoOverflow(page, 'held-row');
+  await shot(page, width, '20-held-row', true);
+  await row.click();
+  await expect(page.locator('.n2-cell.e')).toHaveCount(0);
+  await expect(page.getByTestId('n2-present')).toHaveAttribute('data-ready', 'false');
+
+  // 中途拨成英文：守则夹跟着换
+  await page.getByTestId('lang-switch').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-locale', 'en');
+  await expect(count).toHaveText('Page 6 / 6');
+  await expect(folder).toContainText('Patrol register');
+  await expect(folder.locator('[data-testid="patrol-you"] .patrol-probes')).toHaveText('2');
+  await expectNoOverflow(page, 'book-en');
+
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});

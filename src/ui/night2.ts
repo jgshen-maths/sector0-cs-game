@@ -9,7 +9,11 @@
  *   敲柜门与「过去看看」（放在离主操作最远的地方）
  * - 出事：3 秒盖章（结局名 + 短句 + 是否新档案入柜）→ 0.5 秒倒带（`rewindNight2`）
  *
- * 档案墙、音效、复盘档案 #02 与守则夹 #02 由 WO-11 / WO-12 接上。
+ * - 守则夹 #02（WO-11）：右侧一列 / 手机底部抽屉；末页登记表的本班一行随现场填写；提示旁「翻开守则 · 第 N 页」
+ * - 监控对质（WO-11）：点一行封存记录，灯阵上用红笔圈出那一段（只照玩家所选画，不判断真假）；举证钮在手里没记录或
+ *   温度表没读数时变暗（仍可按，按了给提示）
+ *
+ * 档案墙、音效、复盘档案 #02 由 WO-12 接上。
  *
  * 本文件顶层导出的纯函数不碰 DOM，供 Vitest 在 node 环境里单测。
  */
@@ -45,7 +49,10 @@ import {
   type Night2EndingId,
   type Night2Notice,
   type Night2State,
+  type SealEntry,
 } from '../engine/night2';
+import { NIGHT2_RULEBOOK } from '../engine/rulebook';
+import { mountFolder } from './folder';
 import { night2Mood } from '../engine/bgm';
 import type { BgmPlayer } from './bgm';
 import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
@@ -63,6 +70,8 @@ export interface CellView {
   readonly clamp: boolean;
   /** 柜门后正在敲的那一格。 */
   readonly knock: boolean;
+  /** 落在玩家手里那一行封存记录的区段里（红笔圈出，WO-11）。 */
+  readonly held: boolean;
 }
 
 /**
@@ -74,17 +83,49 @@ export function cellState(
   n: number,
   clampK: number | null,
   knockAt: number | null,
+  held: Pick<SealEntry, 'from' | 'to'> | null = null,
 ): CellView {
   const k = s.pending ? s.pending.k : clampK;
   const sealed = n < s.lo || n > s.hi;
   const kind: CellKind = sealed ? 'sealed' : k === null || !isValidClamp(s, k) ? 'lit' : n <= k ? 'left' : 'right';
   const framed = s.pending !== null && n >= s.pending.from && n <= s.pending.to;
-  return { kind, framed, clamp: k !== null && n === k, knock: s.knocked && n === knockAt };
+  return {
+    kind,
+    framed,
+    clamp: k !== null && n === k,
+    knock: s.knocked && n === knockAt,
+    held: held !== null && n >= held.from && n <= held.to,
+  };
 }
 
 /** 把一格的画法压成一个短字符串（灯阵按格缓存，只改变化的格）。 */
 export function cellCode(v: CellView): string {
-  return `${v.kind}${v.framed ? ' f' : ''}${v.clamp ? ' c' : ''}${v.knock ? ' k' : ''}`;
+  return `${v.kind}${v.framed ? ' f' : ''}${v.clamp ? ' c' : ''}${v.knock ? ' k' : ''}${v.held ? ' e' : ''}`;
+}
+
+/** 玩家手里那一行封存记录（点选的行号越界时视为没拿）。 */
+export function heldRow(s: Pick<Night2State, 'sealedLog'>, selected: number | null): SealEntry | null {
+  return selected === null ? null : (s.sealedLog[selected] ?? null);
+}
+
+/** 举证钮亮不亮：温度表上挂着读数、手里也拿着一行记录。只看「有没有」，不看对不对。 */
+export function presentReady(s: Pick<Night2State, 'pending' | 'sealedLog'>, selected: number | null): boolean {
+  return s.pending !== null && heldRow(s, selected) !== null;
+}
+
+/** 提示该翻到守则哪一页（`NIGHT2_RULEBOOK` 的页 id）；没有对应条款的提示返回 null。 */
+export function noticePage(n: Night2Notice): string | null {
+  switch (n) {
+    case 'sealFirst':
+    case 'nothingToSeal':
+      return 'seal';
+    case 'onlyOne':
+    case 'nothingToPresent':
+    case 'noSuchRow':
+      return 'verify';
+    default:
+      return null;
+  }
 }
 
 /**
@@ -336,9 +377,12 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   sealRight.dataset.side = 'right';
   levers.append(sealLeft, sealRight);
 
+  const noticeBox = el('div', 'n2-notice-box');
   const notice = el('p', 'n2-notice');
   notice.dataset.testid = 'n2-notice';
   notice.setAttribute('role', 'status');
+  const noticeBook = button('n2-notice-book', 'n2-notice-book');
+  noticeBox.append(notice, noticeBook);
   const overrule = el('p', 'n2-overrule');
   overrule.dataset.testid = 'n2-overrule';
   const cleared = el('p', 'n2-cleared');
@@ -349,7 +393,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   plugCover.setAttribute('aria-hidden', 'true');
   const plug = button('n2-plug', 'n2-plug');
   plugBox.append(plugCover, plug);
-  gaugeInner.append(clampBox, meter, levers, notice, overrule, cleared, plugBox);
+  gaugeInner.append(clampBox, meter, levers, noticeBox, overrule, cleared, plugBox);
 
   // 记录台
   const [recordCard, recordTitle, recordInner] = panel('record');
@@ -363,6 +407,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const presentRow = el('div', 'n2-present-row');
   const present = button('objection n2-present', 'n2-present');
   const presentHint = el('p', 'n2-present-hint');
+  presentHint.dataset.testid = 'n2-present-hint';
   presentRow.append(present, presentHint);
   logBox.append(logTitle, logEmpty, logList, wasted, presentRow);
 
@@ -381,7 +426,20 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   knock.append(knockLine, knockBtn);
   recordInner.append(logBox, cart, knock);
 
-  desk.append(bays);
+  // 守则夹 #02（WO-11）
+  const folder = mountFolder({
+    pages: NIGHT2_RULEBOOK,
+    testid: 'rulebook',
+    handleKey: 'rb2.handle',
+    context: () => ({
+      locale: ctx.locale,
+      skin: ctx.skin,
+      patrol: { probes: s.probes, seals: s.sealedLog.length, cleared: s.status === 'cleared' },
+    }),
+    t,
+  });
+  desk.classList.add('has-folder');
+  desk.append(bays, folder.scrim, folder.node);
 
   // ── 开机字幕 ──
   const boot = el('div', 'boot');
@@ -412,9 +470,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   }
 
   function paintCells(): void {
+    const held = heldRow(s, selectedRow);
     for (let i = 0; i < cells.length; i++) {
       // 交班后最后一盏也熄掉，和交班那句话对上
-      const code = s.status === 'cleared' ? 'sealed' : cellCode(cellState(s, i + 1, clampK, knockAt));
+      const code = s.status === 'cleared' ? 'sealed' : cellCode(cellState(s, i + 1, clampK, knockAt, held));
       if (code !== cellCache[i]) {
         cellCache[i] = code;
         cells[i]!.className = `n2-cell ${code}`;
@@ -437,7 +496,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
 
   let logSig = '';
   function paintLog(): void {
-    const sig = [ctx.skin, ctx.locale, s.sealedLog.length, s.struck.length, selectedRow, locked(), s.wastedProbe].join('|');
+    const sig = [ctx.skin, ctx.locale, s.sealedLog.length, s.struck.length, selectedRow, locked(), s.wastedProbe, s.pending?.index ?? -1].join('|');
     if (sig === logSig) return;
     logSig = sig;
     logTitle.textContent = t('n2.log.title');
@@ -471,7 +530,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     wasted.textContent = s.wastedProbe === null ? '' : t('n2.log.wasted', { n: s.wastedProbe });
     present.textContent = t('n2.present');
     present.disabled = locked();
-    presentHint.textContent = t('n2.present.pick');
+    present.dataset.ready = String(presentReady(s, selectedRow));
+    const held = heldRow(s, selectedRow);
+    presentHint.textContent = held ? t('n2.present.held', { from: held.from, to: held.to }) : t('n2.present.pick');
+    presentHint.dataset.held = String(held !== null);
   }
 
   function paint(): void {
@@ -569,6 +631,12 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
 
     notice.textContent = s.notice ? t(noticeKey(s.notice)) : '';
     notice.hidden = s.notice === null;
+    const bookPage = s.notice ? noticePage(s.notice) : null;
+    const bookIndex = bookPage ? NIGHT2_RULEBOOK.findIndex((p) => p.id === bookPage) : -1;
+    noticeBook.hidden = bookIndex < 0;
+    noticeBook.dataset.page = bookPage ?? '';
+    noticeBook.textContent = bookIndex < 0 ? '' : t('n2.notice.book', { page: bookIndex + 1 });
+    noticeBox.hidden = s.notice === null;
     const showOverrule = performance.now() < overruleUntil && s.status === 'searching';
     overrule.hidden = !showOverrule;
     overrule.textContent = t('n2.overrule');
@@ -590,6 +658,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     knockLine.textContent = t('n2.knock.line');
     knockBtn.textContent = t('n2.knock.go');
     knockBtn.disabled = locked();
+
+    folder.paint(0);
   }
 
   // ── 盖章层 ──
@@ -794,6 +864,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   plug.addEventListener('click', () => act(pullPlug(s)));
   present.addEventListener('click', () => act(presentSeal(s, selectedRow ?? -1)));
   knockBtn.addEventListener('click', () => act(answerKnock(s)));
+  noticeBook.addEventListener('click', () => {
+    const page = noticeBook.dataset.page;
+    if (page) folder.openAt(page);
+  });
   cartBtn.addEventListener('click', () => {
     if (locked()) return;
     if (s.pending || litCount(s) < 2) {
@@ -816,8 +890,21 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   }
   boot.addEventListener('click', endBoot);
   window.setTimeout(endBoot, reducedMotion() ? BOOT_MS_REDUCED : BOOT_MS);
-  document.addEventListener('keydown', () => {
-    if (!booted) endBoot();
+  document.addEventListener('keydown', (e) => {
+    if (!booted) {
+      endBoot();
+      return;
+    }
+    if (e.key === 'Escape') {
+      folder.setOpen(false);
+      return;
+    }
+    // 方向键只在守则夹里（或没有任何控件获得焦点时）翻页，不和钳臂滑轨抢
+    const focus = document.activeElement;
+    const free = !focus || focus === document.body || folder.node.contains(focus);
+    if (!free) return;
+    if (e.key === 'ArrowRight') folder.turn(1);
+    else if (e.key === 'ArrowLeft') folder.turn(-1);
   });
 
   paint();

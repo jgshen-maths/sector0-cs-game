@@ -326,6 +326,25 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
   await expectNoOverflow(page, 'night2-en');
   await shot(page, width, '10-night2-en', true);
 
+  // WO-11：守则夹 #02 英文态（封面与登记表）
+  const mobile = width < 900;
+  const book = page.getByTestId('rulebook');
+  if (mobile) await book.locator('.folder-handle').click();
+  await expect(book.locator('.folder-count')).toHaveText('Page 1 / 6');
+  await expect(book).toContainText('Night Patrol Rules #02');
+  await expectEnglish(page);
+  await expectNoOverflow(page, 'night2-en-book-cover');
+  for (let i = 1; i < 6; i++) {
+    await book.locator('[data-dir="next"]').click();
+    await page.waitForTimeout(420);
+    await expectEnglish(page);
+    await expectNoOverflow(page, `night2-en-book-p${i + 1}`);
+  }
+  await expect(book.getByTestId('patrol')).toBeVisible();
+  await expect(book).toContainText('it is knocking');
+  await shot(page, width, '10b-night2-en-book');
+  if (mobile) await page.keyboard.press('Escape');
+
   await page.getByTestId('n2-probe').click();
   await expect(page.getByTestId('n2-reading')).toHaveAttribute('data-verdict', /^(hot|normal)$/);
   await page.getByTestId('lang-switch').click();
@@ -342,6 +361,16 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
   await expectEnglish(page, 'museum');
   await expectNoOverflow(page, 'night2-en-museum');
   await shot(page, width, '11-night2-en-museum', true);
+  const mbook = page.getByTestId('rulebook');
+  if (mobile) await mbook.locator('.folder-handle').click();
+  await expect(mbook).toContainText('Storeroom Round Handbook #02');
+  await mbook.locator('[data-dir="next"]').click();
+  await mbook.locator('[data-dir="next"]').click();
+  await page.waitForTimeout(450);
+  await expect(mbook.getByTestId('sketch')).toContainText('turn off the right lights');
+  await expectEnglish(page, 'museum');
+  await expectNoOverflow(page, 'night2-en-museum-book');
+  await shot(page, width, '11b-night2-en-museum-book');
 
   report.consoleErrors.push(...errors);
   expect(errors).toEqual([]);
