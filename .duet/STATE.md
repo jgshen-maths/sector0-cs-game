@@ -1,7 +1,7 @@
 # STATE · 当前进度与交接账本
 
 ## 运行模式
-- **全自动无人值守 27 天模式**：2026-12-13 至 2027-01-08，每 8 小时定时唤醒（01:00 / 09:00 / 17:00 NZDT），每次唤醒只做 1 张工单，按 `ROLES.md` 的自动合并硬闸门执行。
+- **全自动无人值守 27 天模式**：2026-12-13 至 2027-01-08，2026-12-20 起每 4 小时定时唤醒（01:00 / 05:00 / 09:00 / 13:00 / 17:00 / 21:00 NZDT），每次唤醒只做 1 张工单，按 `ROLES.md` 的自动合并硬闸门执行。
 - **强制质量工作流**：每张工单必须走 `ROLES.md` 的 5 步 SOP（温故 → `plans/WO-xx.md` → 按案施工 → 门禁 → 双视角审计），落盘产物缺一即 FAIL。`WO-07` / `WO-14` / `WO-21` 开工前先写 `specs/night-02.md` / `night-03.md` / `night-04.md`。涉及剧情的工单同步更新 `LORE_LEDGER.md`。
 - 2026-12-13 运行认领 `WO-02` 并完成。
 - 2026-12-14（NZDT）运行认领 `WO-03` 并完成。
@@ -19,15 +19,17 @@
 - 2026-12-20 01:00（NZDT）运行认领 `WO-11` 并完成（第二夜《夜班巡检守则 #02》守则夹 + 红笔圈出封存记录的监控对质）。
 - 2026-12-20 05:00（NZDT）运行认领 `WO-12` 并完成（第二夜声床与音效、档案柜 · B3、柜门弹开与《异常复盘档案 #02》）。
 - 2026-12-20 09:00（NZDT）运行认领 `WO-13` 并完成（第二夜封版：控制台内氛围拨杆、大厅开放 B3、整夜双端回归）。
+- 2026-12-21 05:00（NZDT）运行认领 `WO-14` 并完成（第三夜立项 `specs/night-03.md` + 纸带引擎：乱序段号、重复、补发、横竖数孔修污染、段尾孔数相加认假段）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）
-- **下一张待领工单**：**WO-14**（TODO，第三夜开篇：**写代码前必须先写 `.duet/specs/night-03.md`**——守则 #03 全文与 019 批注、诡辩与矛盾、6 个 Bad Ending `#BE-13`～`#BE-18`、复盘档案 #03 映射、第三夜 → 第四夜悬念；再做纯逻辑引擎一：分包重组、乱序序列号、奇偶 / 校验和揪出被污染字节 + Vitest）。第三夜要接住第二夜的钩子：柜门里的电报纸带（孔位现在只是装饰）、019 工牌「我在 B4」、复盘档案 #02 附页「B4 电报室：电报机自己响了 41 秒」。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**。
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）
+- **下一张待领工单**：**WO-15**（TODO，第三夜纯逻辑引擎二：三路通道（电力 / 冷却 / 通讯）与总闸、机器拿齐通道才开工、互等预警条与 `#BE-16`、超总闸 `#BE-17`、电键 `#BE-18`；把 `telegraph.ts` 的纸带故障码与这三个合成第三夜 6 结局状态机 `Night3EndingId = BE-13…BE-18`，与 `hub.NIGHT_ENDINGS['night-3']` 逐项对齐单测。立项约束见 `specs/night-03.md` §1.7、§4、§8；数值（总闸容量、预警秒数、各机器要几格）在 WO-15 定稿并回写规格）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-13）**：`npx tsc --noEmit` ✅ · `npx vitest run` 327/327 ✅（新增 `tests/night2-skins.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50534798967 起；20 份报告 0 控制台报错、0 横向溢出；新增 `report-night2-regression-*` 两条整夜用例 11 个检查点：大厅下 B3、中途拨氛围、两种皮肤交班、中英复盘档案）
-- **上一次门禁（WO-12）**：`npx tsc --noEmit` ✅ · `npx vitest run` 317/317 ✅（新增 `tests/night2-feedback.test.ts` 21 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50511760681 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增交班柜门、翻工牌、复盘档案 #02 与档案柜检查点，`report-i18n-*` 新增英文两皮肤的柜门、复盘档案与档案柜）
+- **最近门禁（WO-14）**：`npx tsc --noEmit` ✅ · `npx vitest run` 358/358 ✅（新增 `tests/telegraph.test.ts` 31 条，9 条对 500 个种子穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50649504763；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
+- **上一次门禁（WO-13）**：`npx tsc --noEmit` ✅ · `npx vitest run` 327/327 ✅（新增 `tests/night2-skins.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50534798967 起；20 份报告 0 控制台报错、0 横向溢出；新增 `report-night2-regression-*` 两条整夜用例 11 个检查点：大厅下 B3、中途拨氛围、两种皮肤交班、中英复盘档案）
+- **更早门禁（WO-12）**：`npx tsc --noEmit` ✅ · `npx vitest run` 317/317 ✅（新增 `tests/night2-feedback.test.ts` 21 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50511760681 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增交班柜门、翻工牌、复盘档案 #02 与档案柜检查点，`report-i18n-*` 新增英文两皮肤的柜门、复盘档案与档案柜）
 - **上上次门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
 - **更早门禁（WO-10C）**：`npx tsc --noEmit` ✅ · `npx vitest run` 266/266 ✅（新增 `tests/i18n.test.ts` 17 条、`tests/bgm.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50443400218 起；18 份报告 0 控制台报错、0 横向溢出；新增 `report-i18n-*` 覆盖英文两皮肤的大厅、第一夜、守则 8 页、盖章、第二夜与中途切换）
 - **上一次门禁（WO-10B）**：`npx tsc --noEmit` ✅ · `npx vitest run` 240/240 ✅（新增 `tests/valve-streak.test.ts` 8 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（16 份报告 0 控制台报错、0 横向溢出；puzzles 新增 `valve-stage-1` 检查点，console 新增守则阀门页截图 `04b-rulebook-valve`）
@@ -154,6 +156,16 @@
 - 回归：`tests/night2-skins.test.ts`（整夜脚本与皮肤无关、音效只有敲门换声、第二夜键占位符两皮肤逐键相同、复盘档案结构一致）；e2e `tests/e2e/night2-regression.spec.ts`（报告 `report-night2-regression-<宽度>.json`）有 `scene(page)` 现场快照与 `settleReading` / `solveToOne` 助手，第三夜整夜回归照此写。`aria-disabled` 的按钮要验证「不响应」时用 `locator.dispatchEvent('click')`（Playwright 不肯点）。
 - Tag：`v2.0-night2` 在 WO-13 合并后打在 `main` 上（推送 tag 若被代理拒，见频道汇报，需用户手动打）。
 
+## 第三夜纸带引擎速查（WO-14，给 WO-15 及以后）
+- 规格：`.duet/specs/night-03.md`（§1.2–1.6 纸带、§1.7 三路通道立项约束、§2 守则 #03 全文、§4 结局、§6 三份译文、§8 接口）。
+- `src/engine/telegraph.ts`（纯函数，无 DOM、无玩家文本）：孔格 `TAPE_ROWS × TAPE_COLS` = 5 × 6（末行末列配平，每行每列孔数双数）；`TELEGRAM_PLAN` 三份 4 / 6 / 7 段（第二份一段重复 + 一处污染；第三份一处污染 + 缺段，第一次补发来真假两张）。
+- `Strip { id, telegram, seq（附言 0）, total, word, note, holes, sent, tail, fullCount, origin: line|duplicate|resent|forged|note, patch }`。**玩家看得见的只有** 段号、共几段、段尾孔数、全文孔数、孔格、附言字样；`origin` / `sent` / `word` 是引擎内部真相，UI 不得显示或据此提示。
+- 现场 `TelegraphState { stage, strips, incoming, tray, board, discarded, missingSeq, forgedFirst, forgerUsed, resends, patchCount, printouts, status: sorting|fault|cleared, fault, notice, lastPrint }`。
+- 动作：`receive` / `receiveAll`（路上 → 托盘；WO-15 用收报机驱动）、`placeStrip(s, id, slot)`（槽不写编号；从托盘放到有纸带的槽，原纸带退回托盘；拼接台上互换）、`liftStrip`、`discardStrip`（拼接台上的先取下 `liftFirst`）、`requestResend(s, seq)`（不限次数；已在托盘 / 拼接台 / 路上给 `alreadyHave`；第三份缺段第一次补发真假两张、先后由 `forgedFirst` 定，附言 `note.takeFirst / takeLast` 永远指向假段）、`patchHole(s, id, r, c)`（每段一个孔，同孔再点揭掉，别的孔 `onePatch`，附言 `noHoles`）、`sendToDecoder`（空拼接台只给 `boardEmpty`；判定 `gapSent → forgedSent → orderScrambled → taintedSent`；成功进下一份，第三份后 `cleared`）、`rewindTelegraph`（只清故障与 `lastPrint`）。
+- 结局：`TELEGRAPH_FAULT_ENDING` = `taintedSent → BE-13`、`gapSent / orderScrambled → BE-14`、`forgedSent → BE-15`；`telegraphEnding(s)`。`lastPrint` 每槽一行 `PrintLine { flaw: ok|blank|note|forged|misplaced|tainted, word }`，`tainted` 的词取自 `GHOST_WORDS`（鬼词池，文本见规格 §4），假段词 `FORGED_WORD`。
+- 纯函数 `parityOk` / `oddRows` / `oddCols` / `pollutedCell` / `stripHoles` / `tailSum` / `sameHoles` **只给单测与复盘档案用**，UI 不得据此标出单数行列或真假段（与第二夜 `isEcho` 同一纪律）；WO-16 审计时检查。
+- WO-15 接法建议：另建 `engine/night3.ts` 组合 `TelegraphState` 与通道现场；收报机拿齐通道时调 `receive`，补发铃占用通讯通道期间才把 `requestResend` 的纸带放进路上；第一份附言 `note.reply` 对应电键 `#BE-18`；第三夜结局类型另设 `Night3EndingId`（同第二夜先例，不扩充第一夜 `EndingId`）。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -183,5 +195,6 @@
 - 插队修复（逃生舱口并脚）：https://github.com/jgshen-maths/sector0-cs-game/pull/15（已合并）
 - WO-11：https://github.com/jgshen-maths/sector0-cs-game/pull/16（已合并）
 - WO-12：https://github.com/jgshen-maths/sector0-cs-game/pull/17（已合并）
-- WO-13：https://github.com/jgshen-maths/sector0-cs-game/pull/18（本单）
+- WO-13：https://github.com/jgshen-maths/sector0-cs-game/pull/18（已合并）
+- WO-14：https://github.com/jgshen-maths/sector0-cs-game/pull/19（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）；`v2.0-night2` 在 WO-13 合并后打（同上）
