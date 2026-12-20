@@ -20,14 +20,16 @@
 - 2026-12-20 05:00（NZDT）运行认领 `WO-12` 并完成（第二夜声床与音效、档案柜 · B3、柜门弹开与《异常复盘档案 #02》）。
 - 2026-12-20 09:00（NZDT）运行认领 `WO-13` 并完成（第二夜封版：控制台内氛围拨杆、大厅开放 B3、整夜双端回归）。
 - 2026-12-21 05:00（NZDT）运行认领 `WO-14` 并完成（第三夜立项 `specs/night-03.md` + 纸带引擎：乱序段号、重复、补发、横竖数孔修污染、段尾孔数相加认假段）。
+- 2026-12-21 09:00（NZDT）运行认领 `WO-15` 并完成（第三夜通道与总闸引擎：四台机器拉杆、互等预警 `#BE-16`、跳闸 `#BE-17`、电键 `#BE-18`，合成第三夜 6 结局状态机）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）
-- **下一张待领工单**：**WO-15**（TODO，第三夜纯逻辑引擎二：三路通道（电力 / 冷却 / 通讯）与总闸、机器拿齐通道才开工、互等预警条与 `#BE-16`、超总闸 `#BE-17`、电键 `#BE-18`；把 `telegraph.ts` 的纸带故障码与这三个合成第三夜 6 结局状态机 `Night3EndingId = BE-13…BE-18`，与 `hub.NIGHT_ENDINGS['night-3']` 逐项对齐单测。立项约束见 `specs/night-03.md` §1.7、§4、§8；数值（总闸容量、预警秒数、各机器要几格）在 WO-15 定稿并回写规格）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**。
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）
+- **下一张待领工单**：**WO-16**（TODO，第三夜电报拼接台 UI：托盘 / 拼接台 / 修孔孔格 / 补发铃 / 送译，接 `engine/night3.ts`；托盘最多 9 张，390 下要能横向滑动或折叠；**UI 不得据 `parityOk` / `oddRows` / `oddCols` / `pollutedCell` / `tailSum` / `origin` 给任何提示**）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-14）**：`npx tsc --noEmit` ✅ · `npx vitest run` 358/358 ✅（新增 `tests/telegraph.test.ts` 31 条，9 条对 500 个种子穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50649504763；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
+- **最近门禁（WO-15）**：`npx tsc --noEmit` ✅ · `npx vitest run` 381/381 ✅（新增 `tests/night3.test.ts` 23 条：500 个种子整夜 oracle、500 个种子守规矩随机脚本不互等、150 个种子捣乱脚本、合法拉杆组合穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50674641556；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
+- **上一次门禁（WO-14）**：`npx tsc --noEmit` ✅ · `npx vitest run` 358/358 ✅（新增 `tests/telegraph.test.ts` 31 条，9 条对 500 个种子穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50649504763；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
 - **上一次门禁（WO-13）**：`npx tsc --noEmit` ✅ · `npx vitest run` 327/327 ✅（新增 `tests/night2-skins.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50534798967 起；20 份报告 0 控制台报错、0 横向溢出；新增 `report-night2-regression-*` 两条整夜用例 11 个检查点：大厅下 B3、中途拨氛围、两种皮肤交班、中英复盘档案）
 - **更早门禁（WO-12）**：`npx tsc --noEmit` ✅ · `npx vitest run` 317/317 ✅（新增 `tests/night2-feedback.test.ts` 21 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50511760681 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增交班柜门、翻工牌、复盘档案 #02 与档案柜检查点，`report-i18n-*` 新增英文两皮肤的柜门、复盘档案与档案柜）
 - **上上次门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
@@ -166,6 +168,17 @@
 - 纯函数 `parityOk` / `oddRows` / `oddCols` / `pollutedCell` / `stripHoles` / `tailSum` / `sameHoles` **只给单测与复盘档案用**，UI 不得据此标出单数行列或真假段（与第二夜 `isEcho` 同一纪律）；WO-16 审计时检查。
 - WO-15 接法建议：另建 `engine/night3.ts` 组合 `TelegraphState` 与通道现场；收报机拿齐通道时调 `receive`，补发铃占用通讯通道期间才把 `requestResend` 的纸带放进路上；第一份附言 `note.reply` 对应电键 `#BE-18`；第三夜结局类型另设 `Night3EndingId`（同第二夜先例，不扩充第一夜 `EndingId`）。
 
+## 第三夜通道与整夜状态机速查（WO-15，给 WO-16 及以后）
+- 规格：`.duet/specs/night-03.md` §1.7（定稿）、§8.1（接口）。`src/engine/night3.ts` 包住 `telegraph.ts`，**UI 只调 night3 的动作**，不要直接调 `telegraph.ts` 的 `receive` / `requestResend` / `patchHole` / `sendToDecoder`（它们不查通道）。
+- 现场 `Night3State { tape, levers, receiveMs, gridlockMs, trips, gridlocks, status: working|fault|cleared, fault, notice }`；`createNight3(seed)`。
+- 面板：`MACHINES = receiver | bell | patcher | decoder`，`MACHINE_NEEDS` 每台一排杆子（收报机 [通讯, 电]、补发铃 [通讯, 电]、修孔台 [电]、译码机 [电, 电, 冷却]）；`pullLever(s, m, i)` 拉上 / 放下一根：通讯、冷却被别的机器占着 → `laneTaken`；电力已满 3 格再拉 → `breakerTrip`（`#BE-17`）。`breakerFull(levers)` 为真时播「咔」一声预警。
+- 机器：收报机拿齐且 `ringing(s)` 时由 `tickNight3(s, dt)` 每 `RECEIVE_MS` = 1.2 秒收一张，收完最后一张自己放下；`ringBell(s, seq)` 要补发铃拿齐（`bellOff`），响一次放下，补发被拒不放下；`night3Patch` 要修孔台拿齐（`patcherOff`），不自己放下；`night3Send` 要译码机拿齐（`decoderOff`），送一次放下（拼接台空着被拒不放下）。`night3Place / night3Lift / night3Discard` 不要通道。`pressKey` → `#BE-18`。
+- 互等：`gridlocked(levers)`（没拿齐的机器之间等成圈）时 `gridlockMs` 随 tick 走到 `GRIDLOCK_MS` = 8 秒 → `#BE-16`；圈一断立刻归零（`pullLever` 里就归零）。**UI 只画预警条（`gridlockMs / GRIDLOCK_MS`），不得据 `waitsOn` / `gridlocked` 标出哪台机器在等谁**；WO-17 审计检查。
+- 结局：`night3Ending(s)` → `NIGHT3_ENDING_IDS`（BE-13…BE-18，与 `hub.NIGHT_ENDINGS['night-3']` 逐项相同）。倒带 `rewindNight3`：纸带的错只清故障；`#BE-16` 所有杆子放下；`#BE-17` 电力杆放下（通讯 / 冷却原样）；`#BE-18` 只清故障。`trips` / `gridlocks` 给复盘档案统计，倒带不清。
+- 计时：控制台循环照前两夜单步最多 1 秒、页面隐藏时暂停。本夜没有倒计时表。
+- 第十一条（电报机响时通讯线先给收报机）违反只让纸带掉得慢，引擎不给提示。规格 §1.6 末两句附言（「先各给一半」「总闸加过容量」）未插入，WO-18 试玩后决定。
+- 第三夜上线（WO-20）时：`hub.NIGHTS` 的第三夜改 `built: true`、补 `night3Result`，`main.ts` 路由接上。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -196,5 +209,6 @@
 - WO-11：https://github.com/jgshen-maths/sector0-cs-game/pull/16（已合并）
 - WO-12：https://github.com/jgshen-maths/sector0-cs-game/pull/17（已合并）
 - WO-13：https://github.com/jgshen-maths/sector0-cs-game/pull/18（已合并）
-- WO-14：https://github.com/jgshen-maths/sector0-cs-game/pull/19（本单）
+- WO-14：https://github.com/jgshen-maths/sector0-cs-game/pull/19（已合并）
+- WO-15：https://github.com/jgshen-maths/sector0-cs-game/pull/20（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）；`v2.0-night2` 在 WO-13 合并后打（同上）

@@ -1,0 +1,99 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "board-powered",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-04",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "after-rewind",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "probe",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "escape-start",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "slip-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "slips-all",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "escape-pass",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "short-warning",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-05",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "tied-pins-en-probe",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "tied-pins-en-pass",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "tied-pins-zh-pass",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-15/390-01-board-powered.png",
+    ".duet/screenshots/WO-15/390-02-ending-BE-04.png",
+    ".duet/screenshots/WO-15/390-03-after-rewind-red-row.png",
+    ".duet/screenshots/WO-15/390-04-probe-door-open.png",
+    ".duet/screenshots/WO-15/390-05-escape-burnt.png",
+    ".duet/screenshots/WO-15/390-05b-slip-1.png",
+    ".duet/screenshots/WO-15/390-05c-slips-all.png",
+    ".duet/screenshots/WO-15/390-06-escape-pass.png",
+    ".duet/screenshots/WO-15/390-07-short-spark.png",
+    ".duet/screenshots/WO-15/390-08-ending-BE-05.png",
+    ".duet/screenshots/WO-15/390-09-tied-pins-en-probe.png",
+    ".duet/screenshots/WO-15/390-10-tied-pins-en-pass.png",
+    ".duet/screenshots/WO-15/390-11-tied-pins-zh-pass.png"
+  ]
+}
