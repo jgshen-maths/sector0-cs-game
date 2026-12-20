@@ -27,7 +27,7 @@
 - **下一张待领工单**：**WO-15**（TODO，第三夜纯逻辑引擎二：三路通道（电力 / 冷却 / 通讯）与总闸、机器拿齐通道才开工、互等预警条与 `#BE-16`、超总闸 `#BE-17`、电键 `#BE-18`；把 `telegraph.ts` 的纸带故障码与这三个合成第三夜 6 结局状态机 `Night3EndingId = BE-13…BE-18`，与 `hub.NIGHT_ENDINGS['night-3']` 逐项对齐单测。立项约束见 `specs/night-03.md` §1.7、§4、§8；数值（总闸容量、预警秒数、各机器要几格）在 WO-15 定稿并回写规格）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-14）**：`npx tsc --noEmit` ✅ · `npx vitest run` 358/358 ✅（新增 `tests/telegraph.test.ts` 31 条，9 条对 500 个种子穷举）· `npm run build` ✅ · GitHub Actions `gate` 见 PR #19（纯引擎工单，无新截图；既有 Playwright 双端回归照跑）
+- **最近门禁（WO-14）**：`npx tsc --noEmit` ✅ · `npx vitest run` 358/358 ✅（新增 `tests/telegraph.test.ts` 31 条，9 条对 500 个种子穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50649504763；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
 - **上一次门禁（WO-13）**：`npx tsc --noEmit` ✅ · `npx vitest run` 327/327 ✅（新增 `tests/night2-skins.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50534798967 起；20 份报告 0 控制台报错、0 横向溢出；新增 `report-night2-regression-*` 两条整夜用例 11 个检查点：大厅下 B3、中途拨氛围、两种皮肤交班、中英复盘档案）
 - **更早门禁（WO-12）**：`npx tsc --noEmit` ✅ · `npx vitest run` 317/317 ✅（新增 `tests/night2-feedback.test.ts` 21 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50511760681 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增交班柜门、翻工牌、复盘档案 #02 与档案柜检查点，`report-i18n-*` 新增英文两皮肤的柜门、复盘档案与档案柜）
 - **上上次门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
