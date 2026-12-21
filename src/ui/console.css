@@ -3954,3 +3954,336 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* ── WO-14 · 第二夜新手引导：校准便利贴、步骤条、正中对齐、预警条、行首标尺、悬停预览、真护盖、索引贴 ── */
+.n2-calnote {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: linear-gradient(170deg, #f3e27a, #e6cf55);
+  color: #2b2306;
+  border-radius: 2px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  transform: rotate(-0.4deg);
+  min-width: 0;
+}
+
+.n2-calnote-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.n2-calnote-title {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.n2-calnote-text {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.n2-calnote[data-cue='passed'] .n2-calnote-text {
+  color: #1f5a2c;
+  font-weight: 700;
+}
+
+.n2-cal-skip {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #6b5a12;
+  background: rgba(255, 255, 255, 0.35);
+  color: #2b2306;
+  font-size: 12px;
+}
+
+.n2-cal-skip:disabled {
+  opacity: 0.5;
+}
+
+.n2-stepbar {
+  padding: 6px 10px;
+  border-left: 3px solid var(--phosphor);
+  background: rgba(93, 255, 138, 0.06);
+  color: var(--phosphor);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.n2-stepbar[data-step='2'] {
+  border-left-color: var(--amber);
+  background: rgba(255, 181, 71, 0.08);
+  color: #ffd998;
+}
+
+.n2-stepbar[data-step='3'] {
+  border-left-color: var(--danger);
+  background: rgba(255, 77, 58, 0.07);
+  color: #ffc2b8;
+}
+
+.n2-count-mid {
+  color: #8dffb0;
+  font-weight: 700;
+}
+
+.n2-counts[data-centered='true'] .n2-count-left,
+.n2-counts[data-centered='true'] .n2-count-right {
+  color: #8dffb0;
+  text-shadow: 0 0 6px rgba(93, 255, 138, 0.55);
+}
+
+.n2-offcenter {
+  padding: 4px 10px;
+  border-left: 2px dashed #a07a3a;
+  color: #d9b77a;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.n2-warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border: 1px solid #c98a1c;
+  background: rgba(255, 170, 40, 0.14);
+  color: #ffc766;
+}
+
+.n2-warn-text {
+  flex: 1 1 200px;
+  font-size: 13px;
+}
+
+.n2-warn-go {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #c98a1c;
+  background: #2a1c05;
+  color: #ffdd9c;
+  font-size: 13px;
+}
+
+.n2-warn-go:disabled {
+  opacity: 0.45;
+}
+
+/* 灯阵外框：左边行首号标尺 + 灯阵；悬停气泡相对它定位 */
+.n2-grid-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.n2-grid-wrap .n2-grid {
+  max-width: none;
+  margin: 0;
+}
+
+.n2-ruler {
+  display: grid;
+  grid-template-rows: repeat(var(--rows, 32), minmax(0, 1fr));
+  row-gap: 2px;
+  padding: 7px 0;
+  color: #4f7a5d;
+  font-size: 9px;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.n2-ruler-no {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.n2-grid-wrap[data-phase='calibration'] {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 440px;
+}
+
+.n2-grid[data-phase='calibration'] {
+  gap: 8px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.n2-grid[data-phase='calibration'] .n2-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #04140a;
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.n2-grid[data-phase='calibration'] .n2-cell.sealed {
+  color: #2c3a30;
+}
+
+.n2-grid[data-phase='calibration'] .n2-cell.right {
+  color: #021015;
+}
+
+.n2-tip {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 2px 6px;
+  border: 1px solid var(--amber);
+  background: #120d03;
+  color: #ffe6b8;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.n2-grid-hint {
+  font-size: 12px;
+  color: var(--phosphor-dim);
+  text-align: center;
+}
+
+/* 悬停 / 聚焦闸刀：将被封存变暗的那一半打虚线阴影 */
+.n2-grid[data-armed='true'][data-preview='left'] .n2-cell.left,
+.n2-grid[data-armed='true'][data-preview='right'] .n2-cell.right {
+  background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.6) 0 2px, transparent 2px 4px);
+  outline: 1px dashed #ffd27a;
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+.n2-lever[data-guide='true']:not(:disabled) {
+  border-color: var(--amber);
+  box-shadow: 0 0 14px rgba(255, 181, 71, 0.55);
+  animation: n2-guide 1.2s ease-in-out infinite;
+}
+
+@keyframes n2-guide {
+  50% {
+    box-shadow: 0 0 4px rgba(255, 181, 71, 0.25);
+  }
+}
+
+.n2-plug-box {
+  flex-wrap: wrap;
+}
+
+.n2-plug-armed {
+  flex: 1 1 100%;
+  font-size: 12px;
+  color: #ff9a86;
+  text-align: right;
+}
+
+.n2-plug-box[data-cover='open'] .n2-plug {
+  border-color: var(--danger);
+  background: repeating-linear-gradient(135deg, #5a1208 0 8px, #3a0c07 8px 16px);
+  box-shadow: 0 0 12px rgba(255, 77, 58, 0.45);
+}
+
+.n2-plug-box[data-cover='open'] .n2-plug-cover {
+  color: #ff9a86;
+  text-decoration: line-through;
+}
+
+.n2-cart-go[data-running='true'] {
+  border-color: #c0503c;
+  background: #2a0d08;
+  color: #ffd2c6;
+  font-weight: 700;
+}
+
+/* 守则夹索引贴：贴在守则夹顶部一排（桌面竖贴在侧边会被纸页压住、点不到） */
+.n2-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.n2-tab {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #2d1d0c;
+  border-radius: 4px 4px 0 0;
+  background: #d9c08a;
+  color: #3a2810;
+  font-size: 12px;
+}
+
+.n2-tab[aria-current='true'] {
+  background: #f3e3b8;
+  font-weight: 700;
+}
+
+.n2-replay {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px dashed #f0d9a6;
+  background: rgba(0, 0, 0, 0.2);
+  color: #f6e6c6;
+  font-size: 13px;
+}
+
+.n2-replay[data-confirm='true'] {
+  border-style: solid;
+  border-color: #ffb547;
+  color: #ffd998;
+}
+
+.n2-replay:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 900px) {
+  .n2-ruler {
+    row-gap: 1px;
+    padding: 5px 0;
+    font-size: 7px;
+  }
+
+  .n2-grid-wrap {
+    gap: 2px;
+  }
+
+  .n2-grid[data-phase='calibration'] .n2-cell {
+    font-size: 24px;
+  }
+
+  .n2-stepbar {
+    font-size: 12px;
+  }
+}
+
+.s0[data-skin='museum'] .n2-calnote,
+.s0[data-skin='museum'] .n2-warn,
+.s0[data-skin='museum'] .n2-stepbar {
+  border-radius: 8px;
+}

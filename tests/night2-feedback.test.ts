@@ -148,7 +148,7 @@ describe('第二夜 · 状态 → 声音', () => {
   });
 
   it('敲柜门：开始敲时一轮，之后冷却每走 20 秒一轮；科技馆换木头声', () => {
-    let s = createNight2('wo12-knock');
+    let s: Night2State = { ...createNight2('wo12-knock'), clockStarted: true }; // WO-14：起表后才走字
     let knocks = 0;
     let firstAt = -1;
     for (let t = 0; t < s.coolingTotalMs * 0.75; t += 250) {
@@ -169,7 +169,7 @@ describe('第二夜 · 状态 → 声音', () => {
   });
 
   it('冷却告急：跌破两成响一次警报', () => {
-    let s = createNight2('wo12-alarm');
+    let s: Night2State = { ...createNight2('wo12-alarm'), clockStarted: true };
     let alarms = 0;
     while (s.status === 'searching' && s.coolingMs > s.coolingTotalMs * 0.15) {
       const next = tickNight2(s, 1000);

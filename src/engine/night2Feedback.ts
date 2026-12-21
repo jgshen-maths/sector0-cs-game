@@ -14,6 +14,7 @@ import { formatClock, resolveText, type Locale, type Skin, type TextKey } from '
 import {
   NIGHT2_CABINETS,
   NIGHT2_ENDING_IDS,
+  isPerfectShift,
   night2Ending,
   type Night2EndingId,
   type Night2State,
@@ -163,6 +164,7 @@ export const DEBRIEF02_KEYS: readonly TextKey[] = [
   'debrief.02.title',
   'debrief.02.sub',
   'debrief.02.stats',
+  'debrief.02.perfect',
   'debrief.01.scene',
   'debrief.01.note',
   'debrief.02.search.h',
@@ -232,13 +234,15 @@ export function renderDebrief02(s: Night2State, ctx: Debrief02Context): DebriefD
   return {
     title: t('debrief.02.title'),
     sub: t('debrief.02.sub'),
-    stats: t('debrief.02.stats', {
-      clock: formatClock(s.coolingTotalMs - s.coolingMs),
-      probes: s.probes,
-      deaths: ctx.deaths,
-      count: filed.length,
-      total: NIGHT2_ENDING_IDS.length,
-    }),
+    // WO-14：满分交班（10 钳零失误）在统计行盖一枚印章
+    stats:
+      t('debrief.02.stats', {
+        clock: formatClock(s.coolingTotalMs - s.coolingMs),
+        probes: s.probes,
+        deaths: ctx.deaths,
+        count: filed.length,
+        total: NIGHT2_ENDING_IDS.length,
+      }) + (isPerfectShift(s) ? ` · ${t('debrief.02.perfect')}` : ''),
     sceneLabel: t('debrief.01.scene'),
     noteLabel: t('debrief.01.note'),
     sections,

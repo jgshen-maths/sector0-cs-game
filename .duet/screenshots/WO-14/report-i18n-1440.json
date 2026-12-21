@@ -105,6 +105,12 @@
       "offenders": []
     },
     {
+      "step": "night2-en-calibration",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
       "step": "night2-en",
       "scrollWidth": 1440,
       "clientWidth": 1440,
@@ -220,6 +226,7 @@
     ".duet/screenshots/WO-14/1440-07-console-en-museum.png",
     ".duet/screenshots/WO-14/1440-08-mid-switch-en.png",
     ".duet/screenshots/WO-14/1440-09-radio-off.png",
+    ".duet/screenshots/WO-14/1440-10a-night2-en-calibration.png",
     ".duet/screenshots/WO-14/1440-10-night2-en.png",
     ".duet/screenshots/WO-14/1440-10b-night2-en-book.png",
     ".duet/screenshots/WO-14/1440-11-night2-en-museum.png",

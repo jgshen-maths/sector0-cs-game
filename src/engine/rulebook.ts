@@ -356,11 +356,15 @@ export interface RenderedPage {
   readonly blocks: readonly RenderedBlock[];
 }
 
-/** 本班在巡检登记表上的一行：取现场的下钳次数、封存段数，交班后签退栏写「已交班」。 */
+/**
+ * 本班在巡检登记表上的一行：取现场的下钳次数、封存段数，交班后签退栏写「已交班」；
+ * 满分交班（WO-14：10 钳零失误）时签退栏盖「满分交班 · 10 钳零失误」。
+ */
 export interface PatrolLive {
   readonly probes: number;
   readonly seals: number;
   readonly cleared: boolean;
+  readonly perfect?: boolean;
 }
 
 export type RulebookContext = {
@@ -503,7 +507,7 @@ export function renderBlock(block: RulebookBlock, ctx: Ctx): RenderedBlock {
                 : typeof r.signOut === 'string'
                   ? r.signOut
                   : live?.cleared
-                    ? resolveText('rb2.patrol.done', ctx)
+                    ? resolveText(live.perfect ? 'rb2.patrol.perfect' : 'rb2.patrol.done', ctx)
                     : '',
             torn: r.signOut === 'torn',
             isPlayer: r.isPlayer === true,
@@ -590,6 +594,7 @@ export const PATROL_KEYS: readonly TextKey[] = [
   'rb2.patrol.out',
   'rb2.patrol.you',
   'rb2.patrol.done',
+  'rb2.patrol.perfect',
 ];
 
 export const SKETCH_KEYS: readonly TextKey[] = [

@@ -18,8 +18,10 @@ import {
   isEcho,
   ghostCabinet,
   isBalanced,
+  isPerfectShift,
   isWinnable,
   litCount,
+  offCenterCount,
   midpointClamp,
   presentSeal,
   probe,
@@ -61,11 +63,12 @@ function playMidpoint(s: Night2State, pickUpper = false): Night2State {
 }
 
 describe('第二夜 · 常量与规格一致', () => {
-  it('1024 台、32 × 32、十钳、冷却 12 分钟', () => {
+  it('1024 台、32 × 32、正中十钳 + 1 钳容错（WO-14 插队单：上限 11）、冷却 12 分钟', () => {
     expect(NIGHT2_CABINETS).toBe(1024);
     expect(NIGHT2_GRID * NIGHT2_GRID).toBe(NIGHT2_CABINETS);
-    expect(NIGHT2_PROBE_BUDGET).toBe(10);
-    expect(probesNeeded(NIGHT2_CABINETS)).toBe(NIGHT2_PROBE_BUDGET);
+    expect(NIGHT2_PROBE_BUDGET).toBe(11);
+    expect(probesNeeded(NIGHT2_CABINETS)).toBe(10);
+    expect(NIGHT2_PROBE_BUDGET).toBe(probesNeeded(NIGHT2_CABINETS) + 1);
     expect(NIGHT2_COOLING_MS).toBe(12 * 60 * 1000);
   });
 
@@ -151,84 +154,99 @@ describe('第二夜 · 夹正中必通关', () => {
   });
 });
 
-describe('第二夜 · 夹偏必烧穿，倒带回到夹偏之前', () => {
-  function playWithDeviation(seed: number, atProbe: number, offset: number): { burnt: Night2State; before: Night2State } | null {
+describe('第二夜 · 夹偏一次仍可通关、夹偏两次必烧穿（WO-14：11 钳容错）', () => {
+  /** 按给定钳号夹偏（offset 台），其余夹正中；偏位非法或恰好仍在正中时返回 null。 */
+  function playDeviating(seed: number | string, deviations: ReadonlyMap<number, number>): Night2State | null {
     let s = createNight2(seed);
-    let before: Night2State | null = null;
-    while (s.status === 'searching') {
-      if (litCount(s) === 1) return null;
+    while (s.status === 'searching' && litCount(s) > 1) {
       let k = midpointClamp(s)!;
-      if (s.probes + 1 === atProbe) {
-        k += offset;
-        if (!isBalanced(s, k) && k >= s.lo && k < s.hi) before = s;
-        else return null;
+      const off = deviations.get(s.probes + 1);
+      if (off !== undefined) {
+        k += off;
+        if (isBalanced(s, k) || k < s.lo || k >= s.hi) return null;
       }
       s = step(s, k);
     }
-    return before ? { burnt: s, before } : null;
+    return s;
   }
 
-  it('第 1 钳穷举全部偏位：每一个都在第 11 钳烧穿，倒带回到开局并标出第 1 钳', () => {
+  it('第 1 钳穷举全部偏位：每一个都还能在 11 钳内收完，夹偏计 1 钳，不是满分', () => {
     let checked = 0;
     for (let k = 1; k < NIGHT2_CABINETS; k++) {
       if (k === 512) continue;
-      const result = playWithDeviation(7, 1, k - 512);
-      expect(result, `k=${k}`).not.toBeNull();
-      const { burnt, before } = result!;
-      expect(burnt.fault).toBe('probeBurnt');
-      expect(burnt.probes).toBe(11);
-      expect(NIGHT2_FAULT_ENDING[burnt.fault!]).toBe('BE-07');
-      const back = rewindNight2(burnt);
-      expect(back.status).toBe('searching');
-      expect(back.wastedProbe).toBe(1);
-      expect([back.lo, back.hi, back.probes]).toEqual([before.lo, before.hi, before.probes]);
-      expect(back.sealedLog).toEqual([]);
+      const end = playDeviating(7, new Map([[1, k - 512]]));
+      expect(end, `k=${k}`).not.toBeNull();
+      expect(end!.status, `k=${k}`).toBe('searching');
+      expect(litCount(end!)).toBe(1);
+      expect(end!.probes).toBe(11);
+      expect(offCenterCount(end!)).toBe(1);
+      const done = pullPlug(end!);
+      expect(done.status).toBe('cleared');
+      expect(isPerfectShift(done)).toBe(false);
       checked++;
     }
     expect(checked).toBe(1022);
   });
 
-  it('第 2～10 钳每个偏位（抽 3 个种子）：烧穿 → 倒带回到那一钳之前 → 夹正中通关', () => {
+  it('第 1 钳夹偏后，第 2～11 钳任一钳再夹偏（抽 3 个种子）：钳数当场不够 → 第 12 钳烧穿 → 倒带回到第二次夹偏之前 → 夹正中通关', () => {
     for (const seed of [1, 42, 'museum']) {
       for (let at = 2; at <= 10; at++) {
-        let s = createNight2(seed);
+        let s = step(createNight2(seed), 511); // 第 1 钳夹偏 1 台：用掉唯一的容错
+        expect(isWinnable(s)).toBe(true);
         while (s.probes + 1 < at) s = step(s, midpointClamp(s)!);
         const before = s;
-        const mid = midpointClamp(before)!;
-        for (let k = before.lo; k < before.hi; k++) {
+        for (let k = before.lo; k < before.hi; k += Math.max(1, Math.floor(litCount(before) / 7))) {
           if (isBalanced(before, k)) continue;
-          let cur = step(before, k);
-          expect(isWinnable(cur)).toBe(false);
-          // 收不到 1 台：剩下的钳用完后再下一钳就烧穿。
+          const cur = step(before, k);
+          if (isWinnable(cur)) continue; // 奇数段上偏 2 台有时仍够（见下一条）
           const burnt = playMidpoint(cur);
           expect(litCount(burnt)).toBeGreaterThan(1);
           expect(burnt.fault).toBe('probeBurnt');
-          expect(burnt.probes).toBe(11);
+          expect(burnt.probes).toBe(12);
+          expect(NIGHT2_FAULT_ENDING[burnt.fault!]).toBe('BE-07');
           const back = rewindNight2(burnt);
           expect(back.wastedProbe).toBe(at);
           expect([back.lo, back.hi, back.probes]).toEqual([before.lo, before.hi, before.probes]);
           expect(back.sealedLog).toEqual(before.sealedLog);
           expect(back.readings).toEqual(before.readings);
           const end = playMidpoint(back);
-          expect(end.probes).toBe(10);
+          expect(end.probes).toBe(11);
           expect(pullPlug(end).status).toBe('cleared');
         }
-        expect(mid).toBe(before.lo + (before.hi - before.lo + 1) / 2 - 1);
       }
+    }
+  });
+
+  it('开局两钳都夹偏必烧穿：钳数当场不够，倒带回到第二次夹偏之前', () => {
+    for (const seed of [3, 'b3']) {
+      let s = step(createNight2(seed), 1); // 左 1 台：剩 1023 台，还要 10 钳，正好用完容错
+      expect(isWinnable(s)).toBe(true);
+      s = step(s, s.lo); // 再偏：剩 1022 台，只剩 9 钳
+      expect(isWinnable(s)).toBe(false);
+      expect(offCenterCount(s)).toBe(2);
+      const burnt = playMidpoint(s);
+      expect(burnt.fault).toBe('probeBurnt');
+      expect(burnt.probes).toBe(12);
+      const back = rewindNight2(burnt);
+      expect(back.wastedProbe).toBe(2);
+      expect(back.probes).toBe(1);
+      expect(offCenterCount(back)).toBe(1);
     }
   });
 
   it('倒带后重夹同一钳，读数完全一样', () => {
     let s = createNight2(99);
-    s = step(s, 300);
-    const first = s.readings[0]!;
+    s = step(s, 300); // 第一次夹偏：容错用掉
+    s = step(s, s.lo + 3); // 第二次夹偏：不够了
+    const second = s.readings[1]!;
     while (litCount(s) > 1 && s.status === 'searching') s = step(s, midpointClamp(s)!);
     if (litCount(s) > 1) s = probe(s, midpointClamp(s)!);
     expect(s.fault).toBe('probeBurnt');
     const back = rewindNight2(s);
-    expect(back.probes).toBe(0);
-    const again = probe(back, 300).pending!;
-    expect(again).toEqual(first);
+    expect(back.probes).toBe(1);
+    expect(back.wastedProbe).toBe(2);
+    const again = probe(back, second.k).pending!;
+    expect(again).toEqual(second);
   });
 });
 

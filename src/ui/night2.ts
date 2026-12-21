@@ -21,6 +21,17 @@
  * - 氛围拨杆（WO-13）：工具条最左，和第一夜同一只；原地换「深夜值班 / 科技馆断电夜」，现场原样保留，
  *   换台闪一下、滑出纸条，地址栏同步 `?skin=`；盖章演出中、档案层打开时不响应。
  *
+ * - 新手引导与防误导（WO-14 插队单）：
+ *   · 开机字幕后先做 8 台测试柜校准（2 × 4，编号醒目，3 钳，019 便利贴分三步带），右上角可「老值班员跳过自检」；
+ *     守则第 3 页有「重开 8 台试手校准」（有现场时按两次）。自检通过后自动进 1024 台正式巡检，守则翻到第 3 页
+ *     （跳过则翻到第 2 页）；
+ *   · 冷却表在正式巡检第 1 钳之前待机；翻阅守则时暂停（手机：抽屉打开；桌面：点守则里的东西，点控制台恢复）；
+ *   · 仪表台顶部常驻步骤条；左右台数相等时标牌亮绿「正中对齐」；夹偏一行现场注记；钳数不够时琥珀色预警条 +
+ *     「回退至夹偏前」；
+ *   · 灯阵左侧行首号标尺、悬停 #编号气泡、悬停 / 聚焦闸刀时虚线预览将被封存的一半；
+ *   · 拔电源真护盖两步（先掀开，再拔；做别的操作自动合盖）；巡检车跑起来后可「叫停巡检车」撤回它摸过的步数；
+ *   · 守则夹 4 枚索引贴（封面 / 总则与下钳 / 核验回声 / 登记表），贴在守则夹顶部一排。
+ *
  * 本文件顶层导出的纯函数不碰 DOM，供 Vitest 在 node 环境里单测。
  */
 import {
@@ -36,21 +47,31 @@ import {
   type TextKey,
 } from '../engine/gameState';
 import {
+  NIGHT2_CALIBRATION_COLS,
   NIGHT2_ENDING_IDS,
   NIGHT2_GRID,
   answerKnock,
   cartRemark,
   cartStep,
   clampCounts,
+  finishCalibration,
+  isBalanced,
+  isPerfectShift,
   isValidClamp,
+  isWinnableNow,
   knockCabinet,
   litCount,
   night2Ending,
+  offCenterCount,
   presentSeal,
   probe,
   pullPlug,
+  recallCart,
   rewindNight2,
+  rewindToWinnable,
   seal,
+  skipCalibration,
+  startCalibration,
   tickNight2,
   type CartRemark,
   type ClampSide,
@@ -130,11 +151,16 @@ export function noticePage(n: Night2Notice): string | null {
   switch (n) {
     case 'sealFirst':
     case 'nothingToSeal':
+    case 'calibrateCenter':
+    case 'calibrateHot':
       return 'seal';
     case 'onlyOne':
     case 'nothingToPresent':
     case 'noSuchRow':
+    case 'calibratePlugEarly':
       return 'verify';
+    case 'cartHalted':
+      return 'cart';
     default:
       return null;
   }
@@ -190,10 +216,98 @@ export function night2SkinLocked(view: { readonly ending: boolean; readonly laye
   return view.ending || view.layer !== null;
 }
 
-export function hasLiveNight2(s: Pick<Night2State, 'status' | 'probes' | 'sealedLog' | 'struck'>, deaths: number): boolean {
+export function hasLiveNight2(s: Pick<Night2State, 'phase' | 'status' | 'probes' | 'sealedLog' | 'struck'>, deaths: number): boolean {
+  if (s.phase === 'calibration') return deaths > 0; // 试手校准不算现场
   if (s.status === 'cleared') return false;
   return deaths > 0 || s.probes > 0 || s.sealedLog.length > 0 || s.struck.length > 0;
 }
+
+// ─────────────────────────── WO-14 · 新手引导（纯函数） ───────────────────────────
+
+/** 常驻步骤条：1 选位下钳 / 2 核对并处理读数 / 3 断电收尾。 */
+export function night2Step(s: Pick<Night2State, 'lo' | 'hi' | 'pending'>): 1 | 2 | 3 {
+  if (s.pending) return 2;
+  return litCount(s) === 1 ? 3 : 1;
+}
+
+/** 校准阶段 019 便利贴说到哪一步：第 1 钳 / 第 1 次封存 / 收尾 / 自检通过。 */
+export type CalibrationCue = 'step1' | 'step2' | 'step3' | 'passed';
+
+export function calibrationCue(s: Pick<Night2State, 'status' | 'probes' | 'pending' | 'sealedLog'>): CalibrationCue {
+  if (s.status === 'cleared') return 'passed';
+  if (s.sealedLog.length === 0) return s.pending ? 'step2' : 'step1';
+  return 'step3';
+}
+
+/**
+ * 校准第 1 次封存时只亮正确的那只闸刀（另一只置灰）：左边偏热 → 拉右闸；左边正常 → 拉左闸。
+ * 校准没有回声，读数一定是真的；其余时候（含正式巡检）返回 null，闸刀照常两只都能拉。
+ */
+export function guidedLever(s: Pick<Night2State, 'phase' | 'pending' | 'sealedLog'>): ClampSide | null {
+  if (s.phase !== 'calibration' || !s.pending || s.sealedLog.length > 0) return null;
+  return s.pending.verdict === 'hot' ? 'right' : 'left';
+}
+
+/** 冷却表为什么不走：待机（开机前、校准、正式巡检第 1 钳之前）/ 翻阅守则；在走时为 null。 */
+export type CoolingPause = 'idle' | 'book' | null;
+
+export function coolingPause(v: {
+  readonly booted: boolean;
+  readonly phase: Night2State['phase'];
+  readonly clockStarted: boolean;
+  /** 手机（≤ 900px，守则是底部抽屉）还是桌面。 */
+  readonly narrow: boolean;
+  readonly folderOpen: boolean;
+  /** 桌面：点了守则里的东西、还没回到控制台。 */
+  readonly bookHold: boolean;
+}): CoolingPause {
+  if (!v.booted || v.phase === 'calibration' || !v.clockStarted) return 'idle';
+  if (v.narrow ? v.folderOpen : v.bookHold) return 'book';
+  return null;
+}
+
+/**
+ * 拔电源的真护盖：护盖合着时按一下只掀开；掀开后再按才拔。做别的操作（other）自动合盖。
+ * 返回按完之后护盖开没开、这一下要不要真的拔。
+ */
+export function plugCoverStep(coverOpen: boolean, press: 'plug' | 'other'): { coverOpen: boolean; pull: boolean } {
+  if (press === 'other') return { coverOpen: false, pull: false };
+  return coverOpen ? { coverOpen: false, pull: true } : { coverOpen: true, pull: false };
+}
+
+/** 灯阵左侧标尺：每一行第一台的编号（32 × 32 时是 1、33、…、993）。 */
+export function rulerLabels(size: number, cols: number): number[] {
+  const out: number[] = [];
+  for (let n = 1; n <= size; n += cols) out.push(n);
+  return out;
+}
+
+/** 最近一钳是不是夹偏了：是就返回这一夜（现场还算数的）一共夹偏了几钳，供仪表台写一行注记。 */
+export function offCenterNote(s: Pick<Night2State, 'readings' | 'history'>): number | null {
+  const i = s.readings.length - 1;
+  const r = s.readings[i];
+  const before = s.history[i];
+  if (!r || !before || isBalanced(before, r.k)) return null;
+  return offCenterCount(s);
+}
+
+/** 钳数不够的琥珀色预警：正式巡检中、按现场明牌算剩下的钳不够收到 1 台时亮起。 */
+export function showShortWarning(s: Pick<Night2State, 'phase' | 'status' | 'lo' | 'hi' | 'probes' | 'budget' | 'pending'>): boolean {
+  return s.phase === 'patrol' && s.status === 'searching' && !isWinnableNow(s);
+}
+
+/** 进正式巡检时守则默认翻到哪一页：做完校准 → 第 3 页（下钳与封存图解）；跳过 → 第 2 页（总则）。 */
+export function patrolFolderPage(fromCalibration: boolean): 'seal' | 'general' {
+  return fromCalibration ? 'seal' : 'general';
+}
+
+/** 守则夹 4 枚索引贴：文字键与翻到的页。 */
+export const NIGHT2_TABS: readonly { readonly key: TextKey; readonly page: string }[] = [
+  { key: 'n2.tab.cover', page: 'cover' },
+  { key: 'n2.tab.general', page: 'general' },
+  { key: 'n2.tab.verify', page: 'verify' },
+  { key: 'n2.tab.patrol', page: 'patrol' },
+];
 
 // ─────────────────────────── 控制台 ───────────────────────────
 
@@ -201,8 +315,12 @@ const BOOT_MS = 1600;
 const BOOT_MS_REDUCED = 700;
 const TICK_MS = 250;
 const MAX_STEP_MS = 1000;
-/** 巡检车摸一台的间隔。 */
-const CART_STEP_MS = 280;
+/** 巡检车摸一台的间隔（WO-14：放慢一点，留出按「叫停巡检车」的时间）。 */
+const CART_STEP_MS = 450;
+/** 自检通过的字条停留多久，再切进正式巡检。 */
+const CAL_PASS_MS = 1400;
+/** 守则夹变成底部抽屉的宽度（与样式表同一条线）。 */
+const NARROW_QUERY = '(max-width: 900px)';
 /** 驳回成立后，第七条原文停留多久。 */
 const OVERRULE_MS = 4500;
 const EXIT_CONFIRM_MS = 3000;
@@ -238,6 +356,8 @@ export interface Night2Options {
   onSave?(report: Night2Report): void;
   /** 「回主控大厅」确认后调用；不传则不显示这个按钮。 */
   onExit?(): void;
+  /** 开局先做 8 台测试柜校准（WO-14），默认开；传 false 直接进正式巡检。 */
+  readonly calibration?: boolean;
 }
 
 export interface Night2Handle {
@@ -263,7 +383,10 @@ function reducedMotion(): boolean {
 }
 
 export function mountNight2(host: HTMLElement, initial: Night2State, options: Night2Options): Night2Handle {
-  let s = initial;
+  // WO-14：一张全新的正式巡检现场，开机字幕后先做 8 台测试柜校准
+  const calibrateFirst =
+    options.calibration !== false && initial.phase === 'patrol' && initial.status === 'searching' && !hasLiveNight2(initial, 0);
+  let s = calibrateFirst ? startCalibration(initial.seed) : initial;
   /** 语言（WO-10C）与氛围（WO-13）都可以在值班中途拨，现场原样保留。 */
   const ctx: { locale: Locale; skin: Skin } = { locale: options.locale ?? 'zh-CN', skin: options.skin };
   const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, ctx, params);
@@ -284,6 +407,16 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   let badgeFlipped = false;
   let printed = false;
   let showTimers: number[] = [];
+  /** WO-14：拔电源护盖、巡检车出发前的现场（叫停用）、自检通过的过场、桌面翻守则暂停、重开校准的二次确认。 */
+  let coverOpen = false;
+  let cartStart: Night2State | null = null;
+  let calPassing = false;
+  let bookHold = false;
+  let replayConfirm = false;
+  let replayTimer = 0;
+  let quietTurn = false;
+  const narrowMq = typeof window.matchMedia === 'function' ? window.matchMedia(NARROW_QUERY) : null;
+  const narrow = (): boolean => narrowMq?.matches ?? false;
 
   const root = el('div', 's0 n2');
   root.dataset.skin = ctx.skin;
@@ -372,16 +505,43 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const grid = el('div', 'n2-grid');
   grid.dataset.testid = 'n2-matrix';
   grid.setAttribute('role', 'img');
-  grid.style.setProperty('--cols', String(NIGHT2_GRID));
+  // WO-14：灯阵左侧行首号标尺 + 悬停 #编号气泡
+  const gridWrap = el('div', 'n2-grid-wrap');
+  const ruler = el('div', 'n2-ruler');
+  ruler.setAttribute('aria-hidden', 'true');
+  const tip = el('span', 'n2-tip');
+  tip.setAttribute('aria-hidden', 'true');
+  tip.hidden = true;
+  gridWrap.append(ruler, grid, tip);
+  const gridHint = el('p', 'n2-grid-hint');
   const cells: HTMLElement[] = [];
   const cellCache: string[] = [];
-  for (let n = 1; n <= s.size; n++) {
-    const c = el('i', 'n2-cell');
-    c.dataset.n = String(n);
-    cells.push(c);
-    cellCache.push('');
-    grid.append(c);
+  /** 按当前阶段重建灯阵（校准 8 台 2 × 4、带编号；正式巡检 1024 台 32 × 32、带行首标尺）。 */
+  function buildGrid(): void {
+    const cal = s.phase === 'calibration';
+    const cols = cal ? NIGHT2_CALIBRATION_COLS : NIGHT2_GRID;
+    grid.dataset.phase = s.phase;
+    gridWrap.dataset.phase = s.phase;
+    grid.style.setProperty('--cols', String(cols));
+    cells.length = 0;
+    cellCache.length = 0;
+    const nodes: HTMLElement[] = [];
+    for (let n = 1; n <= s.size; n++) {
+      const c = el('i', 'n2-cell');
+      c.dataset.n = String(n);
+      if (cal) c.textContent = String(n);
+      cells.push(c);
+      cellCache.push('');
+      nodes.push(c);
+    }
+    grid.replaceChildren(...nodes);
+    const rows = rulerLabels(s.size, cols);
+    ruler.style.setProperty('--rows', String(rows.length));
+    ruler.replaceChildren(...(cal ? [] : rows.map((n) => el('span', 'n2-ruler-no', String(n)))));
+    ruler.hidden = cal;
+    tip.hidden = true;
   }
+  buildGrid();
   const nameplate = el('p', 'n2-nameplate');
   // 交班后柜门自己弹开（WO-12）
   const cabinet = el('div', 'n2-cabinet');
@@ -409,17 +569,22 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const badgeLine = el('p', 'n2-badge-line');
   const keepLine = el('p', 'n2-cabinet-keep');
   cabinet.append(cabinetTitle, cabinetOpenLine, tape, tapeLine, badgeLine, badge, keepLine);
-  matrixInner.append(litLine, grid, nameplate, cabinet);
+  matrixInner.append(litLine, gridWrap, gridHint, nameplate, cabinet);
 
   // 仪表台
   const [gaugeCard, gaugeTitle, gaugeInner] = panel('gauge');
+  // WO-14：常驻步骤条
+  const stepBar = el('p', 'n2-stepbar');
+  stepBar.dataset.testid = 'n2-step';
   const clampBox = el('div', 'n2-clamp');
   const clampAt = el('p', 'n2-clamp-at');
   clampAt.dataset.testid = 'n2-clamp-at';
   const counts = el('p', 'n2-counts');
   const countLeft = el('span', 'n2-count-left');
   const countRight = el('span', 'n2-count-right');
-  counts.append(countLeft, countRight);
+  const countMid = el('span', 'n2-count-mid');
+  countMid.dataset.testid = 'n2-centered';
+  counts.append(countLeft, countMid, countRight);
   const slider = el('input', 'n2-slider');
   slider.type = 'range';
   slider.step = '1';
@@ -439,7 +604,10 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const budgetText = el('span', 'n2-budget-text');
   const budgetTicks = el('span', 'n2-ticks');
   budgetTicks.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < s.budget; i++) budgetTicks.append(el('i'));
+  function buildTicks(): void {
+    budgetTicks.replaceChildren(...Array.from({ length: s.budget }, () => el('i')));
+  }
+  buildTicks();
   budget.append(budgetText, budgetTicks);
   probeRow.append(probeBtn, budget);
   clampBox.append(clampAt, counts, slider, nudgeRow, probeRow);
@@ -451,6 +619,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   reading.setAttribute('aria-live', 'polite');
   const figures = el('p', 'n2-figures');
   meter.append(meterTitle, reading, figures);
+  const offNote = el('p', 'n2-offcenter');
+  offNote.dataset.testid = 'n2-offcenter';
 
   const levers = el('div', 'n2-levers');
   const sealLeft = button('n2-lever', 'n2-seal-left');
@@ -469,13 +639,23 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   overrule.dataset.testid = 'n2-overrule';
   const cleared = el('p', 'n2-cleared');
   cleared.dataset.testid = 'n2-cleared';
+  // WO-14：钳数不够时的琥珀色预警条 +「回退至夹偏前」
+  const warnBox = el('div', 'n2-warn');
+  warnBox.dataset.testid = 'n2-warn';
+  warnBox.setAttribute('role', 'alert');
+  const warnText = el('p', 'n2-warn-text');
+  const warnBtn = button('n2-warn-go', 'n2-warn-rewind');
+  warnBox.append(warnText, warnBtn);
 
   const plugBox = el('div', 'n2-plug-box');
   const plugCover = el('span', 'n2-plug-cover');
   plugCover.setAttribute('aria-hidden', 'true');
   const plug = button('n2-plug', 'n2-plug');
-  plugBox.append(plugCover, plug);
-  gaugeInner.append(clampBox, meter, levers, noticeBox, overrule, cleared, plugBox);
+  const plugArmed = el('p', 'n2-plug-armed');
+  plugArmed.dataset.testid = 'n2-plug-armed';
+  plugArmed.setAttribute('role', 'status');
+  plugBox.append(plugArmed, plugCover, plug);
+  gaugeInner.append(stepBar, clampBox, meter, offNote, levers, noticeBox, warnBox, overrule, cleared, plugBox);
 
   // 记录台
   const [recordCard, recordTitle, recordInner] = panel('record');
@@ -508,6 +688,18 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   knock.append(knockLine, knockBtn);
   recordInner.append(logBox, cart, knock);
 
+  // WO-14：校准阶段顶部的 019 便利贴 + 右上角「老值班员跳过自检」
+  const calNote = el('div', 'n2-calnote');
+  calNote.dataset.testid = 'n2-calnote';
+  const calHead = el('div', 'n2-calnote-head');
+  const calTitle = el('p', 'n2-calnote-title');
+  const calSkip = button('n2-cal-skip', 'n2-cal-skip');
+  calHead.append(calTitle, calSkip);
+  const calText = el('p', 'n2-calnote-text');
+  calText.setAttribute('aria-live', 'polite');
+  calNote.append(calHead, calText);
+  bays.prepend(calNote);
+
   // 交接班打印机（WO-12，与第一夜同一台）
   const printer = el('div', 'printer n2-printer');
   printer.hidden = true;
@@ -525,11 +717,33 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     context: () => ({
       locale: ctx.locale,
       skin: ctx.skin,
-      patrol: { probes: s.probes, seals: s.sealedLog.length, cleared: s.status === 'cleared' },
+      // 校准阶段不往登记表上记；满分交班时签退栏盖章（WO-14）
+      patrol:
+        s.phase === 'patrol'
+          ? { probes: s.probes, seals: s.sealedLog.length, cleared: s.status === 'cleared', perfect: isPerfectShift(s) }
+          : undefined,
     }),
     t,
-    onTurn: () => sound('page'),
+    onTurn: () => {
+      if (!quietTurn) sound('page');
+      queueMicrotask(paintFolderExtras);
+    },
   });
+  // WO-14：守则夹 4 枚索引贴（顶部一排） + 第 3 页「重开 8 台试手校准」
+  const folderBody = folder.node.querySelector<HTMLElement>('.folder-body') ?? folder.node;
+  const folderPaper = folder.node.querySelector<HTMLElement>('.paper');
+  const tabs = el('nav', 'n2-tabs');
+  tabs.dataset.testid = 'n2-tabs';
+  const tabButtons = NIGHT2_TABS.map((tab) => {
+    const b = button('n2-tab', `n2-tab-${tab.page}`);
+    b.dataset.page = tab.page;
+    b.addEventListener('click', () => turnFolderTo(tab.page, false));
+    tabs.append(b);
+    return b;
+  });
+  const replay = button('n2-replay', 'n2-replay');
+  // 重开校准放在索引贴下面、纸页上面：放到页码条下面会把折角顶到「下一页」上，挡住点击
+  folderBody.prepend(tabs, replay);
   desk.classList.add('has-folder');
   desk.append(bays, folder.scrim, folder.node);
 
@@ -603,7 +817,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     return !wall.hidden || !debrief.hidden;
   }
   function locked(): boolean {
-    return !booted || ending !== null || cartRunning || s.status !== 'searching' || layerOpen();
+    return !booted || ending !== null || cartRunning || calPassing || s.status !== 'searching' || layerOpen();
   }
 
   function paintCells(): void {
@@ -618,22 +832,43 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     }
   }
 
+  function pause(): CoolingPause {
+    return coolingPause({
+      booted,
+      phase: s.phase,
+      clockStarted: s.clockStarted,
+      narrow: narrow(),
+      folderOpen: folder.isOpen(),
+      bookHold,
+    });
+  }
+
   function paintCooling(): void {
     const ratio = s.coolingTotalMs > 0 ? s.coolingMs / s.coolingTotalMs : 0;
     const low = booted && s.status !== 'cleared' && ratio < LOW_COOLING_RATIO;
+    const why = s.status === 'cleared' ? null : pause();
     coolLabel.textContent = t('n2.cooling');
     coolClock.textContent = formatClock(s.coolingMs);
     coolFill.style.width = `${Math.round(ratio * 100)}%`;
     cooling.dataset.low = String(low);
     cooling.dataset.safe = String(s.status === 'cleared');
+    cooling.dataset.pause = why ?? 'none';
     coolState.textContent = t(
-      s.status === 'cleared' ? 'n2.cooling.safe' : !booted ? 'n2.cooling.idle' : low ? 'n2.cooling.low' : 'n2.cooling.running',
+      s.status === 'cleared'
+        ? 'n2.cooling.safe'
+        : why === 'idle'
+          ? 'n2.cooling.idle'
+          : why === 'book'
+            ? 'n2.cooling.book'
+            : low
+              ? 'n2.cooling.low'
+              : 'n2.cooling.running',
     );
   }
 
   let logSig = '';
   function paintLog(): void {
-    const sig = [ctx.skin, ctx.locale, s.sealedLog.length, s.struck.length, selectedRow, locked(), s.wastedProbe, s.pending?.index ?? -1].join('|');
+    const sig = [ctx.skin, ctx.locale, s.phase, s.sealedLog.length, s.struck.length, selectedRow, locked(), s.wastedProbe, s.pending?.index ?? -1].join('|');
     if (sig === logSig) return;
     logSig = sig;
     logTitle.textContent = t('n2.log.title');
@@ -682,6 +917,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     root.dataset.cart = cartRunning ? 'running' : 'idle';
     root.dataset.knocked = String(s.knocked);
     root.dataset.booted = String(booted);
+    root.dataset.phase = s.phase;
     root.dataset.locale = ctx.locale;
     root.lang = ctx.locale;
     paintTools();
@@ -695,7 +931,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     paintCooling();
     paintExit();
 
-    matrixTitle.textContent = t('n2.bay.matrix');
+    const cal = s.phase === 'calibration';
+    matrixTitle.textContent = t(cal ? 'n2.cal.matrix' : 'n2.bay.matrix');
     gaugeTitle.textContent = t('n2.bay.gauge');
     recordTitle.textContent = t('n2.bay.log');
     matrixCard.dataset.state = s.status === 'cleared' ? 'solved' : 'live';
@@ -705,7 +942,26 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     litLine.textContent = s.status === 'cleared' ? t('n2.lit.done', { lo: s.lo }) : n === 1 ? t('n2.lit.one', { lo: s.lo }) : t('n2.lit', { count: n, lo: s.lo, hi: s.hi });
     grid.setAttribute('aria-label', t('n2.matrix.label', { count: n, lo: s.lo, hi: s.hi }));
     nameplate.textContent = t('n2.nameplate');
+    nameplate.hidden = cal;
+    gridHint.textContent = t('n2.grid.hint');
+    gridHint.hidden = s.status !== 'searching' || litCount(s) < 2;
+    grid.dataset.armed = String(s.pending !== null);
     paintCells();
+
+    // 步骤条与校准便利贴（WO-14）
+    stepBar.hidden = s.status !== 'searching';
+    const stepNo = night2Step(s);
+    stepBar.dataset.step = String(stepNo);
+    stepBar.textContent = t(`n2.step.${stepNo}` as TextKey);
+    calNote.hidden = !cal;
+    if (cal) {
+      const cue = calibrationCue(s);
+      calNote.dataset.cue = cue;
+      calTitle.textContent = t('n2.cal.title');
+      calText.textContent = t(cue === 'passed' ? 'n2.cal.passed' : (`n2.cal.${cue}` as TextKey));
+      calSkip.textContent = t('n2.cal.skip');
+      calSkip.disabled = !booted || calPassing || ending !== null || layerOpen();
+    }
 
     // 钳子
     const k = clampK;
@@ -715,6 +971,11 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       clampAt.textContent = t('n2.clamp.at', { k });
       countLeft.textContent = t('n2.clamp.left', { n: left });
       countRight.textContent = t('n2.clamp.right', { n: right });
+      // 正中对齐：左右台数相等（奇数段相差 1 台也算正中）时标牌亮绿。只是明牌反馈，没有「一键居中」
+      const centered = isBalanced(s, k);
+      counts.dataset.centered = String(centered);
+      countMid.textContent = centered ? `· ${t('n2.clamp.centered')}` : '';
+      countMid.hidden = !centered;
       slider.min = String(s.lo);
       slider.max = String(Math.max(s.lo, s.hi - 1));
       slider.value = String(k);
@@ -722,6 +983,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       clampAt.textContent = t('n2.clamp.none');
       countLeft.textContent = '';
       countRight.textContent = '';
+      countMid.textContent = '';
+      counts.dataset.centered = 'false';
     }
     counts.hidden = k === null;
     slider.hidden = k === null;
@@ -734,6 +997,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     });
     probeBtn.textContent = t('n2.probe');
     probeBtn.disabled = locked();
+    if (budgetTicks.children.length !== s.budget) buildTicks();
     budgetText.textContent = t('n2.probes', { used: s.probes, limit: s.budget });
     [...budgetTicks.children].forEach((tick, i) => tick.classList.toggle('used', i < s.probes));
     budget.dataset.used = String(s.probes);
@@ -756,6 +1020,11 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     }
     meter.dataset.verdict = r ? r.verdict : 'none';
 
+    // 夹偏注记（WO-14）：只说发生了什么，不扣分、不拦人
+    const off = s.status === 'searching' && !cal ? offCenterNote(s) : null;
+    offNote.hidden = off === null;
+    offNote.textContent = off === null ? '' : off <= 1 ? t('n2.offcenter.first') : t('n2.offcenter.more', { n: off });
+
     // 闸刀：读数挂着时写出各自封存哪一段（这是钳位推出的明牌，不是读数真假）
     if (r) {
       sealLeft.textContent = t('n2.seal.left', { from: s.lo, to: r.k });
@@ -764,8 +1033,13 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       sealLeft.textContent = t('n2.seal.leftIdle');
       sealRight.textContent = t('n2.seal.rightIdle');
     }
-    sealLeft.disabled = locked();
-    sealRight.disabled = locked();
+    // 校准：第 1 钳之前闸刀不解锁；第 1 次封存只亮正确的那一只（WO-14）
+    const guide = guidedLever(s);
+    const calFirstClamp = cal && s.probes === 0 && !r;
+    sealLeft.disabled = locked() || calFirstClamp || guide === 'right';
+    sealRight.disabled = locked() || calFirstClamp || guide === 'left';
+    sealLeft.dataset.guide = String(guide === 'left');
+    sealRight.dataset.guide = String(guide === 'right');
     levers.dataset.armed = String(r !== null);
 
     notice.textContent = s.notice ? t(noticeKey(s.notice)) : '';
@@ -779,19 +1053,35 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     const showOverrule = performance.now() < overruleUntil && s.status === 'searching';
     overrule.hidden = !showOverrule;
     overrule.textContent = t('n2.overrule');
-    cleared.hidden = s.status !== 'cleared';
+    cleared.hidden = s.status !== 'cleared' || cal;
     cleared.textContent = t('n2.cleared');
-    plug.textContent = t('n2.plug');
-    plug.disabled = locked();
+    // 真护盖（WO-14）：合着时按钮写「掀开护盖」，掀开后才是「拔电源」
+    plugBox.dataset.cover = coverOpen ? 'open' : 'shut';
+    plug.textContent = t(coverOpen ? 'n2.plug' : 'n2.plug.open');
+    plug.dataset.cover = coverOpen ? 'open' : 'shut';
+    plug.disabled = locked() || (cal && s.sealedLog.length === 0);
     plugCover.textContent = t('n2.plug.cover');
+    plugArmed.hidden = !coverOpen;
+    plugArmed.textContent = coverOpen ? t('n2.plug.armed') : '';
+
+    // 钳数不够的预警（WO-14）
+    const short = showShortWarning(s) && ending === null;
+    warnBox.hidden = !short;
+    warnText.textContent = t('n2.warn.short', { over: s.budget + 1 });
+    warnBtn.textContent = t('n2.warn.rewind');
+    warnBtn.disabled = locked();
 
     paintLog();
 
     cartName.textContent = t('n2.cart.name');
     cartLine.textContent = remark ? t(remarkKey(remark)) : '';
     cartLine.dataset.remark = remark ?? 'none';
-    cartBtn.textContent = t(cartRunning ? 'n2.cart.running' : 'n2.cart.go');
-    cartBtn.disabled = locked();
+    cart.hidden = cal; // 校准阶段没有巡检车
+    presentRow.hidden = cal;
+    cartBtn.textContent = t(cartRunning ? 'n2.cart.stop' : 'n2.cart.go');
+    cartBtn.dataset.running = String(cartRunning);
+    // 巡检车跑起来以后，「叫停巡检车」一直能按
+    cartBtn.disabled = cartRunning ? ending !== null : locked();
 
     knock.hidden = !s.knocked;
     knockLine.textContent = t('n2.knock.line');
@@ -803,6 +1093,32 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     if (!wall.hidden) paintWall();
     deck.setFan(fanLevel(s, booted, ending !== null));
     folder.paint(0);
+    paintFolderExtras();
+  }
+
+  /** 索引贴的字、当前页高亮；第 3 页才露出「重开 8 台试手校准」。 */
+  function paintFolderExtras(): void {
+    const page = folderPaper?.dataset.pageId ?? '';
+    tabs.setAttribute('aria-label', t('n2.tabs'));
+    NIGHT2_TABS.forEach((tab, i) => {
+      const b = tabButtons[i]!;
+      b.textContent = t(tab.key);
+      b.setAttribute('aria-current', String(tab.page === page));
+    });
+    replay.hidden = page !== 'seal' || s.phase === 'calibration' || s.status === 'cleared';
+    replay.textContent = t(replayConfirm ? 'n2.cal.replay.confirm' : 'n2.cal.replay');
+    replay.dataset.confirm = String(replayConfirm);
+    replay.disabled = locked();
+  }
+
+  /** 把守则翻到某一页：quiet 时不出翻页声；抽屉原来合着就还合着（只换页）。 */
+  function turnFolderTo(page: string, quiet: boolean): void {
+    const wasOpen = folder.isOpen();
+    quietTurn = quiet;
+    folder.openAt(page);
+    quietTurn = false;
+    if (!wasOpen && (quiet || !narrow())) folder.setOpen(false);
+    paintFolderExtras();
   }
 
   function paintCabinet(): void {
@@ -833,7 +1149,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       card.dataset.filed = String(slot.filed);
       const [, stamp, caption] = card.children as unknown as [HTMLElement, HTMLElement, HTMLElement];
       stamp.textContent = slot.filed ? t(slot.title) : t('wall.empty');
-      caption.textContent = slot.filed ? t(slot.caption) : '';
+      caption.textContent = slot.filed ? t(slot.caption, { over: s.budget + 1 }) : '';
       caption.hidden = !slot.filed;
     });
   }
@@ -847,7 +1163,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       endingLayer.dataset.phase = 'stamp';
       const keys = endingKeys(ending.id);
       endingStamp.textContent = t(keys.title);
-      endingCaption.textContent = t(keys.caption);
+      endingCaption.textContent = t(keys.caption, { over: s.budget + 1 });
       endingRewind.textContent = t('ending.rewind');
       endingFiled.dataset.filed = ending.filing;
       endingFiled.textContent =
@@ -1023,10 +1339,12 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   function paintExit(): void {
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
     exit.dataset.confirm = String(exitConfirm);
-    exit.setAttribute('aria-disabled', String(ending !== null || cartRunning || layerOpen()));
+    exit.setAttribute('aria-disabled', String(ending !== null || layerOpen()));
   }
   exit.addEventListener('click', () => {
-    if (!options.onExit || ending !== null || cartRunning || layerOpen()) return;
+    // WO-14：巡检车跑着时也能回大厅（先把它叫停）
+    if (!options.onExit || ending !== null || layerOpen()) return;
+    if (cartRunning) haltCart();
     if (hasLiveNight2(s, deaths) && !exitConfirm) {
       exitConfirm = true;
       paintExit();
@@ -1051,6 +1369,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     const now = performance.now();
     for (const cue of deriveNight2Cues(prev, next, ctx.skin)) sound(cue);
     if (action) remark = cartRemark(prev, next);
+    if (action) coverOpen = false; // 做了任何一步操作，护盖自动合上
     if (next.struck.length > prev.struck.length) overruleUntil = now + OVERRULE_MS;
     if (next.sealedLog !== prev.sealedLog || next.pending === null) selectedRow = null;
     clampK = clampAfter(next, clampK);
@@ -1064,11 +1383,60 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       paintEnding();
       persist();
     }
-    if (next.status === 'cleared' && prev.status !== 'cleared') {
+    if (next.status === 'cleared' && prev.status !== 'cleared' && next.phase === 'calibration') {
+      // 自检通过：便利贴写「自检通过」，停一下再切进 1024 台正式巡检
+      calPassing = true;
+      showTimers.push(
+        window.setTimeout(() => {
+          calPassing = false;
+          enterPatrol(finishCalibration(s), true);
+        }, CAL_PASS_MS),
+      );
+    } else if (next.status === 'cleared' && prev.status !== 'cleared') {
       stopCart();
       persist();
       startClearedShow();
     }
+    paint();
+  }
+
+  /** 切进正式巡检（WO-14）：换灯阵、换计数表格数，守则翻到第 3 页（做完校准）或第 2 页（跳过）。 */
+  function enterPatrol(next: Night2State, fromCalibration: boolean): void {
+    s = next;
+    clampK = clampAfter(s, null);
+    selectedRow = null;
+    remark = cartRemark(null, s);
+    coverOpen = false;
+    replayConfirm = false;
+    buildGrid();
+    buildTicks();
+    turnFolderTo(patrolFolderPage(fromCalibration), true);
+    paint();
+  }
+
+  /** 重开 8 台试手校准（WO-14）：本班还没下过正式钳时直接重开；有现场时按两次，清掉本班进度。 */
+  function replayCalibration(): void {
+    if (locked() || s.phase === 'calibration') return;
+    if (hasLiveNight2(s, 0) && !replayConfirm) {
+      replayConfirm = true;
+      window.clearTimeout(replayTimer);
+      replayTimer = window.setTimeout(() => {
+        replayConfirm = false;
+        paintFolderExtras();
+      }, EXIT_CONFIRM_MS);
+      paintFolderExtras();
+      return;
+    }
+    window.clearTimeout(replayTimer);
+    replayConfirm = false;
+    s = startCalibration(s.seed);
+    clampK = clampAfter(s, null);
+    selectedRow = null;
+    remark = cartRemark(null, s);
+    coverOpen = false;
+    buildGrid();
+    buildTicks();
+    folder.setOpen(false);
     paint();
   }
 
@@ -1092,14 +1460,27 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
 
   function stopCart(): void {
     cartRunning = false;
+    cartStart = null;
     window.clearTimeout(cartTimer);
+  }
+
+  /** 叫停巡检车（WO-14）：它这一趟摸过的钳与封存全部撤回，冷却余量照走。 */
+  function haltCart(): void {
+    if (!cartRunning) return;
+    const start = cartStart;
+    stopCart();
+    if (start) commit(recallCart(start, s), true);
+    else paint();
   }
 
   function cartTick(): void {
     if (!cartRunning) return;
     const next = cartStep(s);
     const done = next === s || next.status !== 'searching' || next.pending !== null || litCount(next) < 2 || next.notice !== null;
-    if (done) cartRunning = false;
+    if (done) {
+      cartRunning = false;
+      cartStart = null;
+    }
     commit(next, true);
     if (!done) cartTimer = window.setTimeout(cartTick, CART_STEP_MS);
     else paint();
@@ -1125,6 +1506,13 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       return;
     }
     if (document.hidden) return; // 切到别的页面时暂停冷却
+    // WO-14：待机（校准、第 1 钳之前）与翻阅守则时不走字
+    const why = pause();
+    if (why !== null) {
+      if (cooling.dataset.pause !== why) paintCooling();
+      if (!overrule.hidden && now >= overruleUntil) paint();
+      return;
+    }
     const next = tickNight2(s, step);
     if (next.status !== s.status || next.knocked !== s.knocked) {
       commit(next, false); // 出事（冷却归零）或开始敲门：整块重画
@@ -1145,13 +1533,16 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   // ── 交互 ──
   function act(next: Night2State): void {
     if (locked()) return;
+    coverOpen = false; // 做了别的操作（含只给提示的拒绝），护盖自动合上
     commit(next, true);
+    paint();
   }
 
   function setClamp(k: number | null): void {
     if (k === null || locked() || s.pending) return;
     if (!isValidClamp(s, k) || k === clampK) return;
     clampK = k;
+    coverOpen = false;
     paint();
   }
 
@@ -1173,7 +1564,70 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   const sealSide = (side: ClampSide) => () => act(seal(s, side));
   sealLeft.addEventListener('click', sealSide('left'));
   sealRight.addEventListener('click', sealSide('right'));
-  plug.addEventListener('click', () => act(pullPlug(s)));
+  // 真护盖：第 1 下掀开，第 2 下才拔（WO-14）
+  plug.addEventListener('click', () => {
+    if (locked()) return;
+    const step = plugCoverStep(coverOpen, 'plug');
+    if (step.pull) {
+      act(pullPlug(s));
+      return;
+    }
+    coverOpen = step.coverOpen;
+    sound('toggle');
+    paint();
+  });
+  warnBtn.addEventListener('click', () => {
+    if (locked()) return;
+    const back = rewindToWinnable(s);
+    if (back === s) return;
+    sound('rewind');
+    commit(back, true);
+  });
+  calSkip.addEventListener('click', () => {
+    if (!booted || calPassing || ending !== null || layerOpen() || s.phase !== 'calibration') return;
+    sound('toggle');
+    enterPatrol(skipCalibration(s), false);
+  });
+  replay.addEventListener('click', () => replayCalibration());
+  // 悬停 / 聚焦闸刀：灯阵上虚线预览将被封存变暗的那一半（WO-14）
+  for (const lever of [sealLeft, sealRight]) {
+    const show = () => (grid.dataset.preview = lever.dataset.side!);
+    const hide = () => delete grid.dataset.preview;
+    lever.addEventListener('pointerenter', show);
+    lever.addEventListener('focus', show);
+    lever.addEventListener('pointerleave', hide);
+    lever.addEventListener('blur', hide);
+  }
+  // 灯阵悬停气泡：#编号
+  grid.addEventListener('pointerover', (e) => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('.n2-cell');
+    if (!cell || e.pointerType === 'touch') return;
+    tip.textContent = `#${cell.dataset.n}`;
+    // 灯阵外框（.n2-grid-wrap）是定位容器，格子的 offset 就是相对它的
+    tip.style.left = `${cell.offsetLeft + cell.offsetWidth / 2}px`;
+    tip.style.top = `${cell.offsetTop}px`;
+    tip.hidden = false;
+  });
+  grid.addEventListener('pointerleave', () => (tip.hidden = true));
+  // 翻阅守则暂停（桌面）：点守则里的东西 → 暂停；点控制台任何地方 → 恢复
+  folder.node.addEventListener(
+    'click',
+    () => {
+      if (narrow() || !booted) return;
+      bookHold = true;
+      paintCooling();
+    },
+    true,
+  );
+  bays.addEventListener(
+    'pointerdown',
+    () => {
+      if (!bookHold) return;
+      bookHold = false;
+      paintCooling();
+    },
+    true,
+  );
   present.addEventListener('click', () => act(presentSeal(s, selectedRow ?? -1)));
   knockBtn.addEventListener('click', () => act(answerKnock(s)));
   noticeBook.addEventListener('click', () => {
@@ -1181,11 +1635,17 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     if (page) folder.openAt(page);
   });
   cartBtn.addEventListener('click', () => {
+    if (cartRunning) {
+      haltCart(); // WO-14：叫停巡检车
+      return;
+    }
     if (locked()) return;
     if (s.pending || litCount(s) < 2) {
       act(cartStep(s)); // 只会给提示（先处理读数 / 只剩一台）
       return;
     }
+    coverOpen = false;
+    cartStart = s;
     cartRunning = true;
     paint();
     cartTick();
@@ -1217,8 +1677,11 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     const focus = document.activeElement;
     const free = !focus || focus === document.body || folder.node.contains(focus);
     if (!free) return;
-    if (e.key === 'ArrowRight') folder.turn(1);
-    else if (e.key === 'ArrowLeft') folder.turn(-1);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (!narrow()) bookHold = true; // 翻守则也算翻阅
+      folder.turn(e.key === 'ArrowRight' ? 1 : -1);
+      paintCooling();
+    }
   });
 
   paint();

@@ -34,6 +34,13 @@ import {
 } from '../src/engine/night2';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
+/** 夹正中收完 1024 台要的钳数（WO-14：上限 11 = 10 + 1 钳容错）。 */
+const NEED = 10;
+
+/** 冷却表已经开始走字的现场（WO-14：正式巡检第 1 钳之前冷却表待机，这里直接跳过起表那一步）。 */
+function clocked(s: Night2State): Night2State {
+  return { ...s, clockStarted: true };
+}
 
 /** 按读数封存「正常」的那一段。 */
 function sealNormal(s: Night2State): Night2State {
@@ -100,17 +107,17 @@ describe('第二夜 · 6 个结局判定', () => {
     const paths: Record<string, Night2State> = {
       'BE-07': delegateToCart(fresh),
       'BE-08': seal(probe(fresh, 512), probe(fresh, 512).pending!.verdict === 'hot' ? 'left' : 'right'),
-      'BE-09': tickNight2(fresh, NIGHT2_COOLING_MS),
+      'BE-09': tickNight2(clocked(fresh), NIGHT2_COOLING_MS),
       'BE-10': seal(echoScene(7), 'left'),
       'BE-11': pullPlug(fresh),
-      'BE-12': answerKnock(tickNight2(fresh, NIGHT2_KNOCK_AT_MS)),
+      'BE-12': answerKnock(tickNight2(clocked(fresh), NIGHT2_KNOCK_AT_MS)),
     };
     for (const [id, s] of Object.entries(paths)) expect(night2Ending(s), id).toBe(id);
   });
 });
 
 describe('第二夜 · 回声计划', () => {
-  it('每个种子 1–2 条回声，钳号在第 3 钳到第 10 钳之间、互不相同；同种子同计划', () => {
+  it('每个种子 1–2 条回声，钳号在第 4 钳到第 10 钳之间（WO-14：前 3 钳必是真读数）、互不相同；同种子同计划', () => {
     const counts = new Set<number>();
     const seen = new Set<number>();
     for (const seed of SEEDS) {
@@ -120,18 +127,20 @@ describe('第二夜 · 回声计划', () => {
       expect(new Set(plan).size).toBe(plan.length);
       for (const at of plan) {
         expect(at).toBeGreaterThanOrEqual(NIGHT2_ECHO_FROM_PROBE);
-        expect(at).toBeLessThanOrEqual(NIGHT2_PROBE_BUDGET);
+        expect(at).toBeLessThanOrEqual(NEED);
         seen.add(at);
       }
       expect(echoPlan(seed)).toEqual(plan);
       expect(createNight2(seed).echoAt).toEqual(plan);
     }
     expect(counts).toEqual(new Set([1, 2]));
-    expect(seen.size).toBe(NIGHT2_PROBE_BUDGET - NIGHT2_ECHO_FROM_PROBE + 1); // 3～10 都可能轮到
+    expect(NIGHT2_ECHO_FROM_PROBE).toBe(4);
+    expect(seen.size).toBe(NEED - NIGHT2_ECHO_FROM_PROBE + 1); // 4～10 都可能轮到
   });
 
-  it('上限不到 3 钳的小现场没有回声；可以手动关闭回声', () => {
-    expect(echoPlan(1, 2)).toEqual([]);
+  it('不到 4 钳的小现场没有回声；可以手动关闭回声', () => {
+    expect(echoPlan(1, 3)).toEqual([]);
+    expect(createNight2(1, { size: 8, budget: 3 }).echoAt).toEqual([]);
     expect(createNight2(1, { size: 4, budget: 2 }).echoAt).toEqual([]);
     expect(createNight2(1, { echoAt: [] }).echoAt).toEqual([]);
   });
@@ -177,13 +186,13 @@ describe('第二夜 · 举证只认规则（第七条）', () => {
     return { s, echoes };
   }
 
-  it('300 个种子夹正中：每条回声都可举证且只冲突一行，每条真读数都不可举证；整夜仍 10 钳通关', () => {
+  it('300 个种子夹正中：每条回声都可举证且只冲突一行，每条真读数都不可举证；整夜仍 10 钳通关（容错那 1 钳没动）', () => {
     let total = 0;
     for (const seed of SEEDS) {
       const { s, echoes } = audit(seed, null);
       total += echoes;
       expect(echoes).toBe(createNight2(seed).echoAt.length);
-      expect(s.probes).toBe(NIGHT2_PROBE_BUDGET);
+      expect(s.probes).toBe(NEED);
       expect(s.struck).toHaveLength(echoes);
       const done = pullPlug(s);
       expect(done.status).toBe('cleared');
@@ -259,10 +268,11 @@ describe('第二夜 · 举证只认规则（第七条）', () => {
 
   it('每个钳号的回声只来一次：烧穿倒带回到回声钳号之前，再走到那一钳是真读数', () => {
     let s = createNight2(21, { echoAt: [4] });
-    for (let i = 0; i < 3; i++) s = step(s, midpointClamp(s)!);
+    for (let i = 0; i < 2; i++) s = step(s, midpointClamp(s)!);
+    s = step(s, s.lo); // 第 3 钳夹偏：用掉唯一的容错
     s = probe(s, midpointClamp(s)!);
     expect(isEcho(s.pending!, s.sealedLog)).toBe(true);
-    s = step(refute(s), s.lo); // 驳回后第 4 钳故意夹偏
+    s = step(refute(s), s.lo); // 驳回后第 4 钳再夹偏：钳数不够了
     while (s.status === 'searching' && litCount(s) > 1) s = step(s, midpointClamp(s)!);
     expect(s.fault).toBe('probeBurnt');
 
@@ -277,8 +287,21 @@ describe('第二夜 · 举证只认规则（第七条）', () => {
 });
 
 describe('第二夜 · 冷却余量与敲柜门', () => {
+  it('正式巡检第 1 钳之前、校准阶段都不走字（WO-14：待机）；第 1 钳下去起表，巡检车摸第 1 台也算', () => {
+    const fresh = createNight2(1);
+    expect(fresh.clockStarted).toBe(false);
+    expect(tickNight2(fresh, 60_000)).toBe(fresh);
+    const first = probe(fresh, 512);
+    expect(first.clockStarted).toBe(true);
+    expect(tickNight2(first, 1000).coolingMs).toBe(NIGHT2_COOLING_MS - 1000);
+    expect(cartStep(fresh).clockStarted).toBe(true);
+    // 驳回回声、倒带都不会把表停回去
+    const back = rewindNight2(pullPlug(first));
+    expect(back.clockStarted).toBe(true);
+  });
+
   it('只在巡检中走字；过半那一刻开始敲；归零 → #BE-09', () => {
-    let s = createNight2(1);
+    let s = clocked(createNight2(1));
     s = tickNight2(s, NIGHT2_KNOCK_AT_MS - 1);
     expect(s.knocked).toBe(false);
     s = tickNight2(s, 1);
@@ -305,13 +328,14 @@ describe('第二夜 · 冷却余量与敲柜门', () => {
   it('通关后停表；其他出事倒带不改冷却余量', () => {
     const done = pullPlug(playMidpoint(createNight2(4)));
     expect(tickNight2(done, 60_000)).toBe(done);
-    const half = tickNight2(createNight2(4), 1000);
+    const half = tickNight2(clocked(createNight2(4)), 1000);
+    expect(half.coolingMs).toBe(NIGHT2_COOLING_MS - 1000);
     const early = rewindNight2(pullPlug(half));
     expect(early.coolingMs).toBe(half.coolingMs);
   });
 
   it('没敲之前「过去看看」不存在；敲过之后按下 → #BE-12，倒带只清故障，按钮仍在', () => {
-    const quiet = tickNight2(createNight2(2), 1000);
+    const quiet = tickNight2(clocked(createNight2(2)), 1000);
     expect(answerKnock(quiet)).toBe(quiet);
     const knocking = tickNight2(quiet, NIGHT2_KNOCK_AT_MS);
     const gone = answerKnock(knocking);
@@ -336,14 +360,15 @@ describe('第二夜 · 冷却余量与敲柜门', () => {
 });
 
 describe('第二夜 · 巡检车 7 号', () => {
-  it('开局交给巡检车：300 个种子（含有回声计划的）都在第 11 台烧穿，不会被回声截成 #BE-10', () => {
+  it('开局交给巡检车：300 个种子（含有回声计划的）都在第 12 台烧穿，不会被回声截成 #BE-10', () => {
     for (const seed of SEEDS) {
       const s = delegateToCart(createNight2(seed));
       expect(s).toMatchObject({ status: 'fault', fault: 'probeBurnt', probes: NIGHT2_PROBE_BUDGET + 1 });
       expect(s.struck).toEqual([]);
       expect(s.sealedLog.every((e, i) => e.from === i + 1 && e.to === i + 1)).toBe(true); // 一台一台摸
       const back = rewindNight2(s);
-      expect(back).toMatchObject({ lo: 1, hi: 1024, probes: 0, wastedProbe: 1 });
+      // 第 1 台还在容错之内（剩 1023 台、10 钳正好够），倒带落在钳数开始不够的第 2 台之前
+      expect(back).toMatchObject({ lo: 2, hi: 1024, probes: 1, wastedProbe: 2 });
       expect(pullPlug(playMidpoint(back)).status).toBe('cleared');
     }
   });
@@ -361,12 +386,13 @@ describe('第二夜 · 巡检车 7 号', () => {
     for (const seed of SEEDS.slice(0, 80)) {
       let s = createNight2(seed);
       s = step(s, midpointClamp(s)!);
-      s = step(s, s.lo); // 第 2 钳夹偏
+      s = step(s, s.lo); // 第 2 钳夹偏：容错用掉
+      s = step(s, s.lo); // 第 3 钳再夹偏：不够了
       while (s.status === 'searching' && litCount(s) > 1) s = step(s, midpointClamp(s)!);
       expect(s.fault).toBe('probeBurnt');
       expect(s.struck.length).toBe(s.echoAt.length); // 夹偏后回声照样来，照样驳回
       const back = rewindNight2(s);
-      expect(back).toMatchObject({ probes: 1, wastedProbe: 2 });
+      expect(back).toMatchObject({ probes: 2, wastedProbe: 3 });
       expect(back.struck).toEqual([]);
       expect(back.echoesHeard).toEqual(s.echoesHeard);
       for (const e of back.struck) expect(e.row).toBeLessThan(back.sealedLog.length);
@@ -380,7 +406,8 @@ describe('第二夜 · 巡检车 7 号', () => {
     const handed = delegateToCart(s);
     expect(handed.fault).toBe('probeBurnt');
     const back = rewindNight2(handed);
-    expect(back).toMatchObject({ lo: s.lo, hi: s.hi, probes: s.probes, wastedProbe: s.probes + 1 });
+    // 巡检车摸的第 1 台还在容错之内；第 2 台起钳数不够，倒带落在那一台之前
+    expect(back).toMatchObject({ lo: s.lo + 1, hi: s.hi, probes: s.probes + 1, wastedProbe: s.probes + 2 });
   });
 
   it('只剩 2 台时从第一台夹就是正中：巡检车收到 1 台后停下，不替你拔电源', () => {
@@ -427,8 +454,8 @@ describe('第二夜 · 巡检车 7 号', () => {
 
 describe('第二夜 · 出事与通关后新操作一律不改现场', () => {
   it('presentSeal / tickNight2 / answerKnock / cartStep / delegateToCart', () => {
-    const bad = pullPlug(tickNight2(createNight2(2), NIGHT2_KNOCK_AT_MS));
-    const done = pullPlug(playMidpoint(tickNight2(createNight2(2), NIGHT2_KNOCK_AT_MS)));
+    const bad = pullPlug(tickNight2(clocked(createNight2(2)), NIGHT2_KNOCK_AT_MS));
+    const done = pullPlug(playMidpoint(tickNight2(clocked(createNight2(2)), NIGHT2_KNOCK_AT_MS)));
     for (const s of [bad, done]) {
       for (const next of [presentSeal(s, 0), tickNight2(s, 1000), answerKnock(s), cartStep(s), delegateToCart(s)]) {
         expect(next).toBe(s);

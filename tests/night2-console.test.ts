@@ -43,7 +43,7 @@ const BANNED_CASE_SENSITIVE = /\bXOR\b|万能件|反相件|串联件|并联件/;
 const NIGHT_ONLY = /机房|值班员|供氧|氧气|防爆门|隔离门|死亡|机柜|同事|伪声|调度|门禁对讲|焦味/;
 const SKINS: Skin[] = ['night-shift', 'museum'];
 const PARAMS = {
-  count: 3, total: 6, lo: 1, hi: 1024, k: 512, n: 7, from: 1, to: 512, used: 2, limit: 10,
+  count: 3, total: 6, lo: 1, hi: 1024, k: 512, n: 7, from: 1, to: 512, used: 2, limit: 11, over: 12,
   celsius: '41.3', load: 92, probe: 3, page: 3, clock: '05:12', name: '科技馆断电夜',
 };
 const say = (key: TextKey, skin: Skin) => resolveText(key, { locale: 'zh-CN', skin }, PARAMS);

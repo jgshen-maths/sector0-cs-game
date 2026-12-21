@@ -117,6 +117,7 @@ async function readSave(page: Page): Promise<Record<string, any>> {
 async function waitBooted(page: Page): Promise<void> {
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
+  await skipSelfTest(page); // WO-14：整夜回归从 1024 台正式巡检开始
 }
 
 async function lohi(page: Page): Promise<[number, number]> {
@@ -205,6 +206,21 @@ const SAVE_B2_CLEARED = JSON.stringify({
   nights: { 'night-1': { cleared: true, bestMs: 431_000, collected: ['BE-01'] } },
 });
 
+
+/** WO-14：开机后先是 8 台试手校准，点「老值班员跳过自检」进 1024 台正式巡检。 */
+async function skipSelfTest(page: Page): Promise<void> {
+  await page.getByTestId('n2-cal-skip').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-phase', 'patrol');
+}
+
+/** WO-14：拔电源有真护盖——第 1 下掀开，第 2 下才拔。 */
+async function pullPlug(page: Page): Promise<void> {
+  const plug = page.getByTestId('n2-plug');
+  await plug.click();
+  await expect(plug).toHaveAttribute('data-cover', 'open');
+  await plug.click();
+}
+
 test('中文整夜：大厅下 B3 → 深夜值班出事 → 读数挂着拨到科技馆（现场不变）→ 科技馆交班 → 复盘档案 → 回电梯厅', async ({ page }, testInfo) => {
   test.setTimeout(150_000);
   const width = testInfo.project.use.viewport!.width;
@@ -244,7 +260,7 @@ test('中文整夜：大厅下 B3 → 深夜值班出事 → 读数挂着拨到�
   await shot(page, width, '02-b3-night-shift');
 
   // 出一次事：盖章演出中拨杆不响应
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(root).toHaveAttribute('data-ending', 'BE-11');
   await expect(sw).toHaveAttribute('aria-disabled', 'true');
   await sw.dispatchEvent('click'); // aria-disabled 的按钮 Playwright 不肯点，直接派发一次点击：确实不响应
@@ -295,7 +311,7 @@ test('中文整夜：大厅下 B3 → 深夜值班出事 → 读数挂着拨到�
   report.probes.push(probes);
   expect(probes).toBeLessThanOrEqual(10);
   await expect(page.getByTestId('n2-lit')).toContainText('只剩');
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(root).toHaveAttribute('data-status', 'cleared');
   await expect(page.locator('.n2-cell.sealed')).toHaveCount(1024);
   await expect(page.getByTestId('n2-cleared')).toHaveText('最后一盏灯熄了，库房里的风扇也停了下来。');
@@ -397,7 +413,7 @@ test('英文整夜：?lang=en&skin=museum 开局 → 中途拨回深夜值班 �
 
   await settleReading(page);
   await solveToOne(page);
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(root).toHaveAttribute('data-status', 'cleared');
   const ghost = (await lohi(page))[0];
   const cabinet = page.getByTestId('n2-cabinet');
