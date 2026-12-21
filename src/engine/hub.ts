@@ -29,7 +29,7 @@ export interface NightFloor {
 export const NIGHTS: readonly NightFloor[] = [
   { id: 'night-1', number: 1, built: true },
   { id: 'night-2', number: 2, built: true }, // WO-13 第二夜封版：B3 从大厅开放
-  { id: 'night-3', number: 3, built: false },
+  { id: 'night-3', number: 3, built: false, preview: true }, // WO-16 第三夜施工中：只有直链 ?night=3 进得去，大厅 B4 仍是线路检修中（WO-20 封版）
   { id: 'night-4', number: 4, built: false },
 ];
 

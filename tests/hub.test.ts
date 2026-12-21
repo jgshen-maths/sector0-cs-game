@@ -75,9 +75,9 @@ describe('楼层表与结局编号', () => {
     expect(all).toEqual(Array.from({ length: 24 }, (_, i) => `BE-${String(i + 1).padStart(2, '0')}`));
   });
 
-  it('第二夜封版（WO-13）：前两夜施工完成、没有预览夜；新档仍要先交完 B2', () => {
+  it('第二夜封版（WO-13）：前两夜施工完成；WO-16 起第三夜是施工预览夜；新档仍要先交完 B2', () => {
     expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2']);
-    expect(NIGHTS.filter((n) => n.preview)).toEqual([]);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-3']);
     expect(canEnter(emptySave(), 'night-2')).toBe(false);
   });
 });
@@ -265,7 +265,8 @@ describe('路由与开局皮肤', () => {
     expect(parseRoute('?seed=')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=2')).toEqual({ view: 'night', night: 'night-2' }); // WO-13 起第二夜已封版
     expect(parseRoute('?night=night-2&skin=museum')).toEqual({ view: 'night', night: 'night-2' });
-    expect(parseRoute('?night=3')).toEqual({ view: 'hall' });
+    expect(parseRoute('?night=3')).toEqual({ view: 'night', night: 'night-3' }); // WO-16 第三夜施工预览：直链可进
+    expect(parseRoute('?night=4')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=9')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=abc&seed=x')).toEqual({ view: 'night', night: 'night-1' });
     const future: NightFloor[] = NIGHTS.map((n) => ({ ...n, built: true }));
