@@ -9,7 +9,12 @@
  * 也不替玩家数孔——灯箱上唯一的标记是玩家自己修过的那一个孔。`tests/night3-console.test.ts` 扫源码守着。
  *
  * 版面：顶部状态条 → 台面三块（电报机与托盘 / 拼接台与修孔灯箱 / 墙上三路通道面板）+ 交接本 + 电键；
- * 盖章层（3 秒，下方原样印出译码机刚打的东西）→ 0.5 秒倒带。墙上面板是可用的基础版，材质与声光留给 WO-17。
+ * 盖章层（3 秒，下方原样印出译码机刚打的东西）→ 0.5 秒倒带。
+ *
+ * 墙上面板（WO-17）：铆钉墙板 + 一机一排闸刀座（灯泡四态、待命刻字）、总闸翻牌（满格「咔」）、
+ * 整块面板共用的一只预警灯与一根互等预警条（滴答三档）；补发铃响了一次，收报机那一排微微亮一下（不写字）；
+ * 手机上拼接台顶上一条「墙上灯」镜子。预警灯、预警条与滴答**只看 `gridlockMs`**，四台机器的灯只看自己的杆子——
+ * 不标出谁在等谁。面板的三个声音走两夜共用的扬声器（电报机、纸带与盖章的声音是 WO-19）。
  */
 import {
   BAD_ENDING_DURATION_MS,
@@ -25,6 +30,7 @@ import {
 import {
   GRIDLOCK_MS,
   MACHINES,
+  breakerFull,
   MACHINE_NEEDS,
   NIGHT3_ENDING_IDS,
   POWER_CAPACITY,
@@ -51,7 +57,9 @@ import {
 } from '../engine/night3';
 import { TAPE_COLS, TAPE_ROWS, TELEGRAM_COUNT, type Holes, type NoteId, type PrintLine, type Strip } from '../engine/telegraph';
 import type { BgmMood } from '../engine/bgm';
+import type { CueId } from '../engine/feedback';
 import type { BgmPlayer } from './bgm';
+import { createSoundDeck } from './audio';
 import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
 
 // ─────────────────────────── 纯函数（不碰 DOM） ───────────────────────────
@@ -172,6 +180,59 @@ export function night3Mood(s: Night3State, booted: boolean, endingShown: boolean
   return ringing(s) ? 'tense' : 'calm';
 }
 
+// ── 墙上面板的声光（WO-17）：只读杆子、总闸格数与预警条走了多久，不读「谁在等谁」 ──
+
+export type GridlockStage = 0 | 1 | 2 | 3;
+
+/** 预警条分三档：前一半、再 2 秒、最后 2 秒（0 = 没在走）。 */
+export function gridlockStage(ms: number): GridlockStage {
+  if (!(ms > 0)) return 0;
+  if (ms < GRIDLOCK_MS / 2) return 1;
+  if (ms < GRIDLOCK_MS - 2000) return 2;
+  return 3;
+}
+
+/** 预警滴答落在哪些时刻（毫秒）：一开始走就滴一下，前一半每 1 秒、再 2 秒每 0.5 秒、最后 2 秒每 0.25 秒；走满那一刻不滴（那是盖章）。 */
+export const GRIDLOCK_TICKS: readonly number[] = (() => {
+  const points: number[] = [1];
+  for (let ms = 1000; ms < GRIDLOCK_MS / 2; ms += 1000) points.push(ms);
+  for (let ms = GRIDLOCK_MS / 2; ms < GRIDLOCK_MS - 2000; ms += 500) points.push(ms);
+  for (let ms = GRIDLOCK_MS - 2000; ms < GRIDLOCK_MS; ms += 250) points.push(ms);
+  return points;
+})();
+
+/** 预警条从 prevMs 走到 nextMs，跨过了几个滴答点（归零或倒退为 0）。 */
+export function gridlockTicks(prevMs: number, nextMs: number): number {
+  if (!(nextMs > prevMs)) return 0;
+  return GRIDLOCK_TICKS.filter((p) => p > prevMs && p <= nextMs).length;
+}
+
+/** 补发铃响了一次（补发次数加一）：收报机那一排要微微亮一下。 */
+export function bellRang(prev: Night3State, next: Night3State): boolean {
+  return next.tape.resends > prev.tape.resends;
+}
+
+/** 两帧现场之间墙上面板该响的声音：闸刀拉上 / 放下、总闸满格「咔」、预警滴答（科技馆换木鱼）。 */
+export function night3PanelCues(prev: Night3State, next: Night3State, skin: Skin): CueId[] {
+  const cues: CueId[] = [];
+  let up = false;
+  let down = false;
+  for (const m of MACHINES) {
+    next.levers[m].forEach((x, i) => {
+      const was = prev.levers[m][i] === true;
+      if (x && !was) up = true;
+      if (!x && was) down = true;
+    });
+  }
+  if (up) cues.push('n3.leverUp');
+  if (down) cues.push('n3.leverDown');
+  if (next.status !== 'fault' && breakerFull(next.levers) && !breakerFull(prev.levers)) cues.push('n3.full');
+  if (next.status === 'working' && gridlockTicks(prev.gridlockMs, next.gridlockMs) > 0) {
+    cues.push(skin === 'museum' ? 'n3.tickSoft' : 'n3.tick');
+  }
+  return cues;
+}
+
 /** 结局入柜：新的记一张，已有的「此档案已在柜中」。 */
 export function fileNight3Ending(
   collected: readonly Night3EndingId[],
@@ -191,13 +252,17 @@ const EXIT_CONFIRM_MS = 3000;
 const KEY_COVER_MS = 3000;
 const RETUNE_MS = 320;
 const SKIN_NOTE_MS = 2400;
+/** 补发铃响完，收报机那一排微亮多久。 */
+export const BECKON_MS = 1600;
 
 export interface Night3Options {
   readonly skin: Skin;
   readonly locale?: Locale;
   readonly bgm?: BgmPlayer;
   readonly collected?: readonly Night3EndingId[];
-  onPrefs?(prefs: { readonly locale: Locale; readonly skin: Skin; readonly music: boolean }): void;
+  /** 扬声器静音偏好（两夜共用 `save.muted`，WO-17 起第三夜也有扬声器）。 */
+  readonly muted?: boolean;
+  onPrefs?(prefs: { readonly locale: Locale; readonly skin: Skin; readonly music: boolean; readonly muted: boolean }): void;
   onExit?(): void;
 }
 
@@ -236,6 +301,9 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   let booted = false;
   let coverOpen = false;
   let coverTimer = 0;
+  let beckon = false;
+  let beckonTimer = 0;
+  let fullKicks = 0;
 
   const root = el('div', 's0 n3');
   root.dataset.skin = ctx.skin;
@@ -264,6 +332,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   const lang = createLangSwitch();
   const music = createMusicButton();
   music.node.hidden = !bgm;
+  const speaker = button('speaker', 'speaker');
   const skinSwitch = button('skin-switch', 'skin-switch');
   skinSwitch.setAttribute('role', 'switch');
   const skinLabel = el('span', 'skin-label');
@@ -278,7 +347,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   skinTrack.append(...skinOpts, skinKnob);
   skinSwitch.append(skinLabel, skinTrack);
   const tools = el('div', 'bar-tools');
-  tools.append(skinSwitch, lang.node, music.node, exit);
+  tools.append(skinSwitch, lang.node, music.node, speaker, exit);
   bar.append(plate, archive, stage, tools);
   const skinNote = el('p', 'skin-note');
   skinNote.dataset.testid = 'skin-note';
@@ -335,6 +404,28 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
 
   // 拼接台与修孔灯箱
   const [boardCard, boardTitle, boardInner] = bay('board');
+  // 手机上的「墙上灯」镜子（≤ 900px 才显示）：只复述墙上已经亮着的灯、总闸格数与预警条
+  const mirror = el('div', 'n3-mirror');
+  mirror.dataset.testid = 'n3-mirror';
+  const mirrorTitle = el('span', 'n3-mirror-title');
+  const mirrorLamps = el('span', 'n3-mirror-lamps');
+  const mirrorLampEls = MACHINES.map((m) => {
+    const lamp = el('span', 'n3-mirror-lamp');
+    lamp.dataset.mirror = m;
+    const bulb = el('i', 'n3-bulb');
+    bulb.setAttribute('aria-hidden', 'true');
+    const name = el('span', 'n3-mirror-name');
+    lamp.append(bulb, name);
+    mirrorLamps.append(lamp);
+    return { m, lamp, name };
+  });
+  const mirrorBreaker = el('span', 'n3-mirror-breaker');
+  const mirrorMeter = el('span', 'n3-gridlock-meter n3-mirror-meter');
+  mirrorMeter.setAttribute('aria-hidden', 'true');
+  const mirrorFill = el('i');
+  mirrorMeter.append(mirrorFill);
+  const toPanel = button('n3-btn n3-jump', 'n3-to-panel');
+  mirror.append(mirrorTitle, mirrorLamps, mirrorBreaker, mirrorMeter, toPanel);
   const boardHead = el('div', 'n3-tray-head');
   const boardName = el('h3', 'n3-sub');
   const boardPlate = el('p', 'n3-plate');
@@ -367,10 +458,17 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   notice.setAttribute('role', 'status');
   const cleared = el('p', 'n3-cleared');
   cleared.dataset.testid = 'n3-cleared';
-  boardInner.append(boardHead, boardPlate, board, sendRow, notice, cleared, lightbox, bell);
+  boardInner.append(mirror, boardHead, boardPlate, board, sendRow, notice, cleared, lightbox, bell);
 
-  // 墙上三路通道面板（基础版；WO-17 做材质与声光）
+  // 墙上三路通道面板（WO-17：铆钉墙板、总预警灯、闸刀座、总闸翻牌、预警条声光）
   const [panelCard, panelTitle, panelInner] = bay('panel');
+  panelInner.classList.add('n3-wall');
+  const wallTop = el('div', 'n3-wall-top');
+  const beacon = el('span', 'n3-beacon');
+  beacon.dataset.testid = 'n3-beacon';
+  beacon.setAttribute('aria-hidden', 'true');
+  const toBoard = button('n3-btn n3-jump', 'n3-to-board');
+  wallTop.append(beacon, toBoard);
   const panelPlate = el('p', 'n3-plate');
   const machinesBox = el('div', 'n3-machines');
   machinesBox.dataset.testid = 'n3-panel';
@@ -381,7 +479,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   const breakerCells = el('span', 'n3-breaker-cells');
   breakerCells.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < POWER_CAPACITY; i++) breakerCells.append(el('i'));
-  breaker.append(breakerText, breakerCells);
+  const breakerFlag = el('span', 'n3-breaker-flag');
+  breakerFlag.dataset.testid = 'n3-breaker-flag';
+  breakerFlag.dataset.kicked = '0';
+  breaker.append(breakerText, breakerCells, breakerFlag);
   const gridlock = el('div', 'n3-gridlock');
   gridlock.dataset.testid = 'n3-gridlock';
   const gridlockText = el('span', 'n3-gridlock-text');
@@ -402,7 +503,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   const keyOpen = el('p', 'n3-key-open');
   keyOpen.setAttribute('role', 'status');
   keyBox.append(keyTitle, keyCover, keyBtn, keyOpen, keyPlate);
-  panelInner.append(panelPlate, machinesBox, meters, keyBox);
+  panelInner.append(wallTop, panelPlate, machinesBox, meters, keyBox);
 
   // ── 开机字幕与盖章层 ──
   const boot = el('div', 'boot');
@@ -625,6 +726,8 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
             row.dataset.machine = m;
             const lamp = machineLamp(s.levers, m, ring);
             row.dataset.lamp = lamp;
+            const bulb = el('i', 'n3-bulb');
+            bulb.setAttribute('aria-hidden', 'true');
             const name = el('span', 'n3-machine-name', t(`n3.machine.${m}` as TextKey));
             const lampText = el('span', 'n3-machine-lamp', t(`n3.lamp.${lamp}` as TextKey));
             const levers = el('span', 'n3-levers');
@@ -645,29 +748,63 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
                   state: t(up ? 'n3.lever.up' : 'n3.lever.down'),
                 }),
               );
+              const slotEl = el('span', 'n3-lever-slot');
+              slotEl.setAttribute('aria-hidden', 'true');
               const knob = el('i', 'n3-lever-knob');
-              knob.setAttribute('aria-hidden', 'true');
-              b.append(knob, el('span', 'n3-lever-lane', t(`n3.lane.${lane}` as TextKey)));
+              slotEl.append(knob);
+              b.append(slotEl, el('span', 'n3-lever-lane', t(`n3.lane.${lane}` as TextKey)));
               levers.append(b);
             });
-            row.append(name, lampText, levers);
+            row.append(bulb, name, lampText, levers);
+            // 待命：收报机拿齐了但电报机不响——刻字说的是它自己的工作方式，不点名别的机器
+            if (lamp === 'standby') row.append(el('span', 'n3-machine-note', t('n3.lamp.standby.note')));
             return row;
           }),
         );
       });
     }
+    machinesBox.querySelector<HTMLElement>('.n3-machine[data-machine="receiver"]')?.setAttribute('data-beckon', String(beckon));
     const used = powerHeld(s.levers);
+    const full = breakerFull(s.levers);
     breaker.dataset.used = String(used);
+    breaker.dataset.full = String(full);
+    breaker.dataset.kick = String(fullKicks);
+    if (breakerFlag.dataset.kicked !== String(fullKicks)) {
+      // 满格「咔」：翻牌重新翻一次（先摘掉动画类、强制回流再挂上）
+      breakerFlag.dataset.kicked = String(fullKicks);
+      breakerFlag.classList.remove('kick');
+      void breakerFlag.offsetWidth;
+      breakerFlag.classList.add('kick');
+    }
     breakerText.textContent = t('n3.breaker', { used, capacity: POWER_CAPACITY });
+    breakerFlag.textContent = full ? t('n3.breaker.full') : '';
+    breakerFlag.dataset.full = String(full);
     Array.from(breakerCells.children).forEach((c, i) => c.classList.toggle('on', i < used));
+    // 镜子：和墙上同一套灯态（只看各自的杆子）
+    mirrorTitle.textContent = t('n3.mirror.title');
+    for (const { m, lamp, name } of mirrorLampEls) {
+      lamp.dataset.lamp = machineLamp(s.levers, m, ring);
+      name.textContent = t(`n3.machine.${m}` as TextKey);
+    }
+    mirrorBreaker.textContent = t('n3.breaker', { used, capacity: POWER_CAPACITY });
+    mirrorBreaker.dataset.full = String(full);
+    toPanel.textContent = t('n3.mirror.toPanel');
+    toBoard.textContent = t('n3.mirror.toBoard');
     paintGridlock();
   }
 
+  /** 预警灯、预警条与镜子里的细条：整块面板共用一只，只看预警条走了多久。 */
   function paintGridlock(): void {
     const ratio = Math.max(0, Math.min(1, s.gridlockMs / GRIDLOCK_MS));
+    const stageNow = String(gridlockStage(s.gridlockMs));
     gridlock.dataset.level = ratio > 0 ? 'on' : 'off';
+    gridlock.dataset.stage = stageNow;
+    beacon.dataset.stage = stageNow;
+    mirror.dataset.stage = stageNow;
     gridlockText.textContent = t('n3.gridlock');
-    gridlockFill.style.width = `${Math.round(ratio * 100)}%`;
+    const width = `${Math.round(ratio * 100)}%`;
+    gridlockFill.style.width = width;
+    mirrorFill.style.width = width;
   }
 
   function paintLog(): void {
@@ -824,6 +961,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     paintHand();
     paintKey();
     paintTools();
+    paintSpeaker();
   }
 
   // ── 状态推进 ──
@@ -832,6 +970,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     const prev = s;
     s = next;
     picked = pickedAfter(s, picked);
+    panelFeedback(prev, next);
     if (next.status === 'fault' && prev.status !== 'fault') {
       const id = night3Ending(next)!;
       const filed = fileNight3Ending(collected, id);
@@ -845,6 +984,38 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     if (next.status === 'cleared') picked = null;
     paint();
   }
+
+  // ── 扬声器与面板声光（WO-17）──
+  const deck = createSoundDeck();
+  if (options.muted) deck.setMuted(true);
+  function sound(cue: CueId): void {
+    root.dataset.cue = cue;
+    deck.play(cue);
+  }
+  function panelFeedback(prev: Night3State, next: Night3State): void {
+    for (const cue of night3PanelCues(prev, next, ctx.skin)) sound(cue);
+    if (breakerFull(next.levers) && !breakerFull(prev.levers) && next.status !== 'fault') fullKicks += 1;
+    if (bellRang(prev, next)) {
+      beckon = true;
+      window.clearTimeout(beckonTimer);
+      beckonTimer = window.setTimeout(() => {
+        beckon = false;
+        paintPanel();
+      }, BECKON_MS);
+    }
+  }
+  function paintSpeaker(): void {
+    root.dataset.audio = deck.status;
+    speaker.hidden = deck.status === 'none';
+    speaker.textContent = t(deck.muted ? 'sound.off' : 'sound.on');
+    speaker.setAttribute('aria-pressed', String(!deck.muted));
+  }
+  speaker.addEventListener('click', () => {
+    deck.unlock();
+    deck.setMuted(!deck.muted);
+    paintSpeaker();
+    prefs();
+  });
 
   /** 玩家做了一步：护盖自己合上，然后推进现场。 */
   function act(next: Night3State): void {
@@ -932,6 +1103,12 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     if (!b) return;
     act(pullLever(s, b.dataset.machine as MachineId, Number(b.dataset.lever)));
   });
+  toPanel.addEventListener('click', () => {
+    panelCard.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  });
+  toBoard.addEventListener('click', () => {
+    boardCard.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  });
   keyCover.addEventListener('click', () => {
     if (locked()) return;
     const step = keyCoverStep(coverOpen, 'key');
@@ -972,7 +1149,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     }, SKIN_NOTE_MS);
   }
   function prefs(): void {
-    options.onPrefs?.({ locale: ctx.locale, skin: ctx.skin, music: bgm?.enabled ?? true });
+    options.onPrefs?.({ locale: ctx.locale, skin: ctx.skin, music: bgm?.enabled ?? true, muted: deck.muted });
   }
   skinSwitch.addEventListener('click', () => {
     if (toolsLocked()) return;
@@ -1000,6 +1177,9 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     prefs();
   });
   const unlockAudio = (): void => {
+    const deckBefore = deck.status;
+    deck.unlock();
+    if (deck.status !== deckBefore) paintSpeaker();
     if (!bgm) return;
     const before = bgm.status;
     bgm.unlock();
@@ -1050,7 +1230,9 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       commit(next);
       return;
     }
+    const prev = s;
     s = next; // 只有计时在走（收报进度、互等预警条）
+    panelFeedback(prev, next); // 预警滴答
     paintGridlock();
   }
 

@@ -4745,7 +4745,68 @@ button:focus-visible {
   background: var(--paper);
 }
 
-/* ── 墙上三路通道面板（基础版） ── */
+/* ── 墙上三路通道面板（WO-17：铆钉墙板 · 闸刀座 · 总闸翻牌 · 预警灯与预警条） ──
+ * 预警灯、预警条整块面板共用一只，只随 gridlockMs 分档；机器灯泡只看自己的杆子（不标出谁在等谁）。
+ * 杆头按通道上色：电 = 琥珀、冷却 = 青、通讯 = 磷绿。闪烁 / 呼吸只用 opacity、box-shadow，不做位移。 */
+.n3-wall {
+  --lane-power: var(--amber);
+  --lane-cooling: #6fd3e0;
+  --lane-comms: var(--phosphor);
+  position: relative;
+  background:
+    radial-gradient(circle at 10px 10px, #5b6168 0 2.5px, #23282c 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #5b6168 0 2.5px, #23282c 3px, transparent 4px),
+    radial-gradient(circle at 10px calc(100% - 10px), #5b6168 0 2.5px, #23282c 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #5b6168 0 2.5px, #23282c 3px, transparent 4px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #101614, #080c0a);
+  border: 1px solid #26332c;
+}
+
+.n3-wall-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 20px;
+}
+
+.n3-beacon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a2a2a, #150c0c 70%);
+  border: 2px solid #2d2320;
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.9);
+}
+
+.n3-beacon[data-stage='1'] {
+  background: radial-gradient(circle at 35% 30%, #ffe0a0, var(--amber) 70%);
+  box-shadow: 0 0 10px var(--amber);
+  animation: n3-blink 1s steps(1, end) infinite;
+}
+
+.n3-beacon[data-stage='2'],
+.n3-beacon[data-stage='3'] {
+  background: radial-gradient(circle at 35% 30%, #ffb3a8, var(--danger) 70%);
+  box-shadow: 0 0 14px var(--danger);
+  animation: n3-blink 0.5s steps(1, end) infinite;
+}
+
+.n3-beacon[data-stage='3'] {
+  animation-duration: 0.25s;
+}
+
+@keyframes n3-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.n3-jump {
+  display: none;
+}
+
 .n3-machines {
   display: flex;
   flex-direction: column;
@@ -4754,17 +4815,53 @@ button:focus-visible {
 
 .n3-machine {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'name lamp' 'levers levers';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'bulb name lamp' 'levers levers levers' 'note note note';
+  align-items: center;
   gap: 6px 8px;
-  padding: 8px;
-  border: 1px solid #1d2b23;
-  background: #08100c;
+  padding: 8px 10px;
+  border: 1px solid #2a3630;
+  background: linear-gradient(180deg, #121a16, #0a100d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.n3-bulb {
+  grid-area: bulb;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2f3833, #101512 70%);
+  border: 1px solid #3a463f;
+}
+
+[data-lamp='partial'] > .n3-bulb {
+  background: radial-gradient(circle at 35% 30%, #ff9a8a, #7a2a22 70%);
+  box-shadow: 0 0 5px rgba(255, 120, 100, 0.5);
+}
+
+[data-lamp='full'] > .n3-bulb {
+  background: radial-gradient(circle at 35% 30%, #c8ffd8, #2ecf62 70%);
+  box-shadow: 0 0 9px #5dff8a;
+}
+
+[data-lamp='standby'] > .n3-bulb {
+  background: radial-gradient(circle at 35% 30%, #ffe0a0, var(--amber) 70%);
+  box-shadow: 0 0 9px var(--amber);
+  animation: n3-standby 1.6s ease-in-out infinite;
+}
+
+@keyframes n3-standby {
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 2px var(--amber);
+  }
 }
 
 .n3-machine-name {
   grid-area: name;
   font-size: 13px;
+  letter-spacing: 0.04em;
   color: var(--phosphor);
 }
 
@@ -4778,12 +4875,41 @@ button:focus-visible {
   color: #5dff8a;
 }
 
+.n3-machine[data-lamp='standby'] {
+  border-color: rgba(255, 176, 0, 0.55);
+}
+
 .n3-machine[data-lamp='standby'] .n3-machine-lamp {
   color: var(--amber);
+  font-weight: 700;
 }
 
 .n3-machine[data-lamp='partial'] .n3-machine-lamp {
   color: #ff9a8a;
+}
+
+.n3-machine-note {
+  grid-area: note;
+  font-size: 11px;
+  color: var(--amber);
+  border-top: 1px dashed rgba(255, 176, 0, 0.35);
+  padding-top: 4px;
+}
+
+/* 补发铃响完：收报机那一排微微亮一下（不写字） */
+.n3-machine[data-beckon='true'] {
+  animation: n3-beckon 1.6s ease-in-out 1;
+}
+
+@keyframes n3-beckon {
+  0%,
+  100% {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 0 rgba(0, 0, 0, 0.5);
+  }
+  40% {
+    border-color: var(--phosphor);
+    box-shadow: inset 0 0 14px rgba(93, 255, 138, 0.25), 0 0 10px rgba(93, 255, 138, 0.35);
+  }
 }
 
 .n3-levers {
@@ -4794,45 +4920,79 @@ button:focus-visible {
 }
 
 .n3-lever {
+  --lane: var(--lane-power);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   min-width: 52px;
-  min-height: 58px;
+  min-height: 62px;
   padding: 6px 4px 4px;
   font: inherit;
   font-size: 11px;
   color: var(--phosphor-dim);
-  background: #0d1512;
-  border: 1px solid #2c3d33;
+  background: linear-gradient(180deg, #161d1a, #0b100e);
+  border: 1px solid #34433b;
   cursor: pointer;
+}
+
+.n3-lever[data-lane='cooling'] {
+  --lane: var(--lane-cooling);
+}
+
+.n3-lever[data-lane='comms'] {
+  --lane: var(--lane-comms);
+}
+
+.n3-lever-slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 14px;
+  height: 34px;
+  background: linear-gradient(90deg, #050706, #1a201d 50%, #050706);
+  border: 1px solid #2a332e;
+  border-radius: 3px;
 }
 
 .n3-lever-knob {
   width: 10px;
-  height: 26px;
-  border-radius: 5px;
-  background: linear-gradient(180deg, #3b4248 0 40%, #6b737a 40% 60%, #3b4248 60%);
-  transform: translateY(6px);
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #6b737a, #3b4248);
+  border-bottom: 3px solid var(--lane);
+  transform: translateY(18px);
   transition: transform 0.12s ease-out;
+}
+
+.n3-lever-lane {
+  color: var(--lane);
+  opacity: 0.75;
 }
 
 .n3-lever[data-up='true'] {
   color: var(--phosphor);
-  border-color: var(--phosphor-dim);
+  border-color: var(--lane);
 }
 
 .n3-lever[data-up='true'] .n3-lever-knob {
-  transform: translateY(-4px);
-  background: linear-gradient(180deg, #ffcf7a 0 40%, var(--amber) 40% 60%, #8a5b16 60%);
+  transform: translateY(1px);
+  background: linear-gradient(180deg, #fff3d6, var(--lane));
+  box-shadow: 0 0 6px var(--lane);
+}
+
+.n3-lever[data-up='true'] .n3-lever-lane {
+  opacity: 1;
 }
 
 .n3-meters {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 8px 10px;
+  background: #060908;
+  border: 1px solid #1d2822;
 }
 
 .n3-breaker,
@@ -4840,6 +5000,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 12px;
 }
@@ -4861,16 +5022,53 @@ button:focus-visible {
   box-shadow: 0 0 6px var(--amber);
 }
 
-.n3-breaker[data-used='3'] .n3-breaker-cells i.on {
-  background: var(--danger);
-  box-shadow: 0 0 6px var(--danger);
+.n3-breaker[data-full='true'] .n3-breaker-cells i.on {
+  background: #ffd27a;
+  box-shadow: 0 0 9px var(--amber);
+}
+
+/* 总闸翻牌：满格时「咔」地翻到「满」（只是预警，第 4 格才跳闸） */
+.n3-breaker-flag {
+  min-width: 34px;
+  min-height: 18px;
+  padding: 1px 6px;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1a1208;
+  background: #2a2f2c;
+  border: 1px solid #3c453f;
+  transform-origin: 50% 0;
+}
+
+.n3-breaker-flag[data-full='true'] {
+  background: var(--amber);
+  border-color: #ffd27a;
+}
+
+.n3-breaker-flag.kick {
+  animation: n3-kick 0.36s ease-out 1;
+}
+
+@keyframes n3-kick {
+  0% {
+    transform: perspective(80px) rotateX(-85deg);
+  }
+  60% {
+    transform: perspective(80px) rotateX(12deg);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 .n3-gridlock-meter {
   flex: 1;
-  max-width: 160px;
-  height: 8px;
-  background: #13201a;
+  min-width: 80px;
+  max-width: 180px;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, #13201a 0 10px, #0f1914 10px 12px);
   border: 1px solid #2c3d33;
 }
 
@@ -4878,11 +5076,72 @@ button:focus-visible {
   display: block;
   height: 100%;
   width: 0;
-  background: var(--danger);
+  background: var(--amber);
 }
 
 .n3-gridlock[data-level='on'] {
+  color: var(--amber);
+}
+
+.n3-gridlock[data-stage='2'],
+.n3-gridlock[data-stage='3'] {
   color: var(--danger);
+}
+
+.n3-gridlock[data-stage='2'] .n3-gridlock-meter i,
+.n3-gridlock[data-stage='3'] .n3-gridlock-meter i,
+.n3-mirror[data-stage='2'] .n3-gridlock-meter i,
+.n3-mirror[data-stage='3'] .n3-gridlock-meter i {
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+
+.n3-gridlock[data-stage='3'] .n3-gridlock-text {
+  animation: n3-blink 0.5s steps(1, end) infinite;
+}
+
+/* ── 手机上的「墙上灯」镜子（≤ 900px 才显示；只复述墙上已经亮着的东西） ── */
+.n3-mirror {
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--phosphor-dim);
+  background: #060908;
+  border: 1px solid #1d2822;
+}
+
+.n3-mirror-title {
+  color: var(--phosphor);
+}
+
+.n3-mirror-lamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.n3-mirror-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.n3-mirror-lamp .n3-bulb {
+  width: 9px;
+  height: 9px;
+}
+
+.n3-mirror-breaker[data-full='true'] {
+  color: var(--amber);
+}
+
+.n3-mirror-meter {
+  min-width: 60px;
+  max-width: 120px;
+  height: 6px;
 }
 
 /* ── 电键：铜底座 + 护盖 ── */
@@ -5013,6 +5272,14 @@ button:focus-visible {
     width: 84px;
     height: 84px;
   }
+
+  .n3-mirror {
+    display: flex;
+  }
+
+  .n3-jump {
+    display: inline-block;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5024,6 +5291,18 @@ button:focus-visible {
 
   .n3-ring[data-on='true']::before {
     animation: none;
+  }
+
+  .n3-beacon,
+  [data-lamp='standby'] > .n3-bulb,
+  .n3-breaker-flag.kick,
+  .n3-gridlock-text {
+    animation: none !important;
+  }
+
+  .n3-machine[data-beckon='true'] {
+    animation: none;
+    border-color: var(--phosphor);
   }
 }
 
@@ -5037,4 +5316,27 @@ button:focus-visible {
 
 .s0[data-skin='museum'] .n3-keybox {
   border-radius: 14px;
+}
+
+/* 科技馆：墙板是展厅里刷了漆的木面板，铆钉换成暖色圆头钉，灯泡更圆润（WO-17） */
+.s0[data-skin='museum'] .n3-wall {
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 12px 12px, #c99b5f 0 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #c99b5f 0 3px, transparent 4px),
+    radial-gradient(circle at 12px calc(100% - 12px), #c99b5f 0 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #c99b5f 0 3px, transparent 4px),
+    linear-gradient(180deg, #16201c, #0d1512);
+}
+
+.s0[data-skin='museum'] .n3-lever,
+.s0[data-skin='museum'] .n3-meters,
+.s0[data-skin='museum'] .n3-mirror,
+.s0[data-skin='museum'] .n3-breaker-flag {
+  border-radius: 8px;
+}
+
+.s0[data-skin='museum'] .n3-lever-slot,
+.s0[data-skin='museum'] .n3-lever-knob {
+  border-radius: 7px;
 }

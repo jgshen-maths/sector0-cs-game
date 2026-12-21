@@ -126,15 +126,16 @@ function mountB3(host: HTMLElement, seed: string): void {
   });
 }
 
-/** 第三夜 B4 电报室（WO-16 施工预览）：存档结算 `night3Result` 留给 WO-20 封版，这里只写语言 / 氛围 / 收音机偏好（第三夜音效与扬声器是 WO-19）。 */
+/** 第三夜 B4 电报室（施工预览）：存档结算 `night3Result` 留给 WO-20 封版，这里只写语言 / 氛围 / 收音机 / 扬声器偏好（扬声器 WO-17 起，静音偏好两夜共用）。 */
 function mountB4(host: HTMLElement, seed: string): void {
   let lastSkin = skin;
   mountNight3(host, createNight3(seed), {
     skin,
     locale,
     bgm,
+    muted: save.muted,
     onPrefs: (p) => {
-      let next = setMusicPref(save, p.music);
+      let next = setMutedPref(setMusicPref(save, p.music), p.muted);
       if (p.locale !== locale) next = setLocalePref(next, p.locale);
       if (p.skin !== lastSkin) next = setSkinPref(next, p.skin);
       lastSkin = p.skin;

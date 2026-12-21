@@ -1,0 +1,29 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "bench-and",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "bench-not",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "bench-nand-chain",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-17/1440-10-bench-and-lit.png",
+    ".duet/screenshots/WO-17/1440-11-bench-not.png",
+    ".duet/screenshots/WO-17/1440-12-bench-nand-chain.png"
+  ]
+}
