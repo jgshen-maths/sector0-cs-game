@@ -4287,3 +4287,754 @@ button:focus-visible {
 .s0[data-skin='museum'] .n2-stepbar {
   border-radius: 8px;
 }
+
+/* ══════════════════════ 第三夜 · B4 电报室 · 电报拼接台（WO-16） ══════════════════════
+ * 只用既有 CSS 变量；科技馆材质只在本段末尾补圆角。页面上没有任何横向滚动槽：
+ * 托盘与拼接台在窄屏下折行（e2e 的越界检查逐元素看，滚动槽里滚出去的纸带也会被判越界）。 */
+.n3-desk {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(280px, 340px);
+  align-content: start;
+  gap: 16px;
+  padding: 20px;
+  min-width: 0;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.s0.retune .n3-desk {
+  animation: retune-flash 0.32s ease-out 1;
+}
+
+.n3-screen {
+  margin: 0 18px 18px;
+  padding: 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #050807;
+  border: 1px solid #142019;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
+  overflow-wrap: anywhere;
+}
+
+.n3-screen p {
+  margin: 0;
+}
+
+.n3-stage {
+  margin: 0;
+  color: var(--amber);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.n3-sub {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--phosphor);
+  letter-spacing: 0.08em;
+}
+
+.n3-plate {
+  font-size: 12px;
+  color: var(--phosphor-dim);
+  line-height: 1.5;
+}
+
+.n3-empty {
+  font-size: 12px;
+  color: var(--phosphor-dim);
+}
+
+.n3-ring {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--phosphor-dim);
+}
+
+.n3-ring::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1a2a1f;
+  box-shadow: inset 0 0 3px #000;
+}
+
+.n3-ring[data-on='true'] {
+  color: var(--amber);
+}
+
+.n3-ring[data-on='true']::before {
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+  animation: lamp-blink 0.8s steps(1) infinite;
+}
+
+.n3-tray-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.n3-tray-count {
+  font-size: 12px;
+  color: var(--phosphor-dim);
+}
+
+/* ── 纸带（托盘与夹子上的小纸带） ── */
+.n3-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  min-height: 40px;
+}
+
+.n3-pick,
+.n3-clip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease-out;
+}
+
+.n3-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 7px 6px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--paper-ink);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px calc(100% - 1px), rgba(0, 0, 0, 0.08) calc(100% - 1px)),
+    var(--paper);
+  border-top: 2px dashed var(--paper-dark);
+  border-bottom: 2px dashed var(--paper-dark);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.n3-strip-head {
+  font-weight: 700;
+}
+
+.n3-strip-full,
+.n3-strip-tail {
+  color: #5b4628;
+}
+
+.n3-strip[data-kind='note'] {
+  font-family: var(--mono);
+  background: #e7dcc6;
+}
+
+.n3-note-head {
+  letter-spacing: 0.2em;
+}
+
+.n3-note-text {
+  font-size: 11px;
+}
+
+.n3-mini {
+  display: grid;
+  grid-template-columns: repeat(6, 8px);
+  gap: 3px;
+  padding: 3px 0;
+}
+
+.n3-mini i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1px solid rgba(43, 32, 20, 0.25);
+}
+
+.n3-mini i[data-look='hole'],
+.n3-mini i[data-look='punched'] {
+  background: #1b130b;
+  border-color: #1b130b;
+}
+
+.n3-mini i[data-look='punched'] {
+  box-shadow: 0 0 0 1.5px #b87333;
+}
+
+.n3-mini i[data-look='patched'] {
+  border-radius: 1px;
+  background: var(--amber);
+  border-color: #c98a2a;
+}
+
+.n3-pick[data-picked='true'],
+.n3-clip[data-picked='true'] {
+  transform: translateY(-4px);
+}
+
+.n3-pick[data-picked='true'] .n3-strip,
+.n3-clip[data-picked='true'] .n3-strip {
+  outline: 2px solid var(--amber);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.75);
+}
+
+/* ── 手上 ── */
+.n3-hand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed #24352a;
+}
+
+.n3-hand[data-from='tray'],
+.n3-hand[data-from='board'] {
+  border-color: var(--amber);
+}
+
+.n3-hand-line {
+  flex: 1 1 180px;
+  font-size: 12px;
+  color: var(--phosphor);
+}
+
+.n3-hand-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.n3-btn,
+.n3-bell-key {
+  min-height: 34px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--phosphor);
+  background: #0d1512;
+  border: 1px solid #2c3d33;
+  cursor: pointer;
+}
+
+.n3-btn:hover,
+.n3-bell-key:hover {
+  border-color: var(--phosphor-dim);
+}
+
+.n3-btn-tear {
+  color: #ff9a8a;
+  border-color: #4a2420;
+}
+
+/* ── 拼接台 ── */
+.n3-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+  padding: 12px 10px 10px;
+  background: repeating-linear-gradient(0deg, #0b0f0d 0 18px, #0e1411 18px 19px);
+  border: 1px solid #1d2b23;
+}
+
+.n3-clip {
+  min-height: 124px;
+  padding-top: 10px;
+}
+
+.n3-jaw {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 34px;
+  height: 12px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #6b737a, #3a4046);
+  border-radius: 2px 2px 4px 4px;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+  z-index: 1;
+}
+
+.n3-clip-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 108px;
+  font-size: 11px;
+  color: #3f5a49;
+  border: 1px dashed #2a3c31;
+}
+
+.n3-send-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.n3-send {
+  min-height: 44px;
+  padding: 8px 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111;
+  background: linear-gradient(180deg, #ffcf7a, var(--amber));
+  border: 1px solid #8a5b16;
+  box-shadow: 0 3px 0 #6d470f;
+  cursor: pointer;
+}
+
+.n3-send:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #6d470f;
+}
+
+.n3-notice {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--amber);
+  border-left: 3px solid var(--amber);
+  background: rgba(255, 181, 71, 0.06);
+}
+
+.n3-cleared {
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #5dff8a;
+  border: 1px solid #2c6b3e;
+}
+
+/* ── 修孔灯箱：孔透光 ── */
+.n3-lightbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  color: var(--paper-ink);
+  background: radial-gradient(ellipse at center, #f6ecd2, #d9c29a 75%);
+  border: 6px solid #2a2f33;
+  box-shadow: inset 0 0 18px rgba(255, 240, 200, 0.6), 0 0 18px rgba(255, 220, 150, 0.12);
+}
+
+.n3-lightbox .n3-sub {
+  color: var(--paper-ink);
+}
+
+.n3-lightbox .n3-plate,
+.n3-lightbox .n3-empty {
+  color: #5b4628;
+}
+
+.n3-light-head,
+.n3-light-tail {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.n3-light-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 340px;
+  width: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.25);
+  border-top: 2px dashed var(--paper-dark);
+  border-bottom: 2px dashed var(--paper-dark);
+}
+
+.n3-light-grid[hidden] {
+  display: none;
+}
+
+.n3-hole {
+  aspect-ratio: 1;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: radial-gradient(circle, rgba(43, 32, 20, 0.28) 0 12%, transparent 14%);
+}
+
+.n3-hole[data-look='hole'],
+.n3-hole[data-look='punched'] {
+  background: radial-gradient(circle, #fffbea 0 38%, #ffe7a3 52%, rgba(255, 220, 140, 0) 70%);
+  box-shadow: inset 0 0 0 2px rgba(43, 32, 20, 0.55);
+}
+
+.n3-hole[data-look='punched'] {
+  box-shadow: inset 0 0 0 3px #b87333;
+}
+
+.n3-hole[data-look='patched'] {
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, #e9a13b 0 4px, #f0b457 4px 8px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* ── 补发铃 ── */
+.n3-bell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.n3-bell-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.n3-bell-key {
+  min-width: 40px;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  padding: 0;
+  color: var(--amber);
+  border-color: #5a4318;
+}
+
+/* ── 交接本 ── */
+.n3-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.n3-log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.n3-log-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--paper-ink);
+  background: var(--paper);
+}
+
+/* ── 墙上三路通道面板（基础版） ── */
+.n3-machines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.n3-machine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name lamp' 'levers levers';
+  gap: 6px 8px;
+  padding: 8px;
+  border: 1px solid #1d2b23;
+  background: #08100c;
+}
+
+.n3-machine-name {
+  grid-area: name;
+  font-size: 13px;
+  color: var(--phosphor);
+}
+
+.n3-machine-lamp {
+  grid-area: lamp;
+  font-size: 11px;
+  color: var(--phosphor-dim);
+}
+
+.n3-machine[data-lamp='full'] .n3-machine-lamp {
+  color: #5dff8a;
+}
+
+.n3-machine[data-lamp='standby'] .n3-machine-lamp {
+  color: var(--amber);
+}
+
+.n3-machine[data-lamp='partial'] .n3-machine-lamp {
+  color: #ff9a8a;
+}
+
+.n3-levers {
+  grid-area: levers;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.n3-lever {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 52px;
+  min-height: 58px;
+  padding: 6px 4px 4px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--phosphor-dim);
+  background: #0d1512;
+  border: 1px solid #2c3d33;
+  cursor: pointer;
+}
+
+.n3-lever-knob {
+  width: 10px;
+  height: 26px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #3b4248 0 40%, #6b737a 40% 60%, #3b4248 60%);
+  transform: translateY(6px);
+  transition: transform 0.12s ease-out;
+}
+
+.n3-lever[data-up='true'] {
+  color: var(--phosphor);
+  border-color: var(--phosphor-dim);
+}
+
+.n3-lever[data-up='true'] .n3-lever-knob {
+  transform: translateY(-4px);
+  background: linear-gradient(180deg, #ffcf7a 0 40%, var(--amber) 40% 60%, #8a5b16 60%);
+}
+
+.n3-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.n3-breaker,
+.n3-gridlock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.n3-breaker-cells {
+  display: flex;
+  gap: 4px;
+}
+
+.n3-breaker-cells i {
+  width: 18px;
+  height: 12px;
+  background: #13201a;
+  border: 1px solid #2c3d33;
+}
+
+.n3-breaker-cells i.on {
+  background: var(--amber);
+  box-shadow: 0 0 6px var(--amber);
+}
+
+.n3-breaker[data-used='3'] .n3-breaker-cells i.on {
+  background: var(--danger);
+  box-shadow: 0 0 6px var(--danger);
+}
+
+.n3-gridlock-meter {
+  flex: 1;
+  max-width: 160px;
+  height: 8px;
+  background: #13201a;
+  border: 1px solid #2c3d33;
+}
+
+.n3-gridlock-meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--danger);
+}
+
+.n3-gridlock[data-level='on'] {
+  color: var(--danger);
+}
+
+/* ── 电键：铜底座 + 护盖 ── */
+.n3-keybox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  background: radial-gradient(ellipse at center, #3b2a17, #1a120a);
+  border: 1px solid #5a3f1e;
+}
+
+.n3-key-cover,
+.n3-key {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.n3-key-cover {
+  color: #d9e6df;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), rgba(160, 200, 190, 0.12) 60%), rgba(40, 60, 55, 0.4);
+  border: 2px solid rgba(200, 230, 220, 0.45);
+}
+
+.n3-key {
+  color: #2a1a08;
+  font-weight: 700;
+  background: radial-gradient(circle at 35% 30%, #f3d39a, #b87333 70%);
+  border: 3px solid #6b4019;
+  box-shadow: 0 4px 0 #4a2a10;
+}
+
+.n3-key-open {
+  min-height: 1em;
+  font-size: 12px;
+  color: var(--amber);
+}
+
+/* ── 盖章层下方：译码机打出来的东西 ── */
+.n3-print {
+  max-width: 420px;
+  width: 100%;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  font-family: var(--mono);
+  font-size: 13px;
+  text-align: left;
+  color: var(--paper-ink);
+  background: var(--paper);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+.n3-print[hidden] {
+  display: none;
+}
+
+.n3-print p {
+  margin: 0 0 4px;
+}
+
+.n3-print-title {
+  font-weight: 700;
+}
+
+.n3-print-line[data-flaw='tainted'],
+.n3-print-line[data-flaw='forged'] {
+  color: var(--red-ink);
+  font-weight: 700;
+}
+
+.ending[data-phase='rewind'] .n3-print {
+  opacity: 0;
+}
+
+@media (max-width: 1200px) {
+  .n3-desk {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .n3-bay[data-bay='panel'] {
+    grid-column: 1 / -1;
+  }
+
+  .n3-bay[data-bay='panel'] .n3-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .n3-bay[data-bay='panel'] .n3-plate {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .n3-desk {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 12px;
+  }
+
+  .n3-bay[data-bay='panel'] .n3-screen {
+    display: flex;
+  }
+
+  .n3-screen {
+    margin: 0 8px 10px;
+    padding: 10px;
+  }
+
+  .n3-tray,
+  .n3-board {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 8px;
+  }
+
+  .n3-board {
+    padding: 12px 6px 8px;
+  }
+
+  .n3-key-cover,
+  .n3-key {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3-pick,
+  .n3-clip,
+  .n3-lever-knob {
+    transition: none;
+  }
+
+  .n3-ring[data-on='true']::before {
+    animation: none;
+  }
+}
+
+.s0[data-skin='museum'] .n3-strip,
+.s0[data-skin='museum'] .n3-lightbox,
+.s0[data-skin='museum'] .n3-machine,
+.s0[data-skin='museum'] .n3-hand,
+.s0[data-skin='museum'] .n3-notice {
+  border-radius: 8px;
+}
+
+.s0[data-skin='museum'] .n3-keybox {
+  border-radius: 14px;
+}

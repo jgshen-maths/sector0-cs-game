@@ -1,0 +1,68 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "console",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-cover",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-p2",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-p3",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-p4",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-p5",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-p6",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-p7",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-p8",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-16/1440-01-boot.png",
+    ".duet/screenshots/WO-16/1440-02-console.png",
+    ".duet/screenshots/WO-16/1440-03-rulebook-cover.png",
+    ".duet/screenshots/WO-16/1440-04-rulebook-p2-strike.png",
+    ".duet/screenshots/WO-16/1440-04b-rulebook-valve.png",
+    ".duet/screenshots/WO-16/1440-05-rulebook-signin.png"
+  ]
+}
