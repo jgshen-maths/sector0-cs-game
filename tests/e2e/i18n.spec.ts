@@ -114,6 +114,21 @@ async function dial(page: Page, value: number): Promise<void> {
   }
 }
 
+
+/** WO-14：开机后先是 8 台试手校准，点「老值班员跳过自检」进 1024 台正式巡检。 */
+async function skipSelfTest(page: Page): Promise<void> {
+  await page.getByTestId('n2-cal-skip').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-phase', 'patrol');
+}
+
+/** WO-14：拔电源有真护盖——第 1 下掀开，第 2 下才拔。 */
+async function pullPlug(page: Page): Promise<void> {
+  const plug = page.getByTestId('n2-plug');
+  await plug.click();
+  await expect(plug).toHaveAttribute('data-cover', 'open');
+  await plug.click();
+}
+
 test('英文大厅：?lang=en 开机，两种皮肤，0 汉字、0 术语、0 溢出', async ({ page }, testInfo) => {
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
@@ -320,6 +335,14 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
   const root = page.locator('.s0.n2');
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
+  // WO-14：英文态的 8 台试手校准
+  await expect(root).toHaveAttribute('data-phase', 'calibration');
+  await expect(page.getByTestId('n2-calnote')).toContainText('Sticky note from 019');
+  await expect(page.getByTestId('n2-cal-skip')).toHaveText('Skip self-test');
+  await expectEnglish(page);
+  await expectNoOverflow(page, 'night2-en-calibration');
+  await shot(page, width, '10a-night2-en-calibration', true);
+  await skipSelfTest(page);
   await expect(root).toHaveAttribute('data-locale', 'en');
   await expect(page.getByTestId('n2-probe')).toHaveText('Clamp down');
   await expectEnglish(page);
@@ -330,6 +353,7 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
   const mobile = width < 900;
   const book = page.getByTestId('rulebook');
   if (mobile) await book.locator('.folder-handle').click();
+  await book.getByTestId('n2-tab-cover').click(); // WO-14：跳过自检后守则停在第 2 页，索引贴翻回封面
   await expect(book.locator('.folder-count')).toHaveText('Page 1 / 6');
   await expect(book).toContainText('Night Patrol Rules #02');
   await expectEnglish(page);
@@ -357,12 +381,15 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
   await page.goto('/?night=2&seed=wo10c-n2m&lang=en&skin=museum');
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
+  await expectEnglish(page, 'museum'); // 科技馆英文态的试手校准也 0 汉字、不串台
+  await skipSelfTest(page);
   await expect(page.getByTestId('n2-probe')).toHaveText('Clip it');
   await expectEnglish(page, 'museum');
   await expectNoOverflow(page, 'night2-en-museum');
   await shot(page, width, '11-night2-en-museum', true);
   const mbook = page.getByTestId('rulebook');
   if (mobile) await mbook.locator('.folder-handle').click();
+  await mbook.getByTestId('n2-tab-cover').click();
   await expect(mbook).toContainText('Storeroom Round Handbook #02');
   await mbook.locator('[data-dir="next"]').click();
   await mbook.locator('[data-dir="next"]').click();
@@ -397,6 +424,7 @@ test('第二夜英文交班：柜门、工牌、打印机、复盘档案 #02、�
     const root = page.locator('.s0.n2');
     await page.locator('.s0.n2[data-booted="true"]').waitFor();
     await page.waitForTimeout(450);
+    await skipSelfTest(page);
     for (let guard = 0; guard < 20; guard++) {
       const lo = Number(await root.getAttribute('data-lo'));
       const hi = Number(await root.getAttribute('data-hi'));
@@ -421,7 +449,7 @@ test('第二夜英文交班：柜门、工牌、打印机、复盘档案 #02、�
       }
       await expect(reading).not.toHaveAttribute('data-verdict', /.+/);
     }
-    await page.getByTestId('n2-plug').click();
+    await pullPlug(page);
     await expect(root).toHaveAttribute('data-status', 'cleared');
     await expect(page.getByTestId('n2-cabinet')).toBeVisible({ timeout: 4000 });
     await page.getByTestId('n2-badge').click();

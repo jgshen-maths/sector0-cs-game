@@ -94,6 +94,7 @@ async function openB3(page: Page, query: string): Promise<void> {
 async function waitBooted(page: Page): Promise<void> {
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
+  await skipSelfTest(page); // WO-14：这些用例都从 1024 台正式巡检开始
 }
 
 async function lohi(page: Page): Promise<[number, number]> {
@@ -149,6 +150,21 @@ test.afterAll(({}, testInfo) => {
   writeFileSync(join(OUT, `report-night2-${width}.json`), `${JSON.stringify(report, null, 2)}\n`);
 });
 
+
+/** WO-14：开机后先是 8 台试手校准，点「老值班员跳过自检」进 1024 台正式巡检。 */
+async function skipSelfTest(page: Page): Promise<void> {
+  await page.getByTestId('n2-cal-skip').click();
+  await expect(page.locator('.s0.n2')).toHaveAttribute('data-phase', 'patrol');
+}
+
+/** WO-14：拔电源有真护盖——第 1 下掀开，第 2 下才拔。 */
+async function pullPlug(page: Page): Promise<void> {
+  const plug = page.getByTestId('n2-plug');
+  await plug.click();
+  await expect(plug).toHaveAttribute('data-cover', 'open');
+  await plug.click();
+}
+
 test('B3 直链：开机 → 三种出事入柜 → 推平钳子、举证驳回回声 → 收到 1 台拔电源交班', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const width = testInfo.project.use.viewport!.width;
@@ -169,13 +185,13 @@ test('B3 直链：开机 → 三种出事入柜 → 推平钳子、举证驳回�
   await expect(page.locator('.n2-cell')).toHaveCount(1024);
   await expect(page.locator('.n2-cell.sealed')).toHaveCount(0);
   await expect(page.getByTestId('n2-clamp')).toHaveValue('1'); // 钳子停在第一台，不默认放正中
-  await expect(page.getByTestId('n2-budget')).toContainText('0/10');
+  await expect(page.getByTestId('n2-budget')).toContainText('0/11');
   await expectClean(page, 'night-shift');
   await expectNoOverflow(page, 'console');
   await shot(page, width, '02-console', true);
 
   // 拔早了 → BE-11
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-11');
   await expect(page.getByTestId('ending').locator('.ending-filed')).toHaveText('新档案入柜 · 1/6');
   await expect(page.getByTestId('exit')).toHaveAttribute('aria-disabled', 'true');
@@ -243,7 +259,7 @@ test('B3 直链：开机 → 三种出事入柜 → 推平钳子、举证驳回�
   report.probes.push(probes);
   expect(probes).toBeLessThanOrEqual(10);
   await expect(page.getByTestId('n2-lit')).toContainText('只剩');
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-status', 'cleared');
   await expect(page.getByTestId('n2-cleared')).toBeVisible();
   await expect(page.locator('.n2-cell.sealed')).toHaveCount(1024); // 最后一盏也熄了
@@ -309,7 +325,9 @@ test('冷却过半：第三排有人敲柜门，按「过去看看」离岗（BE
   await openB3(page, 'seed=wo10-knock');
   await page.clock.runFor(2500);
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
+  await skipSelfTest(page);
   await expect(page.getByTestId('n2-knock')).toBeHidden();
+  await probeEven(page); // WO-14：冷却表从第 1 钳起才走字
   await page.clock.runFor('06:02');
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-knocked', 'true');
   await expect(page.getByTestId('n2-knock')).toBeVisible();
@@ -339,7 +357,7 @@ test('科技馆皮肤：同一块控制台换说法，不串台、不溢出', as
   await expectClean(page, 'museum');
   await expectNoOverflow(page, 'museum');
   await shot(page, width, '14-museum', true);
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(page.locator('.s0.n2')).toHaveAttribute('data-ending', 'BE-11');
   await expectClean(page, 'museum');
   await shot(page, width, '15-museum-stamp');
@@ -363,6 +381,8 @@ test('守则夹 #02：翻遍 6 页、登记表本班一行随现场走、提示�
     await folder.locator('.folder-handle').click();
   }
   await expect(folder.locator('.folder-body')).toBeVisible();
+  await expect(count).toHaveText('第 2 / 6 页'); // WO-14：跳过自检进巡检，守则停在第 2 页总则
+  await folder.getByTestId('n2-tab-cover').click(); // 第一枚索引贴回封面
   await expect(count).toHaveText('第 1 / 6 页');
   await expect(folder).toContainText('夜班巡检守则 #02');
   await expect(folder).toContainText('019 已签收');
@@ -399,7 +419,7 @@ test('守则夹 #02：翻遍 6 页、登记表本班一行随现场走、提示�
 
   // 读数挂着时再下钳：提示第五条，旁边「翻开守则 · 第 3 页」
   await page.getByTestId('n2-probe').click();
-  await expect(page.getByTestId('n2-notice')).toContainText('第五条');
+  await expect(page.getByTestId('n2-notice')).toContainText('第三、四页'); // WO-14：中性指引，不再引人去拉闸
   const book = page.getByTestId('n2-notice-book');
   await expect(book).toHaveText('翻开守则 · 第 3 页');
   await book.click();
@@ -494,7 +514,7 @@ test('交班演出与复盘档案 #02：柜门弹开、翻工牌、打印机吐�
   await expect(root).not.toHaveAttribute('data-layer', /.+/);
 
   // 出一次事（拔早了 → #BE-11），盖章一声；再一路收到 1 台
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(root).toHaveAttribute('data-ending', 'BE-11');
   await expect(root).toHaveAttribute('data-cue', 'ending.BE-11');
   await waitRewind(page);
@@ -504,7 +524,7 @@ test('交班演出与复盘档案 #02：柜门弹开、翻工牌、打印机吐�
   await sealCorrect(page);
   await expect(root).toHaveAttribute('data-cue', 'n2.seal');
   await solveToOne(page);
-  await page.getByTestId('n2-plug').click();
+  await pullPlug(page);
   await expect(root).toHaveAttribute('data-status', 'cleared');
 
   // 柜门自己弹开：纸带 + 019 工牌，翻过来才看到背面
