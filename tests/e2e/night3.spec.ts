@@ -144,6 +144,7 @@ async function receiveAll(page: Page): Promise<void> {
 async function waitEnding(page: Page, id: string): Promise<void> {
   await expect(page.locator('.s0.n3')).toHaveAttribute('data-ending', id);
   await expect(page.getByTestId('ending')).toHaveAttribute('data-phase', 'stamp');
+  await page.waitForTimeout(450); // 等盖章「啪」地落下（stamp-in 0.32 秒放大缩回）再量越界
   report.endings.push(id);
 }
 

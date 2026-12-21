@@ -556,12 +556,13 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     lightTitle.textContent = t('n3.lightbox.title');
     lightPlate.textContent = t('n3.lightbox.plate');
     lightbox.dataset.holding = f ? f.kind : 'none';
+    lightEmpty.textContent = f?.kind === 'note' ? t('n3.lightbox.note') : f ? '' : t('n3.lightbox.empty');
     if (!f || f.kind === 'note') {
       lightEmpty.hidden = false;
-      lightEmpty.textContent = f ? t('n3.lightbox.note') : t('n3.lightbox.empty');
       lightHead.textContent = f ? t('n3.strip.note') : '';
       lightHead.hidden = !f;
       lightTail.hidden = true;
+      lightTail.textContent = '';
       lightGrid.replaceChildren();
       lightGrid.hidden = true;
       return;
@@ -765,6 +766,9 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       rewindTimer = window.setTimeout(() => {
         delete root.dataset.ending;
         delete endingLayer.dataset.phase;
+        // 收起后清空：隐藏层的字仍算在 textContent 里，切语言后会留下旧语言的字
+        for (const node of [endingStamp, endingCaption, endingFiled, endingRewind]) node.textContent = '';
+        endingPrint.replaceChildren();
       }, REWIND_DURATION_MS);
     }
   }
@@ -962,7 +966,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     skinNote.textContent = note;
     skinNote.hidden = false;
     window.clearTimeout(noteTimer);
-    noteTimer = window.setTimeout(() => (skinNote.hidden = true), SKIN_NOTE_MS);
+    noteTimer = window.setTimeout(() => {
+      skinNote.hidden = true;
+      skinNote.textContent = '';
+    }, SKIN_NOTE_MS);
   }
   function prefs(): void {
     options.onPrefs?.({ locale: ctx.locale, skin: ctx.skin, music: bgm?.enabled ?? true });

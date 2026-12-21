@@ -21,11 +21,13 @@
 - 2026-12-20 09:00（NZDT）运行认领 `WO-13` 并完成（第二夜封版：控制台内氛围拨杆、大厅开放 B3、整夜双端回归）。
 - 2026-12-21 05:00（NZDT）运行认领 `WO-14` 并完成（第三夜立项 `specs/night-03.md` + 纸带引擎：乱序段号、重复、补发、横竖数孔修污染、段尾孔数相加认假段）。
 - 2026-12-21 09:00（NZDT）运行认领 `WO-15` 并完成（第三夜通道与总闸引擎：四台机器拉杆、互等预警 `#BE-16`、跳闸 `#BE-17`、电键 `#BE-18`，合成第三夜 6 结局状态机）。
+- 2026-12-21 13:00（NZDT）用户亲自下发第二夜改造插队单（不占 WO 编号，PR #21）：8 台试手校准、11 钳容错、冷却暂停与防误导重构。
+- 2026-12-22 05:00（NZDT）运行认领 `WO-16` 并完成（第三夜电报拼接台 UI：托盘 / 拼接台 / 修孔灯箱 / 补发铃 / 基础拉杆排 / 电键护盖，`?night=3` 施工预览）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）
-- **下一张待领工单**：**WO-16**（TODO，第三夜电报拼接台 UI：托盘 / 拼接台 / 修孔孔格 / 补发铃 / 送译，接 `engine/night3.ts`；托盘最多 9 张，390 下要能横向滑动或折叠；**UI 不得据 `parityOk` / `oddRows` / `oddCols` / `pollutedCell` / `tailSum` / `origin` 给任何提示**）。**凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态**。
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）
+- **下一张待领工单**：**WO-17**（TODO，第三夜三路通道面板 UI：在 WO-16 的基础拉杆排上做墙面布局与材质、满格「咔」、互等预警条声光、补发铃响完收报机那排微亮、「待命」更醒目；**UI 不得据 `waitsOn` / `gridlocked` 标出哪台机器在等谁**）。凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
 - **最近门禁（WO-15）**：`npx tsc --noEmit` ✅ · `npx vitest run` 381/381 ✅（新增 `tests/night3.test.ts` 23 条：500 个种子整夜 oracle、500 个种子守规矩随机脚本不互等、150 个种子捣乱脚本、合法拉杆组合穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50674641556；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
@@ -179,6 +181,15 @@
 - 第十一条（电报机响时通讯线先给收报机）违反只让纸带掉得慢，引擎不给提示。规格 §1.6 末两句附言（「先各给一半」「总闸加过容量」）未插入，WO-18 试玩后决定。
 - 第三夜上线（WO-20）时：`hub.NIGHTS` 的第三夜改 `built: true`、补 `night3Result`，`main.ts` 路由接上。
 
+## 第三夜拼接台速查（WO-16，给 WO-17 及以后）
+- 入口：`src/ui/night3.ts` 的 `mountNight3(host, createNight3(seed), { skin, locale?, bgm?, collected?, onPrefs?, onExit? })`；`main.ts` 路由 `?night=3`（`hub.NIGHTS` 第三夜 `built: false, preview: true`，大厅 B4 仍「线路检修中」；**WO-20 封版时改 `built: true`、删 `preview`**，并改 `tests/hub.test.ts` 与 `tests/night2-skins.test.ts` 里「预览夜只有 night-3」的断言）。存档：本单只写语言 / 氛围 / 收音机偏好，`night3Result` 与 `onSave` 留给 WO-20；第三夜还没有扬声器与音效（WO-19）。
+- 纯函数（node 单测，`tests/night3-console.test.ts`）：`stripFace`（只取段头 / 孔格 / 段尾 / 附言字样）、`faceSig`、`holeLook`（hole / blank / punched / patched）、`holesCode`、`pickedAfter`、`bellSeqs`、`machineLamp`（off / partial / full / standby）、`keyCoverStep`、`hasLiveNight3`、`fileNight3Ending`、`night3Mood`、`noticeKey`、`endingKeys3`、`printKey`、`wordKey`。**源码纪律测试**扫 `src/ui/night3.ts`：不许出现 `parityOk / oddRows / oddCols / pollutedCell / tailSum / stripHoles / sameHoles / waitsOn / gridlocked / lacking / laneHolder / isEcho`、`.origin` / `.sent` / `strip.word`、`missingSeq / forgedFirst / forgerUsed`，也不许直接调 `telegraph.ts` 的动作。WO-17 改面板时同样受这条测试约束。
+- 根节点 `.s0.n3` 带 `data-booted / status / stage / ringing / picked / locale / skin / ending`；testid：`n3-stage`、`n3-archive`（计数 + 6 盏灯，不可点，档案柜覆盖层是 WO-19）、`n3-ring`、`n3-tray`、`n3-strip`（`data-id / kind / telegram / seq / tail / full / holes`，`holes` 是 30 位 0 / 1 串，`data-picked`）、`n3-hand`（`data-from`）、`n3-back` / `n3-lift` / `n3-discard`、`n3-board`、`n3-clip`（`data-slot`，有纸带时同上 data，空时 `data-empty`）、`n3-send`、`n3-notice`（`data-notice`）、`n3-cleared`、`n3-lightbox`（`data-holding = none | segment | note`）、`n3-hole`（`data-row / col / look`）、`n3-bell` / `n3-bell-key`（`data-seq`）、`n3-log`、`n3-panel`（`.n3-machine[data-machine][data-lamp]`）、`n3-lever`（`data-machine / lever / lane / up`）、`n3-breaker`（`data-used`）、`n3-gridlock`（`data-level`，条宽 = `gridlockMs / GRIDLOCK_MS`）、`n3-keybox`（`data-cover`）、`n3-key-cover` / `n3-key`、`ending`（`n3-print` 每槽一行 `.n3-print-line[data-flaw]`）、`skin-switch`、`lang-switch`、`music`、`exit`、`boot`。
+- 交互：点托盘纸带＝拿起（再点＝放回）；拿着时点夹子＝夹上（有纸带的退回托盘 / 拼接台上互换）；空手点夹着的纸带＝拿起；拿着的纸带摊在灯箱上，点孔＝修孔（修孔台没拿齐只给 `patcherOff`）；电键第一下掀护盖（3 秒自己合上），第二下才是 `pressKey`。重建按签名做，重建后焦点按 `data-focus` 还给原按钮；新加可按的东西照此写。
+- 字典：`n3.*`（含 `n3.word.<WordId>`、`n3.note.*`、`n3.notice.*`、`n3.machine.*`、`n3.lane.*`、`n3.lamp.*`、`n3.hole.*`）与 `ending.BE-13`～`BE-18`（+ `.caption`），中英两皮肤四套。守则夹 #03 的 `rb3.*` 是 WO-18。
+- 样式：`console.css` 末尾「第三夜」一段；台面类名 `.n3-desk`（`.s0.retune .n3-desk` 已加）。≤1200px 两列（面板跨行）、≤900px 单列；托盘 / 拼接台在窄屏下折行（**不要做横向滑动槽**：e2e 越界检查会把滚出去的纸带算成越界）。
+- e2e：`tests/e2e/night3.spec.ts`（报告 `report-night3-<宽度>.json`）有 `trayFaces / countOdd / workTelegram / receiveAll / pullUp / dropAll` 助手，只读 DOM 上印着的东西理完一份；WO-20 的整夜回归可直接复用。
+
 ## Playwright 与 CI
 - 本会话容器里没有 Chromium，且不能自行安装浏览器，所以 Playwright 只在 GitHub Actions 上跑：`.github/workflows/ci.yml`（`gate`）在 `wo/**` 推送和指向 `main` 的 PR 上跑 tsc / vitest / build / Playwright。
 - 推送事件里工作流会把截图与 `report-<宽度>.json` 提交回同一分支的 `.duet/screenshots/<工单号>/`（工单号取分支名 `wo/NN-*`）。推送后先 `git pull` 再继续提交。
@@ -210,5 +221,7 @@
 - WO-12：https://github.com/jgshen-maths/sector0-cs-game/pull/17（已合并）
 - WO-13：https://github.com/jgshen-maths/sector0-cs-game/pull/18（已合并）
 - WO-14：https://github.com/jgshen-maths/sector0-cs-game/pull/19（已合并）
-- WO-15：https://github.com/jgshen-maths/sector0-cs-game/pull/20（本单）
+- WO-15：https://github.com/jgshen-maths/sector0-cs-game/pull/20（已合并）
+- 第二夜改造插队单：https://github.com/jgshen-maths/sector0-cs-game/pull/21（已合并）
+- WO-16：https://github.com/jgshen-maths/sector0-cs-game/pull/22（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）；`v2.0-night2` 在 WO-13 合并后打（同上）
