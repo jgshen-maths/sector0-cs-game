@@ -1,0 +1,74 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "boot-desk",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "tray-full",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "patch",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-14",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-telegram-2",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-telegram-3",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-picked",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-17/1440-n3-01-desk.png",
+    ".duet/screenshots/WO-17/1440-n3-02-tray-full.png",
+    ".duet/screenshots/WO-17/1440-n3-03-picked.png",
+    ".duet/screenshots/WO-17/1440-n3-04-patch.png",
+    ".duet/screenshots/WO-17/1440-n3-05-ending-BE-14.png",
+    ".duet/screenshots/WO-17/1440-n3-06-key-open.png",
+    ".duet/screenshots/WO-17/1440-n3-07-ending-BE-17.png",
+    ".duet/screenshots/WO-17/1440-n3-08-en-telegram-2.png",
+    ".duet/screenshots/WO-17/1440-n3-09-en-museum-telegram-3.png",
+    ".duet/screenshots/WO-17/1440-n3-10-cleared.png",
+    ".duet/screenshots/WO-17/1440-n3-11-en-museum-picked.png",
+    ".duet/screenshots/WO-17/1440-n3-12-ending-note.png"
+  ],
+  "endings": [
+    "BE-14",
+    "BE-18",
+    "BE-17",
+    "BE-14"
+  ]
+}
