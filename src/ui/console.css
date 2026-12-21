@@ -4217,7 +4217,7 @@ button:focus-visible {
   font-weight: 700;
 }
 
-/* 守则夹索引贴：手机上是抽屉顶部一排；桌面上竖着贴在守则夹左侧边 */
+/* 守则夹索引贴：贴在守则夹顶部一排（桌面竖贴在侧边会被纸页压住、点不到） */
 .n2-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -4260,29 +4260,6 @@ button:focus-visible {
 
 .n2-replay:disabled {
   opacity: 0.5;
-}
-
-@media (min-width: 901px) {
-  .n2 .n2-tabs {
-    position: absolute;
-    top: 48px;
-    right: 100%;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    margin: 0;
-  }
-
-  .n2 .n2-tab {
-    width: 18px;
-    min-height: 0;
-    padding: 8px 0;
-    border-right: 0;
-    border-radius: 4px 0 0 4px;
-    writing-mode: vertical-rl;
-    font-size: 11px;
-    line-height: 18px;
-    letter-spacing: 0.06em;
-  }
 }
 
 @media (max-width: 900px) {

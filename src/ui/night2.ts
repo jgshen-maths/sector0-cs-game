@@ -30,7 +30,7 @@
  *     「回退至夹偏前」；
  *   · 灯阵左侧行首号标尺、悬停 #编号气泡、悬停 / 聚焦闸刀时虚线预览将被封存的一半；
  *   · 拔电源真护盖两步（先掀开，再拔；做别的操作自动合盖）；巡检车跑起来后可「叫停巡检车」撤回它摸过的步数；
- *   · 守则夹 4 枚索引贴（封面 / 总则与下钳 / 核验回声 / 登记表）。
+ *   · 守则夹 4 枚索引贴（封面 / 总则与下钳 / 核验回声 / 登记表），贴在守则夹顶部一排。
  *
  * 本文件顶层导出的纯函数不碰 DOM，供 Vitest 在 node 环境里单测。
  */
@@ -729,7 +729,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
       queueMicrotask(paintFolderExtras);
     },
   });
-  // WO-14：守则夹 4 枚侧边索引贴 + 第 3 页「重开 8 台试手校准」
+  // WO-14：守则夹 4 枚索引贴（顶部一排） + 第 3 页「重开 8 台试手校准」
   const folderBody = folder.node.querySelector<HTMLElement>('.folder-body') ?? folder.node;
   const folderPaper = folder.node.querySelector<HTMLElement>('.paper');
   const tabs = el('nav', 'n2-tabs');
