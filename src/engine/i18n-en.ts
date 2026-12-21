@@ -1007,6 +1007,7 @@ export const EN_MUSEUM: Dictionary = {
   'n3.ring.off': 'The old telegraph is quiet',
   'n3.tray.title': 'Basket',
   'n3.tray.empty': 'The basket is empty.',
+  'n3.tray.count': '{count} slips',
   'n3.strip.head': 'Message {telegram} · Slip {seq} of {total}',
   'n3.strip.from': 'Sent from B4',
   'n3.strip.full': 'Total holes: {count}',

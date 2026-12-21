@@ -1228,6 +1228,7 @@ const ZH_MUSEUM: Dictionary = {
   'n3.ring.off': '老电报机没响',
   'n3.tray.title': '小筐',
   'n3.tray.empty': '小筐里是空的。',
+  'n3.tray.count': '{count} 张',
   'n3.strip.head': '第 {telegram} 份 · 纸条 {seq} / 共 {total} 张',
   'n3.strip.from': '发报台 地下四层',
   'n3.strip.full': '总孔数 {count}',
