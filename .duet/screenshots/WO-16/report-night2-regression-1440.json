@@ -1,0 +1,88 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-b3-open",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "b3-night-shift",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "switched-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "cabinet-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "debrief-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "cabinet-night-shift",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-b3-cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-switched-night-shift",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-cabinet",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-16/1440-n2r-01-hall-b3-open.png",
+    ".duet/screenshots/WO-16/1440-n2r-02-b3-night-shift.png",
+    ".duet/screenshots/WO-16/1440-n2r-03-switched-museum.png",
+    ".duet/screenshots/WO-16/1440-n2r-04-cabinet-museum.png",
+    ".duet/screenshots/WO-16/1440-n2r-05-debrief-museum.png",
+    ".duet/screenshots/WO-16/1440-n2r-06-cabinet-night-shift.png",
+    ".duet/screenshots/WO-16/1440-n2r-07-hall-b3-cleared.png",
+    ".duet/screenshots/WO-16/1440-n2r-11-en-museum.png",
+    ".duet/screenshots/WO-16/1440-n2r-12-en-switched-night-shift.png",
+    ".duet/screenshots/WO-16/1440-n2r-13-en-cabinet.png",
+    ".duet/screenshots/WO-16/1440-n2r-14-en-debrief.png"
+  ],
+  "probes": [
+    10
+  ]
+}

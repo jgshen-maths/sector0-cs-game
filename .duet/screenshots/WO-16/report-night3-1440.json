@@ -1,0 +1,19 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "en-museum-picked",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-16/1440-n3-11-en-museum-picked.png",
+    ".duet/screenshots/WO-16/1440-n3-12-ending-note.png"
+  ],
+  "endings": [
+    "BE-14"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "en-museum-picked",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-16/390-n3-11-en-museum-picked.png",
+    ".duet/screenshots/WO-16/390-n3-12-ending-note.png"
+  ],
+  "endings": [
+    "BE-14"
+  ]
+}
