@@ -71,6 +71,12 @@ export const CUE_IDS = [
   'ending.BE-10',
   'ending.BE-11',
   'ending.BE-12',
+  // 第三夜 B4 墙上三路通道面板（WO-17；电报机、纸带与盖章的声音是 WO-19）
+  'n3.leverUp',
+  'n3.leverDown',
+  'n3.full',
+  'n3.tick',
+  'n3.tickSoft',
 ] as const;
 export type CueId = (typeof CUE_IDS)[number];
 
@@ -301,6 +307,17 @@ export const CUE_RECIPES: Readonly<Record<CueId, readonly SoundLayer[]>> = {
     ...tick(2450, 0.16),
     ...tick(2700, 0.14),
   ],
+  // 第三夜墙上面板（WO-17）：闸刀落槽两种高低、总闸满格翻牌「咔」、互等预警滴答（深夜值班金属 / 科技馆木鱼）
+  'n3.leverUp': [noise('bandpass', 1800, 0, 60, 0.22, { q: 3 }), tone('square', 210, 0, 90, 0.12, { toFreq: 150, cutoff: 900 })],
+  'n3.leverDown': [noise('bandpass', 1100, 0, 70, 0.22, { q: 3 }), tone('square', 140, 0, 110, 0.13, { toFreq: 90, cutoff: 700 })],
+  'n3.full': [
+    noise('highpass', 3200, 0, 30, 0.34),
+    tone('square', 1320, 0, 60, 0.14, { cutoff: 4000 }),
+    noise('bandpass', 2400, 45, 50, 0.2, { q: 6 }),
+    tone('sine', 660, 45, 140, 0.12, { toFreq: 520 }),
+  ],
+  'n3.tick': [tone('square', 1760, 0, 45, 0.16, { cutoff: 3200 }), noise('bandpass', 4200, 0, 25, 0.1, { q: 8 })],
+  'n3.tickSoft': [tone('sine', 880, 0, 90, 0.18, { toFreq: 760 }), noise('bandpass', 1400, 0, 30, 0.08, { q: 4 })],
 };
 
 /** 一个声音从触发到完全消失的时长（毫秒）。 */
