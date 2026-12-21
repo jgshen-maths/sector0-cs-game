@@ -742,8 +742,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     return b;
   });
   const replay = button('n2-replay', 'n2-replay');
-  folderBody.prepend(tabs);
-  folderBody.append(replay);
+  // 重开校准放在索引贴下面、纸页上面：放到页码条下面会把折角顶到「下一页」上，挡住点击
+  folderBody.prepend(tabs, replay);
   desk.classList.add('has-folder');
   desk.append(bays, folder.scrim, folder.node);
 

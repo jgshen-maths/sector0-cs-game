@@ -4243,7 +4243,7 @@ button:focus-visible {
 .n2-replay {
   display: block;
   width: 100%;
-  margin-top: 10px;
+  margin: 0 0 10px;
   min-height: 38px;
   padding: 0 10px;
   border: 1px dashed #f0d9a6;
