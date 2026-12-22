@@ -236,6 +236,54 @@ function renderBlock(block: RenderedBlock): HTMLElement {
       }
       return table;
     }
+    case 'register': {
+      // 第三夜收报登记表（WO-18）：019 的备注写在他那一行下面单独一行
+      const table = el('table', 'signin patrol register');
+      table.dataset.testid = 'register';
+      const head = el('tr');
+      for (const c of block.columns) head.append(el('th', undefined, c));
+      table.append(el('thead'), el('tbody'));
+      table.tHead!.append(head);
+      for (const r of block.rows) {
+        const tr = el('tr', r.isPlayer ? 'signin-you' : undefined);
+        if (r.isPlayer) tr.dataset.testid = 'register-you';
+        tr.append(
+          el('td', undefined, r.isPlayer ? `${r.id}${block.playerMark}` : r.id),
+          el('td', 'register-received', r.received),
+          el('td', 'register-resends', r.resends),
+          el('td', r.torn ? 'patrol-torn' : 'patrol-out', r.signOut),
+        );
+        table.tBodies[0]!.append(tr);
+        if (r.remark) {
+          const note = el('tr', 'register-remark-row');
+          const cell = el('td', 'ink-note register-remark', r.remark);
+          cell.colSpan = 4;
+          note.append(cell);
+          table.tBodies[0]!.append(note);
+        }
+      }
+      return table;
+    }
+    case 'holegrid': {
+      // 019 手绘的孔格：一横一竖两道红线交在一个孔上（WO-18）
+      const box = el('figure', 'holegrid');
+      box.dataset.testid = 'holegrid';
+      const grid = el('div', 'holegrid-grid');
+      grid.setAttribute('role', 'img');
+      grid.setAttribute('aria-label', block.label);
+      block.holes.forEach((row, r) =>
+        row.forEach((on, c) => {
+          const i = el('i');
+          i.dataset.hole = String(on);
+          if (r === block.row) i.classList.add('on-row');
+          if (c === block.col) i.classList.add('on-col');
+          if (r === block.row && c === block.col) i.classList.add('cross');
+          grid.append(i);
+        }),
+      );
+      box.append(grid, el('figcaption', 'ink-note holegrid-caption', block.caption));
+      return box;
+    }
     case 'sketch': {
       const box = el('figure', 'sketch');
       box.dataset.testid = 'sketch';

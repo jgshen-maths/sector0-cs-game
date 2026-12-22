@@ -599,3 +599,40 @@ export function rewindTelegraph(s: TelegraphState): TelegraphState {
 export function telegraphEnding(s: TelegraphState): TelegraphEndingId | null {
   return s.fault ? TELEGRAPH_FAULT_ENDING[s.fault] : null;
 }
+
+/** 交班后才摊开的账：掺进来的那张假段（WO-18，交接本上的红笔一行）。 */
+export interface ForgedReveal {
+  readonly stripId: string;
+  readonly seq: number;
+  /** 真段段尾。 */
+  readonly trueTail: number;
+  /** 假段段尾。 */
+  readonly forgedTail: number;
+  /** 段头印的全文孔数。 */
+  readonly fullCount: number;
+  /** 换上假段时各段段尾之和（必然 ≠ fullCount）。 */
+  readonly withForged: number;
+  /** 玩家亲手撕掉了它，还是交班时它还在托盘或路上。 */
+  readonly where: 'discarded' | 'left';
+}
+
+/**
+ * 交班（三份都译出）之后才有值；交班前一律 null——界面不得在玩家做决定之前透露哪一张是假的
+ * （规格 §1.5 / §3，与 `parityOk` / `tailSum` 同一纪律）。
+ */
+export function forgedReveal(s: TelegraphState): ForgedReveal | null {
+  if (s.status !== 'cleared' || s.printouts.length < TELEGRAM_COUNT) return null;
+  const forged = Object.values(s.strips).find((x) => x.origin === 'forged');
+  if (!forged) return null;
+  const genuine = Object.values(s.strips).find((x) => x.origin !== 'forged' && x.origin !== 'note' && x.telegram === forged.telegram && x.seq === forged.seq);
+  if (!genuine) return null;
+  return {
+    stripId: forged.id,
+    seq: forged.seq,
+    trueTail: genuine.tail,
+    forgedTail: forged.tail,
+    fullCount: forged.fullCount,
+    withForged: forged.fullCount - genuine.tail + forged.tail,
+    where: s.discarded.includes(forged.id) ? 'discarded' : 'left',
+  };
+}

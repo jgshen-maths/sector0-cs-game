@@ -5340,3 +5340,264 @@ button:focus-visible {
 .s0[data-skin='museum'] .n3-lever-knob {
   border-radius: 7px;
 }
+
+/* ══════════════════════ 第三夜 · 守则夹 #03、铅笔对账、交接本（WO-18） ══════════════════════
+ * 宽屏：守则夹叠在托盘那一列下面（拼接台与墙上面板纵跨两行，位置不变）；≤ 1200 两列时守则夹在托盘下；
+ * ≤ 900 守则夹按全局 .folder 规则收成底部抽屉，台面底部留出把手的高度。 */
+.n3-desk.has-folder {
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'tray board panel'
+    'book board panel';
+}
+
+.n3-desk.has-folder > .n3-bay[data-bay='tray'] {
+  grid-area: tray;
+}
+
+.n3-desk.has-folder > .n3-bay[data-bay='board'] {
+  grid-area: board;
+}
+
+.n3-desk.has-folder > .n3-bay[data-bay='panel'] {
+  grid-area: panel;
+}
+
+.n3-desk.has-folder > .n3-folder {
+  grid-area: book;
+  width: 100%;
+}
+
+.n3 .paper {
+  padding-bottom: 72px; /* 给折角留位置，别压住登记表与手绘孔格 */
+}
+
+@media (max-width: 1200px) {
+  .n3-desk.has-folder {
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'tray board'
+      'book board'
+      'panel panel';
+  }
+}
+
+@media (max-width: 900px) {
+  .n3-desk.has-folder {
+    grid-template-rows: none;
+    grid-template-areas: none;
+    padding-bottom: 76px;
+  }
+
+  /* 与宽屏那几条同样的选择器写法，才压得过它们：否则三块台面都会落到不存在的命名区域上、叠在一起 */
+  .n3-desk.has-folder > .n3-bay[data-bay='tray'],
+  .n3-desk.has-folder > .n3-bay[data-bay='board'],
+  .n3-desk.has-folder > .n3-bay[data-bay='panel'],
+  .n3-desk.has-folder > .n3-folder {
+    grid-area: auto;
+  }
+}
+
+/* 019 手绘的孔格：一横一竖两道红线交在一个孔上 */
+.holegrid {
+  margin: 6px 0 14px;
+}
+
+.holegrid-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 22px);
+  grid-auto-rows: 22px;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 8px 18px;
+  padding: 8px;
+  border: 1px dashed rgba(43, 32, 20, 0.4);
+  transform: rotate(-1deg);
+}
+
+.holegrid-grid i {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  border: 1px solid rgba(43, 32, 20, 0.45);
+}
+
+.holegrid-grid i[data-hole='true'] {
+  background: var(--paper-ink);
+}
+
+.holegrid-grid i.on-row::before,
+.holegrid-grid i.on-col::after {
+  content: '';
+  position: absolute;
+  background: var(--red-ink);
+  opacity: 0.75;
+  border-radius: 1px;
+}
+
+.holegrid-grid i.on-row::before {
+  left: -4px;
+  right: -4px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+}
+
+.holegrid-grid i.on-col::after {
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.holegrid-grid i.cross {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 5px var(--red-ink);
+}
+
+.holegrid-caption {
+  margin-left: 18px;
+}
+
+/* 收报登记表：019 的备注单独一行 */
+.register-remark {
+  padding-top: 0;
+  font-size: 14px;
+  color: var(--red-ink);
+  text-align: left;
+}
+
+.signin-you .register-received,
+.signin-you .register-resends {
+  font-family: var(--hand);
+  color: #1d3a7a;
+}
+
+/* 铅笔对账：只管加，不比对、不说对错 */
+.n3-pencil {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed var(--panel-edge);
+  background: rgba(217, 194, 154, 0.05);
+}
+
+.n3-pencil[data-on='true'] {
+  border-color: var(--amber);
+  background: rgba(255, 181, 71, 0.07);
+}
+
+.n3-pencil-line {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 16px;
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+.n3-pencil-warn {
+  margin: 0;
+  font-size: 12px;
+  color: var(--amber);
+}
+
+.s0.n3[data-pencil='true'] .n3-pick,
+.s0.n3[data-pencil='true'] .n3-clip:not([data-empty='true']) {
+  cursor: crosshair;
+}
+
+.n3-tick {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  font-family: var(--hand);
+  font-size: 18px;
+  line-height: 1;
+  color: #1d3a7a;
+  pointer-events: none;
+}
+
+.n3-pick[data-tallied='true'] .n3-strip,
+.n3-clip[data-tallied='true'] .n3-strip {
+  outline: 1px dashed rgba(29, 58, 122, 0.8);
+  outline-offset: 2px;
+}
+
+/* 提示旁的「翻开守则 · 第 N 页」 */
+.n3-notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.n3-notice-row .n3-notice {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+.n3-notice-book {
+  font-size: 12px;
+}
+
+/* 交接本：逐词排开；第三份最后那一组单独起一行；交班后假段现形的红笔一行 */
+.n3-log-words {
+  display: inline;
+  overflow-wrap: anywhere;
+}
+
+.n3-log-sep {
+  color: rgba(43, 32, 20, 0.5);
+}
+
+.n3-log-codebook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 0;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(43, 32, 20, 0.35);
+}
+
+.n3-log-codebook-label {
+  font-size: 11px;
+  color: rgba(43, 32, 20, 0.7);
+}
+
+.n3-log-codebook-text {
+  font-family: var(--mono);
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+
+.n3-log-codebook .n3-notice-book {
+  color: var(--paper-ink);
+  border-color: rgba(43, 32, 20, 0.5);
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.n3-log-reveal {
+  margin: 4px 0 0;
+  font-family: var(--hand);
+  font-size: 14px;
+  color: var(--red-ink);
+  overflow-wrap: anywhere;
+}
+
+.s0[data-skin='museum'] .n3-pencil {
+  border-radius: 10px;
+}
+
+.s0[data-skin='museum'] .holegrid-grid {
+  border-radius: 8px;
+}
+
+/* 第三夜里被 hidden 的块一律不占位（铅笔、提示行、交班后收起的东西；带 display 的类不会把它顶出来） */
+.n3 [hidden] {
+  display: none !important;
+}

@@ -1,0 +1,67 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "calibration",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "calibration-step2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "calibration-cover",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "patrol-start",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "warn",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "cart-halted",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "book-tabs",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "museum-calibration",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-18/390-n2ux-01-calibration.png",
+    ".duet/screenshots/WO-18/390-n2ux-02-calibration-step2.png",
+    ".duet/screenshots/WO-18/390-n2ux-03-calibration-cover.png",
+    ".duet/screenshots/WO-18/390-n2ux-04-patrol-start.png",
+    ".duet/screenshots/WO-18/390-n2ux-05-preview-left.png",
+    ".duet/screenshots/WO-18/390-n2ux-06-warn.png",
+    ".duet/screenshots/WO-18/390-n2ux-07-cart-running.png",
+    ".duet/screenshots/WO-18/390-n2ux-08-cart-halted.png",
+    ".duet/screenshots/WO-18/390-n2ux-09-book-tabs.png",
+    ".duet/screenshots/WO-18/390-n2ux-10-replay-confirm.png",
+    ".duet/screenshots/WO-18/390-n2ux-11-museum-calibration.png"
+  ]
+}
