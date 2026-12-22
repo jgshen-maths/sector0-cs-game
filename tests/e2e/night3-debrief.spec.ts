@@ -265,6 +265,7 @@ async function openWall(page: Page): Promise<void> {
   await page.getByTestId('n3-archive').click();
   await expect(page.getByTestId('wall')).toBeVisible();
   await expect(page.locator('.s0.n3')).toHaveAttribute('data-layer', 'wall');
+  await page.waitForTimeout(350); // 抽屉拉开的动画（0.22 秒）走完再截图
 }
 
 async function closeWall(page: Page): Promise<void> {
