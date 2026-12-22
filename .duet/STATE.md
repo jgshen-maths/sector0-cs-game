@@ -25,14 +25,16 @@
 - 2026-12-22 05:00（NZDT）运行认领 `WO-16` 并完成（第三夜电报拼接台 UI：托盘 / 拼接台 / 修孔灯箱 / 补发铃 / 基础拉杆排 / 电键护盖，`?night=3` 施工预览）。
 - 2026-12-22 09:00（NZDT）运行认领 `WO-17` 并完成（第三夜墙上三路通道面板：铆钉墙板、总闸翻牌满格「咔」、互等预警灯与预警条三档滴答、补发后收报机微亮、待命刻字、手机「墙上灯」镜子、第三夜扬声器）。
 - 2026-12-23 05:00（NZDT）运行认领 `WO-18` 并完成（第三夜《机房通讯守则 #03》守则夹、铅笔对账、交接本末组与交班后假段现形，PR #24）。
+- 2026-12-23 09:00（NZDT）运行认领 `WO-19` 并完成（第三夜电报机 / 继电器音效、6 结局专属声音与台面演出、档案柜 · B4、对讲机实物、交班四拍与《异常复盘档案 #03》，PR #25）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）；WO-17 · DONE（PR #23）；WO-18 · DONE（PR #24）
-- **下一张待领工单**：**WO-19**（TODO，第三夜电报机 / 继电器音效 + 6 结局盖章墙「异常死亡档案柜 · B4」+《异常复盘档案 #03》（规格 §5，术语只在档案里）+ 通关演出（规格 §7：最后一组方框字停住、最后一张附言「你一个字都没回。」、对讲机绿灯一闪、打印机附页与第四夜落款）。凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态。
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）；WO-17 · DONE（PR #23）；WO-18 · DONE（PR #24）；WO-19 · DONE（PR #25）
+- **下一张待领工单**：**WO-20**（TODO，第三夜双氛围皮肤适配 + Playwright 双端回归，**合并后打 Tag `v3.0-night3`**。封版时要做：`hub.NIGHTS` 第三夜改 `built: true`（更新 `tests/hub.test.ts` 与 `tests/e2e/hub.spec.ts` 的检修中断言）、`main.ts` 第三夜接存档结算 `night3Result`（档案柜在册与复盘档案 #03 的 `collected` 读存档）、大厅交完 B3 后 B4 可接班；WO-18 审计遗留的 390 铅笔勾与段头重叠一并回归）。凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-18）**：`npx tsc --noEmit` ✅ · `npx vitest run` 452/452 ✅（新增 `tests/rulebook-03.test.ts` 16 条：守则 6 页与条款、登记表本班一行、手绘孔格单数行列、四套字典 0 术语、提示翻页、铅笔 500 个种子整夜交班、`forgedReveal` 交班前恒为 null）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51113884590；86 条 Playwright，28 份报告 0 控制台报错、311 个检查点 0 横向溢出；新增 `report-night3-rulebook-*` 两视口各 10 个检查点、13 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51108528519）在 390 发现三块台面叠层并超时，已回炉修复；门禁工作流 `timeout-minutes` 改为 30
+- **最近门禁（WO-19）**：`npx tsc --noEmit` ✅ · `npx vitest run` 470/470 ✅（新增 `tests/night3-feedback.test.ts` 18 条：新配方时长与增益、200 个种子每次收报只有 `n3.strip`（真段 / 假段 / 重复 / 补发 / 附言同声）、推导函数源码不读纸带本身、夹上拿起撕修孔补发送译交班出事倒带的声音、档案柜 6 格、四拍时刻、100 个种子复盘档案真实数据（译文段数、补发段、假段的账、孔格小图交叉点）、四语境完整渲染、字典 0 术语与科技馆不串台）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51166164808；90 条 Playwright，30 份报告 0 控制台报错、333 个检查点 0 横向溢出；新增 `report-night3-debrief-*` 两视口各 11 个检查点、16 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51161436975）在英文态读到隐藏档案柜里的中文、等对讲机亮灯超时，已回炉修复
+- **上一次门禁（WO-18）**：`npx tsc --noEmit` ✅ · `npx vitest run` 452/452 ✅（新增 `tests/rulebook-03.test.ts` 16 条：守则 6 页与条款、登记表本班一行、手绘孔格单数行列、四套字典 0 术语、提示翻页、铅笔 500 个种子整夜交班、`forgedReveal` 交班前恒为 null）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51113884590；86 条 Playwright，28 份报告 0 控制台报错、311 个检查点 0 横向溢出；新增 `report-night3-rulebook-*` 两视口各 10 个检查点、13 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51108528519）在 390 发现三块台面叠层并超时，已回炉修复；门禁工作流 `timeout-minutes` 改为 30
 - **上一次门禁（WO-17）**：`npx tsc --noEmit` ✅ · `npx vitest run` 436/436 ✅（新增 `tests/night3-panel.test.ts` 10 条：预警条三档与滴答点、面板声音推导、互等时机器灯照旧、补发微亮判定、新键四套）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50889974909；82 条 Playwright，26 份报告 0 控制台报错、291 个检查点 0 横向溢出；新增 `report-night3-panel-*` 两视口各 8 个检查点、12 / 14 张截图，覆盖中英与两种皮肤）
 - **上一次门禁（WO-16）**：`npx tsc --noEmit` ✅ · `npx vitest run` 426/426 ✅（新增 `tests/night3-console.test.ts` 18 条：500 个种子只凭纸带上印着的东西整夜交班、重复 / 真假两张的面、源码纪律、四套字典）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50848271585；78 条 Playwright，24 份报告 0 控制台报错、275 个检查点 0 横向溢出；新增 `report-night3-*` 两视口各 8 个检查点、12 张截图，覆盖中英与两种皮肤）
 - **上一次门禁（WO-15）**：`npx tsc --noEmit` ✅ · `npx vitest run` 381/381 ✅（新增 `tests/night3.test.ts` 23 条：500 个种子整夜 oracle、500 个种子守规矩随机脚本不互等、150 个种子捣乱脚本、合法拉杆组合穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50674641556；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
@@ -198,7 +200,7 @@
 ## 第三夜墙上面板速查（WO-17，给 WO-18 及以后）
 - 纯函数（`src/ui/night3.ts`，node 单测 `tests/night3-panel.test.ts`）：`gridlockStage(ms)` → 0 / 1 / 2 / 3（< 4 秒 / 4–6 秒 / 最后 2 秒）、`GRIDLOCK_TICKS`（滴答点）、`gridlockTicks(prevMs, nextMs)`、`bellRang(prev, next)`（`tape.resends` 加一）、`night3PanelCues(prev, next, skin)` → `n3.leverUp / leverDown / full / tick`（科技馆 `n3.tickSoft`）；`BECKON_MS` = 1.6 秒。**只读杆子、`powerHeld / breakerFull`、`gridlockMs`、`tape.resends`**，源码纪律测试照旧管着。
 - testid / data：`n3-beacon`（`data-stage`）、`n3-gridlock`（`data-level = on|off`、`data-stage`）、`n3-breaker`（`data-used / full / kick`）、`n3-breaker-flag`（`data-full`，满格时文字「满」）、`.n3-machine[data-beckon]`（补发铃响完 1.6 秒内为 true）、`.n3-machine-note`（只在待命时出现）、`n3-mirror`（≤ 900px 显示，`data-stage`，灯是 `.n3-mirror-lamp[data-mirror][data-lamp]`——**不带 `data-machine`**，e2e 用 `[data-machine=…]` 选机器不会选到镜子）、`n3-to-panel` / `n3-to-board`（≤ 900px 显示）。
-- 扬声器：第三夜工具条 `[data-testid="speaker"]`（`createSoundDeck`，不开声床），选项 `muted`、`onPrefs.muted`，`main.ts` 读写 `save.muted`（三夜共用）。根节点 `data-cue` / `data-audio`。**WO-19 加电报机 / 纸带 / 补发铃 / 盖章声音时**：配方加进 `feedback.ts` 的 `CUE_IDS / CUE_RECIPES`，在 `commit` 里与 `night3PanelCues` 并列推导；`#BE-16` 盖章声接在最后一下滴答之后（走满那一刻本单不滴）。
+- 扬声器：第三夜工具条 `[data-testid="speaker"]`（`createSoundDeck`，不开声床），选项 `muted`、`onPrefs.muted`，`main.ts` 读写 `save.muted`（三夜共用）。根节点 `data-cue` / `data-audio`。（WO-19 已照此落地，见文末「第三夜音效、档案柜 · B4……速查」）原备注：**WO-19 加电报机 / 纸带 / 补发铃 / 盖章声音时**：配方加进 `feedback.ts` 的 `CUE_IDS / CUE_RECIPES`，在 `commit` 里与 `night3PanelCues` 并列推导；`#BE-16` 盖章声接在最后一下滴答之后（走满那一刻本单不滴）。
 - 样式：`console.css` 第三夜段「墙上三路通道面板（WO-17）」；杆头颜色变量 `--lane-power / --lane-cooling / --lane-comms` 在 `.n3-wall` 上；科技馆木面板覆盖在段末。
 
 ## Playwright 与 CI
@@ -235,7 +237,9 @@
 - WO-15：https://github.com/jgshen-maths/sector0-cs-game/pull/20（已合并）
 - 第二夜改造插队单：https://github.com/jgshen-maths/sector0-cs-game/pull/21（已合并）
 - WO-16：https://github.com/jgshen-maths/sector0-cs-game/pull/22（已合并）
-- WO-17：https://github.com/jgshen-maths/sector0-cs-game/pull/23（本单）
+- WO-17：https://github.com/jgshen-maths/sector0-cs-game/pull/23（已合并）
+- WO-18：https://github.com/jgshen-maths/sector0-cs-game/pull/24（已合并）
+- WO-19：https://github.com/jgshen-maths/sector0-cs-game/pull/25（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）；`v2.0-night2` 在 WO-13 合并后打（同上）
 
 ## 第三夜守则夹 #03 与铅笔对账速查（WO-18，给 WO-19 及以后）
@@ -246,3 +250,11 @@
 - 交接本：`n3-log` 每份 `li[data-telegram]`、词 `.n3-log-word[data-word]`；第三份末组 `n3-log-codebook`（`CODEBOOK_GROUP` = `t3.w7`）与按钮 `n3-log-book`（翻到 `register`）；交班后 `n3-reveal`（`data-where = discarded | left`）。`telegraph.forgedReveal(tape)` 交班前恒为 `null`，界面只在交接本里调用一次（单测守着）。WO-19 的通关演出接在交接本与 `n3-cleared` 上。
 - e2e：`tests/e2e/night3-rulebook.spec.ts` 的 `turnTo / openFolder / closeFolder` 助手；翻页后等 0.5 秒动画走完再量越界。整套 Playwright 约 16 分钟。
 
+## 第三夜音效、档案柜 · B4、交班四拍与复盘档案 #03 速查（WO-19，给 WO-20 及以后）
+- 引擎 `src/engine/night3Feedback.ts`（纯逻辑）：`deriveNight3Cues(prev, next)`（机器与纸带的声音；**只看张数、槽位、补发次数、修孔与份数，不看纸带本身**——真假重复附言同声，单测读函数源码守着）、`night3EndingCue`、`night3Wall(collected)`、`gridlockPercent(ms)`、`N3_SHOW`（交班四拍：附言 1.0 秒 / 对讲机亮 2.4 秒 / 灭 3.3 秒 / 打印机 3.6 秒）与 `showBeat(ms)`、`debrief03Facts(s)`（本局真实数据，可以读来历与原孔格——只在交班后用）、`renderDebrief03(s, { locale, skin, fell, collected })`、`DEBRIEF03_KEYS`、`NOTE_ENDINGS`（照附言做 = `#BE-18`、`#BE-15`）。
+- 配方（`feedback.ts`）：`n3.strip / clip / lift / tear / punch / bell / decode / lastNote / radio` 与 `ending.BE-13`～`ending.BE-18`；B4 不开声床（`setHum` / `setFan` 都不调）。墙上面板的三个声音仍是 `ui/night3.ts` 的 `night3PanelCues`，两套在 `commit` 里先后播。
+- `DebriefSection` 新增可选 `lines`（逐行文字，`[data-testid="debrief-lines"]`）与 `grid`（`DebriefGrid { holes, row, col, label }`，`[data-testid="debrief-grid"]` 30 个 `.debrief-cell`，`data-on / data-odd-row / data-odd-col / data-cross`）；`renderDebriefSheet` 统一画，前两夜不变。第四夜要画别的小图照此加字段。
+- 控制台：档案灯 `n3-archive` 改成按钮，拉开 `[data-testid="wall"]`（`#n3-wall`，层头 `wall-gridlock` 复述预警条，`wall-close`）；打印机纸条 `printer-slip` → `[data-testid="debrief"]`（`#n3-debrief-title`）；根节点 `data-layer = wall | debrief`、`data-show`（交班拍子 0–4）。层开着时台面、拨钮、离岗、方向键都不响应，Esc 先关层；出事先合层再盖章。墙上面板顶上的对讲机 `n3-radio`（`data-lit`，只在第 2 拍为 true），托盘那一列交接本上方的交班卡 `n3-show`（`n3-last-note`、`n3-show-radio[data-lit]`、打印机）。拿着铅笔时提示行隐藏（WO-18 意见 2）。
+- 台面结局演出：`.n3[data-ending='BE-16'] .n3-desk` 所有动画停帧，`.n3[data-ending='BE-17'] .n3-desk` 亮度压到 0.08（全黑）。
+- 字典：`n3.wall.* / n3.radio.name / n3.show.* / n3.printer.take`（游玩正文，`n3.*` 全量 0 术语扫描自动覆盖）与 `debrief.03.*`（术语只在这里）；科技馆中英逐键对应，科技馆的 `debrief.03.lanes.note.*` 另写了一份（不出现「调度」这类深夜值班专用叫法）。
+- **留给 WO-20**：`main.ts` 第三夜仍不写存档结算（`night3Result`、`collected` 进存档）与大厅开放 B4；复盘档案 #03 的 `collected` 现在只含本局（存档接上后传进来即可）。e2e `tests/e2e/night3-debrief.spec.ts` 的 `openWall / openDebrief` 助手可直接复用。
