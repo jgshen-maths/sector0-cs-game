@@ -6,11 +6,13 @@
  * - 翻页状态机：首页不能往前、末页不能往后、越界钳制
  * - 附页（WO-10A）：「试电练习台」沙盒与 019 的三张胶带草稿（逃生舱口分级提示）
  * - 第二夜《夜班巡检守则 #02》（WO-11）：6 页，019 的手绘示意，末页巡检登记表的本班一行随现场填写
+ * - 第三夜《机房通讯守则 #03》（WO-18）：6 页，019 手绘的孔格（一横一竖交叉），末页收报登记表的本班一行随现场填写
  */
 import { DEFAULT_FLIP_BUDGET, VALVE_STREAK } from './binaryValve';
 import { BENCH_START, GATE_LABEL, readBench, type BenchState, type BenchSwitch } from './circuit';
 import { DUTY_RULES } from './contradiction';
 import { NIGHT2_COOLING_MS, NIGHT2_PROBE_BUDGET } from './night2';
+import { POWER_CAPACITY } from './night3';
 import {
   DEFAULT_OXYGEN_MS,
   resolveText,
@@ -49,6 +51,19 @@ export interface PatrolRow {
   readonly isPlayer?: boolean;
 }
 
+/** 收报登记表的一行（第三夜，WO-18）。 */
+export interface RegisterRow {
+  readonly id: string;
+  /** 收报份数；本班一行取现场。 */
+  readonly received: number | null;
+  readonly resends: number | null;
+  /** null = 签退栏空白；'torn' = 「——」（019 号）。 */
+  readonly signOut: string | null | 'torn';
+  /** 备注栏（019 号）。 */
+  readonly remark?: TextKey;
+  readonly isPlayer?: boolean;
+}
+
 export type RulebookBlock =
   | { readonly kind: 'title'; readonly key: TextKey }
   | { readonly kind: 'subtitle'; readonly key: TextKey }
@@ -64,6 +79,10 @@ export type RulebookBlock =
   | { readonly kind: 'slips'; readonly keys: readonly TextKey[] }
   /** 第二夜巡检登记表：工号 / 下钳 / 封存 / 签退，本班一行随现场填写。 */
   | { readonly kind: 'patrol'; readonly rows: readonly PatrolRow[] }
+  /** 第三夜收报登记表：工号 / 收报 / 补发 / 签退（+ 备注），本班一行随现场填写（WO-18）。 */
+  | { readonly kind: 'register'; readonly rows: readonly RegisterRow[] }
+  /** 019 手绘的 5 × 6 孔格：一横一竖两道红线交在被污染的那个孔上（WO-18）。 */
+  | { readonly kind: 'holegrid' }
   /** 019 在页边画的示意：钳子左右两只小方框，下面两行推论。 */
   | { readonly kind: 'sketch' };
 
@@ -259,6 +278,94 @@ export const NIGHT2_RULEBOOK: readonly RulebookPage[] = [
   },
 ];
 
+/**
+ * 019 手绘的孔格（守则 #03 第七条旁）：一张本来每行每列都是双数的 5 × 6 孔格，
+ * 第 2 横行、第 4 竖列交叉处多打了一个孔——于是恰好这一横行、这一竖列是单数。
+ * 只是示意图，不是今晚任何一段纸带。
+ */
+export const HOLEGRID_CROSS: readonly [number, number] = [1, 3];
+export const HOLEGRID_SAMPLE: readonly (readonly boolean[])[] = (
+  [
+    '110011',
+    '011111',
+    '101101',
+    '110110',
+    '110011',
+  ] as const
+).map((row) => row.split('').map((c) => c === '1'));
+
+/** 第三夜版守则全文（规格 `specs/night-03.md` §2）。 */
+export const NIGHT3_RULEBOOK: readonly RulebookPage[] = [
+  {
+    id: 'cover',
+    blocks: [
+      { kind: 'title', key: 'rb3.cover.title' },
+      { kind: 'subtitle', key: 'rb3.cover.sub' },
+      { kind: 'stamp', key: 'rb3.cover.stamp' },
+      { kind: 'note', key: 'rb3.note.cover' },
+    ],
+  },
+  {
+    id: 'general',
+    blocks: [
+      { kind: 'heading', key: 'rb3.h.general' },
+      { kind: 'clause', key: 'rb3.c01' },
+      { kind: 'clause', key: 'rb3.c02' },
+      { kind: 'note', key: 'rb3.note.reply' },
+      { kind: 'clause', key: 'rb3.c03' },
+      { kind: 'note', key: 'rb3.note.order' },
+    ],
+  },
+  {
+    id: 'sorting',
+    blocks: [
+      { kind: 'heading', key: 'rb3.h.sorting' },
+      { kind: 'clause', key: 'rb3.c04' },
+      { kind: 'note', key: 'rb3.note.ps' },
+      { kind: 'clause', key: 'rb3.c05' },
+      { kind: 'clause', key: 'rb3.c06' },
+      { kind: 'note', key: 'rb3.note.sum' },
+    ],
+  },
+  {
+    id: 'holes',
+    blocks: [
+      { kind: 'heading', key: 'rb3.h.holes' },
+      { kind: 'clause', key: 'rb3.c07' },
+      { kind: 'holegrid' },
+      { kind: 'clause', key: 'rb3.c08' },
+      { kind: 'note', key: 'rb3.note.decoder' },
+    ],
+  },
+  {
+    id: 'lanes',
+    blocks: [
+      { kind: 'heading', key: 'rb3.h.lanes' },
+      { kind: 'clause', key: 'rb3.c09' },
+      { kind: 'note', key: 'rb3.note.standoff' },
+      { kind: 'clause', key: 'rb3.c10', params: { capacity: POWER_CAPACITY } },
+      { kind: 'clause', key: 'rb3.c11' },
+      { kind: 'clause', key: 'rb3.c12' },
+    ],
+  },
+  {
+    id: 'register',
+    blocks: [
+      { kind: 'heading', key: 'rb3.h.register' },
+      {
+        kind: 'register',
+        rows: [
+          { id: '017', received: 3, resends: 1, signOut: '04:05' },
+          { id: '018', received: 3, resends: 2, signOut: '03:38' },
+          { id: '019', received: 2, resends: 1, signOut: 'torn', remark: 'rb3.register.remark' },
+          { id: '020', received: null, resends: null, signOut: null, isPlayer: true },
+        ],
+      },
+      { kind: 'note', key: 'rb3.note.margin' },
+    ],
+  },
+];
+
 // ─────────────────────────── 渲染（解析成纯文本片段） ───────────────────────────
 
 export type Segment =
@@ -323,6 +430,27 @@ export interface RenderedPatrolRow {
   readonly isPlayer: boolean;
 }
 
+export interface RenderedRegisterRow {
+  readonly id: string;
+  readonly received: string;
+  readonly resends: string;
+  readonly signOut: string;
+  readonly torn: boolean;
+  readonly remark: string | null;
+  readonly isPlayer: boolean;
+}
+
+export interface RenderedHolegrid {
+  readonly kind: 'holegrid';
+  readonly holes: readonly (readonly boolean[])[];
+  readonly row: number;
+  readonly col: number;
+  /** 读屏用的一句说明。 */
+  readonly label: string;
+  /** 019 的红笔：数横的，数竖的…… */
+  readonly caption: string;
+}
+
 export interface RenderedSketch {
   readonly kind: 'sketch';
   readonly title: string;
@@ -349,6 +477,13 @@ export type RenderedBlock =
       readonly playerMark: string;
       readonly rows: readonly RenderedPatrolRow[];
     }
+  | {
+      readonly kind: 'register';
+      readonly columns: readonly [string, string, string, string];
+      readonly playerMark: string;
+      readonly rows: readonly RenderedRegisterRow[];
+    }
+  | RenderedHolegrid
   | RenderedSketch;
 
 export interface RenderedPage {
@@ -367,6 +502,13 @@ export interface PatrolLive {
   readonly perfect?: boolean;
 }
 
+/** 本班在收报登记表上的一行：已译出几份、按过几次补发铃，交班后签退栏写「已交班」（WO-18）。 */
+export interface RegisterLive {
+  readonly received: number;
+  readonly resends: number;
+  readonly cleared: boolean;
+}
+
 export type RulebookContext = {
   readonly locale: Locale;
   readonly skin: Skin;
@@ -376,6 +518,8 @@ export type RulebookContext = {
   readonly slips?: SlipsState;
   /** 第二夜登记表本班一行；缺省时本班一行空着。 */
   readonly patrol?: PatrolLive;
+  /** 第三夜登记表本班一行；缺省时本班一行空着。 */
+  readonly register?: RegisterLive;
 };
 
 type Ctx = RulebookContext;
@@ -514,6 +658,47 @@ export function renderBlock(block: RulebookBlock, ctx: Ctx): RenderedBlock {
           };
         }),
       };
+    case 'register':
+      return {
+        kind: 'register',
+        columns: [
+          resolveText('rb3.register.id', ctx),
+          resolveText('rb3.register.received', ctx),
+          resolveText('rb3.register.resends', ctx),
+          resolveText('rb3.register.out', ctx),
+        ],
+        playerMark: resolveText('rb3.register.you', ctx),
+        rows: block.rows.map((r) => {
+          const live = r.isPlayer ? ctx.register : undefined;
+          const received = r.received ?? live?.received;
+          const resends = r.resends ?? live?.resends;
+          return {
+            id: r.id,
+            received: received === undefined ? '' : resolveText('rb3.register.count', ctx, { n: received }),
+            resends: resends === undefined ? '' : String(resends),
+            signOut:
+              r.signOut === 'torn'
+                ? '——'
+                : typeof r.signOut === 'string'
+                  ? r.signOut
+                  : live?.cleared
+                    ? resolveText('rb3.register.done', ctx)
+                    : '',
+            torn: r.signOut === 'torn',
+            remark: r.remark ? resolveText(r.remark, ctx) : null,
+            isPlayer: r.isPlayer === true,
+          };
+        }),
+      };
+    case 'holegrid':
+      return {
+        kind: 'holegrid',
+        holes: HOLEGRID_SAMPLE,
+        row: HOLEGRID_CROSS[0],
+        col: HOLEGRID_CROSS[1],
+        label: resolveText('rb3.grid.label', ctx),
+        caption: resolveText('rb3.note.cross', ctx),
+      };
     case 'sketch':
       return {
         kind: 'sketch',
@@ -551,6 +736,11 @@ export function pageText(page: RenderedPage): string[] {
     } else if (b.kind === 'patrol') {
       out.push(...b.columns, b.playerMark);
       for (const r of b.rows) out.push(r.id, r.probes, r.seals, r.signOut);
+    } else if (b.kind === 'register') {
+      out.push(...b.columns, b.playerMark);
+      for (const r of b.rows) out.push(r.id, r.received, r.resends, r.signOut, ...(r.remark ? [r.remark] : []));
+    } else if (b.kind === 'holegrid') {
+      out.push(b.label, b.caption);
     } else if (b.kind === 'sketch') {
       out.push(b.title, b.left, b.right, b.hot, b.normal);
     } else if (b.kind === 'slips') {
@@ -605,6 +795,18 @@ export const SKETCH_KEYS: readonly TextKey[] = [
   'rb2.sketch.normal',
 ];
 
+export const REGISTER_KEYS: readonly TextKey[] = [
+  'rb3.register.id',
+  'rb3.register.received',
+  'rb3.register.resends',
+  'rb3.register.out',
+  'rb3.register.you',
+  'rb3.register.count',
+  'rb3.register.done',
+];
+
+export const HOLEGRID_KEYS: readonly TextKey[] = ['rb3.grid.label', 'rb3.note.cross'];
+
 /** 本守则用到的全部文本键。 */
 export function rulebookKeys(pages: readonly RulebookPage[] = NIGHT1_RULEBOOK): TextKey[] {
   const keys = new Set<TextKey>();
@@ -618,6 +820,11 @@ export function rulebookKeys(pages: readonly RulebookPage[] = NIGHT1_RULEBOOK): 
         PATROL_KEYS.forEach((k) => keys.add(k));
       } else if (b.kind === 'sketch') {
         SKETCH_KEYS.forEach((k) => keys.add(k));
+      } else if (b.kind === 'register') {
+        REGISTER_KEYS.forEach((k) => keys.add(k));
+        for (const r of b.rows) if (r.remark) keys.add(r.remark);
+      } else if (b.kind === 'holegrid') {
+        HOLEGRID_KEYS.forEach((k) => keys.add(k));
       } else if (b.kind === 'bench') {
         BENCH_KEYS.forEach((k) => keys.add(k));
       } else if (b.kind === 'slips') {

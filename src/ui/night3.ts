@@ -15,6 +15,11 @@
  * 整块面板共用的一只预警灯与一根互等预警条（滴答三档）；补发铃响了一次，收报机那一排微微亮一下（不写字）；
  * 手机上拼接台顶上一条「墙上灯」镜子。预警灯、预警条与滴答**只看 `gridlockMs`**，四台机器的灯只看自己的杆子——
  * 不标出谁在等谁。面板的三个声音走两夜共用的扬声器（电报机、纸带与盖章的声音是 WO-19）。
+ *
+ * 守则夹 #03（WO-18）：宽屏叠在托盘那一列下面，手机上是底部抽屉；提示提到条款时多一枚「翻开守则 · 第 N 页」。
+ * 铅笔对账：拿起铅笔后点纸带，只记下纸带上**印着的**段尾孔数并相加——不比对全文孔数、不说对错。
+ * 交接本逐词排开，第三份最后那一组单独起一行，旁边翻到守则登记表页边；交班之后（且只在交班之后）
+ * 用 `forgedReveal` 摊开那张掺进来的假段的账。
  */
 import {
   BAD_ENDING_DURATION_MS,
@@ -55,7 +60,20 @@ import {
   type Night3Notice,
   type Night3State,
 } from '../engine/night3';
-import { TAPE_COLS, TAPE_ROWS, TELEGRAM_COUNT, type Holes, type NoteId, type PrintLine, type Strip } from '../engine/telegraph';
+import {
+  TAPE_COLS,
+  TAPE_ROWS,
+  TELEGRAM_COUNT,
+  TELEGRAM_PLAN,
+  forgedReveal,
+  wordOf,
+  type Holes,
+  type NoteId,
+  type PrintLine,
+  type Strip,
+} from '../engine/telegraph';
+import { NIGHT3_RULEBOOK } from '../engine/rulebook';
+import { mountFolder } from './folder';
 import type { BgmMood } from '../engine/bgm';
 import type { CueId } from '../engine/feedback';
 import type { BgmPlayer } from './bgm';
@@ -149,6 +167,56 @@ export function printKey(line: Pick<PrintLine, 'word' | 'flaw'>): TextKey {
 
 export function wordKey(word: string): TextKey {
   return `n3.word.${word}` as TextKey;
+}
+
+/** 提示提到条款时，「翻开守则」翻到哪一页（只翻页，不给结论）。 */
+export function noticePage3(n: Night3Notice): string | null {
+  switch (n) {
+    case 'alreadyHave':
+      return 'sorting'; // 第五条：补发
+    case 'noHoles':
+      return 'sorting'; // 第四条：附言不是电报
+    case 'onePatch':
+      return 'holes'; // 第八条：只准动一个孔
+    case 'laneTaken':
+    case 'bellOff':
+    case 'patcherOff':
+    case 'decoderOff':
+      return 'lanes'; // 第九条：一次给齐
+    default:
+      return null;
+  }
+}
+
+/** 守则夹 #03 某一页的页码（1 起）；找不到为 0。 */
+export function bookPageNumber(pageId: string): number {
+  return NIGHT3_RULEBOOK.findIndex((p) => p.id === pageId) + 1;
+}
+
+/** 第三份最后那一组：码本里查不到（规格 §6，内容留给第四夜）。 */
+export const CODEBOOK_GROUP = wordOf(TELEGRAM_COUNT, TELEGRAM_PLAN[TELEGRAM_COUNT - 1]!.segments);
+
+/**
+ * 铅笔对账（WO-18）：记下哪几张纸带。只认托盘和拼接台上还在的纸带；
+ * 点一张没记过的就记下，记过的再点一次划掉；附言没有段尾，不记（返回 `note`）。
+ */
+export function pencilToggle(tally: readonly string[], s: Night3State, id: string): { tally: string[]; refused: 'note' | null } {
+  const strip = s.tape.strips[id];
+  const here = s.tape.tray.includes(id) || s.tape.board.includes(id);
+  if (!strip || !here) return { tally: [...tally], refused: null };
+  if (stripFace(strip).kind === 'note') return { tally: [...tally], refused: 'note' };
+  return tally.includes(id) ? { tally: tally.filter((x) => x !== id), refused: null } : { tally: [...tally, id], refused: null };
+}
+
+/** 现场变了以后，铅笔记录里只留还在托盘或拼接台上的纸带（撕掉的、送走的自动划掉）。 */
+export function pencilAfter(tally: readonly string[], s: Night3State): string[] {
+  return tally.filter((id) => s.tape.tray.includes(id) || s.tape.board.includes(id));
+}
+
+/** 铅笔那一行：只把纸带上印着的段尾孔数加起来（记的先后就是加的先后）。 */
+export function pencilLine(tally: readonly string[], s: Night3State): { terms: number[]; sum: number } {
+  const terms = tally.map((id) => stripFace(s.tape.strips[id]!).tail);
+  return { terms, sum: terms.reduce((a, b) => a + b, 0) };
 }
 
 /** 本层有没有「现场」：出过事、手上动过纸带、拉过杆子或译出过一份，离岗时要按两次。 */
@@ -284,6 +352,10 @@ function button(className: string, testid?: string): HTMLButtonElement {
   return b;
 }
 
+function narrow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px)').matches;
+}
+
 function reducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -304,6 +376,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   let beckon = false;
   let beckonTimer = 0;
   let fullKicks = 0;
+  /** 铅笔对账（WO-18）：拿没拿着铅笔、记下了哪几张、刚才点了附言没有。 */
+  let pencil = false;
+  let tally: string[] = [];
+  let pencilWarn = false;
 
   const root = el('div', 's0 n3');
   root.dataset.skin = ctx.skin;
@@ -453,12 +529,32 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   const bellKeys = el('div', 'n3-bell-keys');
   const bellPlate = el('p', 'n3-plate');
   bell.append(bellTitle, bellKeys, bellPlate);
+  const pencilBox = el('div', 'n3-pencil');
+  pencilBox.dataset.testid = 'n3-pencil';
+  const pencilTitle = el('h3', 'n3-sub');
+  const pencilLineEl = el('p', 'n3-pencil-line');
+  pencilLineEl.dataset.testid = 'n3-pencil-line';
+  pencilLineEl.setAttribute('aria-live', 'polite');
+  const pencilWarnEl = el('p', 'n3-pencil-warn');
+  pencilWarnEl.setAttribute('role', 'status');
+  const pencilBtns = el('div', 'n3-hand-btns');
+  const pencilToggleBtn = button('n3-btn n3-pencil-btn', 'n3-pencil-toggle');
+  pencilToggleBtn.dataset.focus = 'pencil';
+  const pencilErase = button('n3-btn', 'n3-pencil-erase');
+  pencilErase.dataset.focus = 'pencil-erase';
+  pencilBtns.append(pencilToggleBtn, pencilErase);
+  const pencilPlate = el('p', 'n3-plate');
+  pencilBox.append(pencilTitle, pencilLineEl, pencilWarnEl, pencilBtns, pencilPlate);
+  const noticeRow = el('div', 'n3-notice-row');
   const notice = el('p', 'n3-notice');
   notice.dataset.testid = 'n3-notice';
   notice.setAttribute('role', 'status');
+  const noticeBook = button('n3-btn n3-notice-book', 'n3-notice-book');
+  noticeBook.dataset.focus = 'notice-book';
+  noticeRow.append(notice, noticeBook);
   const cleared = el('p', 'n3-cleared');
   cleared.dataset.testid = 'n3-cleared';
-  boardInner.append(mirror, boardHead, boardPlate, board, sendRow, notice, cleared, lightbox, bell);
+  boardInner.append(mirror, boardHead, boardPlate, board, sendRow, pencilBox, noticeRow, cleared, lightbox, bell);
 
   // 墙上三路通道面板（WO-17：铆钉墙板、总预警灯、闸刀座、总闸翻牌、预警条声光）
   const [panelCard, panelTitle, panelInner] = bay('panel');
@@ -504,6 +600,22 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   keyOpen.setAttribute('role', 'status');
   keyBox.append(keyTitle, keyCover, keyBtn, keyOpen, keyPlate);
   panelInner.append(wallTop, panelPlate, machinesBox, meters, keyBox);
+
+  // 守则夹 #03（WO-18）：宽屏叠在托盘那一列下面，手机上是底部抽屉；本班登记表一行随现场
+  const folder = mountFolder({
+    pages: NIGHT3_RULEBOOK,
+    testid: 'rulebook',
+    handleKey: 'rb3.handle',
+    context: () => ({
+      locale: ctx.locale,
+      skin: ctx.skin,
+      register: { received: s.tape.printouts.length, resends: s.tape.resends, cleared: s.status === 'cleared' },
+    }),
+    t,
+  });
+  folder.node.classList.add('n3-folder');
+  desk.classList.add('has-folder');
+  trayCard.after(folder.scrim, folder.node);
 
   // ── 开机字幕与盖章层 ──
   const boot = el('div', 'boot');
@@ -594,8 +706,38 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     }
   }
 
+  /** 铅笔记过的纸带：右上角一个铅笔小勾（不分真假，只说「记过」）。 */
+  function tickMark(): HTMLElement {
+    const tick = el('span', 'n3-tick', '✓');
+    tick.setAttribute('aria-hidden', 'true');
+    return tick;
+  }
+
+  function tallyLabel(id: string, label: string): string {
+    return tally.includes(id) ? `${label} · ${t('n3.pencil.tick')}` : label;
+  }
+
+  function paintPencil(): void {
+    pencilTitle.textContent = t('n3.pencil.title');
+    pencilPlate.textContent = t('n3.pencil.plate');
+    pencilBox.dataset.on = String(pencil);
+    pencilBox.hidden = s.status === 'cleared';
+    root.dataset.pencil = String(pencil);
+    const line = pencilLine(tally, s);
+    pencilLineEl.dataset.sum = String(line.sum);
+    pencilLineEl.dataset.count = String(line.terms.length);
+    pencilLineEl.textContent =
+      line.terms.length > 0 ? t('n3.pencil.sum', { terms: line.terms.join(' + '), sum: line.sum }) : t('n3.pencil.empty');
+    pencilWarnEl.textContent = pencilWarn ? t('n3.pencil.note') : '';
+    pencilWarnEl.hidden = !pencilWarn;
+    pencilToggleBtn.textContent = t(pencil ? 'n3.pencil.drop' : 'n3.pencil.take');
+    pencilToggleBtn.setAttribute('aria-pressed', String(pencil));
+    pencilErase.textContent = t('n3.pencil.erase');
+    pencilErase.hidden = tally.length === 0;
+  }
+
   function paintTray(): void {
-    const sig = [ctx.locale, ctx.skin, picked?.id ?? '', locked(), ...s.tape.tray.map((id) => faceSig(faceOf(id)) + id)].join('#');
+    const sig = [ctx.locale, ctx.skin, picked?.id ?? '', locked(), pencil, tally.join(','), ...s.tape.tray.map((id) => faceSig(faceOf(id)) + id)].join('#');
     if (sig === sigs.tray) return;
     sigs.tray = sig;
     keepFocus(() => {
@@ -607,8 +749,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
         const on = picked?.id === id;
         b.dataset.picked = String(on);
         b.setAttribute('aria-pressed', String(on));
-        b.setAttribute('aria-label', stripLabel(f));
+        b.setAttribute('aria-label', tallyLabel(id, stripLabel(f)));
+        b.dataset.tallied = String(tally.includes(id));
         b.append(stripCard(f));
+        if (tally.includes(id)) b.append(tickMark());
         return b;
       });
       tray.replaceChildren(...nodes);
@@ -618,7 +762,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
 
   function paintBoard(): void {
     const slots = s.tape.board;
-    const sig = [ctx.locale, ctx.skin, picked?.id ?? '', locked(), ...slots.map((id) => (id ? faceSig(faceOf(id)) + id : '-'))].join('#');
+    const sig = [ctx.locale, ctx.skin, picked?.id ?? '', locked(), pencil, tally.join(','), ...slots.map((id) => (id ? faceSig(faceOf(id)) + id : '-'))].join('#');
     if (sig === sigs.board) return;
     sigs.board = sig;
     keepFocus(() => {
@@ -636,8 +780,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
           const on = picked?.id === id;
           b.dataset.picked = String(on);
           b.setAttribute('aria-pressed', String(on));
-          b.setAttribute('aria-label', `${clipName}${ctx.locale === 'en' ? ': ' : '：'}${stripLabel(f)}`);
+          b.setAttribute('aria-label', tallyLabel(id, `${clipName}${ctx.locale === 'en' ? ': ' : '：'}${stripLabel(f)}`));
+          b.dataset.tallied = String(tally.includes(id));
           b.append(stripCard(f));
+          if (tally.includes(id)) b.append(tickMark());
         } else {
           b.dataset.empty = 'true';
           b.setAttribute('aria-label', `${clipName}${ctx.locale === 'en' ? ': ' : '：'}${t('n3.board.empty')}`);
@@ -807,25 +953,65 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     mirrorFill.style.width = width;
   }
 
+  /**
+   * 交接本：一份一条，逐词排开（019 的求救信读得出口气）；第三份最后那一组单独起一行、方框字，
+   * 旁边一枚「翻开守则 · 第 6 页」（登记表页边：「那是写给你的……带下去。」）。
+   * 交班之后才有的红笔一行：掺进来的那张假段的账（`forgedReveal` 交班前一律为 null）。
+   */
   function paintLog(): void {
-    const sig = [ctx.locale, ctx.skin, s.tape.printouts.length].join('#');
+    const reveal = forgedReveal(s.tape);
+    const sig = [ctx.locale, ctx.skin, s.tape.printouts.length, reveal ? `${reveal.stripId}:${reveal.where}` : '-'].join('#');
     logTitle.textContent = t('n3.log.title');
     logEmpty.textContent = t('n3.log.empty');
     logEmpty.hidden = s.tape.printouts.length > 0;
     if (sig === sigs.log) return;
     sigs.log = sig;
-    logList.replaceChildren(
-      ...s.tape.printouts.map((words, i) => {
-        const li = el('li', 'n3-log-item');
-        li.append(el('strong', undefined, t('n3.log.item', { n: i + 1 })), el('span', undefined, words.map((w) => t(wordKey(w))).join(' / ')));
-        return li;
-      }),
-    );
+    const registerPage = bookPageNumber('register');
+    keepFocus(() => {
+      logList.replaceChildren(
+        ...s.tape.printouts.map((words, i) => {
+          const li = el('li', 'n3-log-item');
+          li.dataset.telegram = String(i + 1);
+          const said = el('span', 'n3-log-words');
+          const group = words.find((w) => w === CODEBOOK_GROUP);
+          words
+            .filter((w) => w !== CODEBOOK_GROUP)
+            .forEach((w, j) => {
+              if (j > 0) said.append(el('span', 'n3-log-sep', ' / '));
+              const word = el('span', 'n3-log-word', t(wordKey(w)));
+              word.dataset.word = w;
+              said.append(word);
+            });
+          li.append(el('strong', undefined, t('n3.log.item', { n: i + 1 })), said);
+          if (group) {
+            const row = el('p', 'n3-log-codebook');
+            row.dataset.testid = 'n3-log-codebook';
+            row.append(el('span', 'n3-log-codebook-label', t('n3.log.codebook')), el('span', 'n3-log-codebook-text', t(wordKey(group))));
+            const open = button('n3-btn n3-notice-book', 'n3-log-book');
+            open.dataset.page = 'register';
+            open.dataset.focus = 'log-book';
+            open.textContent = t('n3.notice.book', { page: registerPage });
+            row.append(open);
+            li.append(row);
+          }
+          if (reveal && i === TELEGRAM_COUNT - 1) {
+            const red = el('p', 'n3-log-reveal');
+            red.dataset.testid = 'n3-reveal';
+            red.dataset.where = reveal.where;
+            red.textContent = `${t('n3.reveal', { seq: reveal.seq, tail: reveal.forgedTail, sum: reveal.withForged, full: reveal.fullCount })}${
+              ctx.locale === 'en' ? ' ' : ''
+            }${t(reveal.where === 'discarded' ? 'n3.reveal.discarded' : 'n3.reveal.left')}`;
+            li.append(red);
+          }
+          return li;
+        }),
+      );
+    });
   }
 
   function paintHand(): void {
-    handLine.textContent = t(picked ? (picked.from === 'tray' ? 'n3.hand.tray' : 'n3.hand.board') : 'n3.hand.none');
-    hand.dataset.from = picked?.from ?? 'none';
+    handLine.textContent = t(pencil ? 'n3.hand.pencil' : picked ? (picked.from === 'tray' ? 'n3.hand.tray' : 'n3.hand.board') : 'n3.hand.none');
+    hand.dataset.from = pencil ? 'pencil' : (picked?.from ?? 'none');
     backBtn.textContent = t('n3.hand.back');
     liftBtn.textContent = t('n3.hand.lift');
     discardBtn.textContent = t('n3.hand.discard');
@@ -945,6 +1131,11 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     notice.textContent = n ? t(noticeKey(n)) : '';
     notice.dataset.notice = n ?? '';
     notice.hidden = !n;
+    noticeRow.hidden = !n;
+    const bookPage = n ? noticePage3(n) : null;
+    noticeBook.hidden = !bookPage;
+    noticeBook.dataset.page = bookPage ?? '';
+    noticeBook.textContent = bookPage ? t('n3.notice.book', { page: bookPageNumber(bookPage) }) : '';
     cleared.textContent = s.status === 'cleared' ? t('n3.cleared') : '';
     cleared.hidden = s.status !== 'cleared';
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
@@ -960,6 +1151,8 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     paintLog();
     paintHand();
     paintKey();
+    paintPencil();
+    folder.paint(0);
     paintTools();
     paintSpeaker();
   }
@@ -970,6 +1163,8 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     const prev = s;
     s = next;
     picked = pickedAfter(s, picked);
+    tally = pencilAfter(tally, s);
+    if (next.status === 'cleared') pencil = false;
     panelFeedback(prev, next);
     if (next.status === 'fault' && prev.status !== 'fault') {
       const id = night3Ending(next)!;
@@ -1039,6 +1234,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-testid="n3-strip"]');
     if (!b || locked()) return;
     const id = b.dataset.id!;
+    if (pencil) {
+      jot(id);
+      return;
+    }
     picked = picked?.id === id ? null : { from: 'tray', id };
     closeCover();
     paint();
@@ -1049,6 +1248,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     if (!b || locked()) return;
     const slot = Number(b.dataset.slot);
     const here = s.tape.board[slot] ?? null;
+    if (pencil) {
+      if (here) jot(here);
+      return;
+    }
     if (picked) {
       if (picked.from === 'board' && here === picked.id) {
         picked = null;
@@ -1067,6 +1270,40 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       paint();
     }
   });
+  /** 铅笔点一张纸带：记下或划掉它段尾印着的孔数；附言没有段尾。 */
+  function jot(id: string): void {
+    const next = pencilToggle(tally, s, id);
+    tally = next.tally;
+    pencilWarn = next.refused === 'note';
+    closeCover();
+    paint();
+  }
+  function setPencil(on: boolean): void {
+    pencil = on;
+    pencilWarn = false;
+    if (on) picked = null;
+    paint();
+  }
+  pencilToggleBtn.addEventListener('click', () => {
+    if (locked()) return;
+    closeCover();
+    setPencil(!pencil);
+  });
+  pencilErase.addEventListener('click', () => {
+    if (locked()) return;
+    tally = [];
+    pencilWarn = false;
+    paint();
+  });
+  noticeBook.addEventListener('click', () => {
+    const page = noticeBook.dataset.page;
+    if (page) folder.openAt(page);
+  });
+  logList.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-testid="n3-log-book"]');
+    if (b?.dataset.page) folder.openAt(b.dataset.page);
+  });
+
   backBtn.addEventListener('click', () => {
     picked = null;
     closeCover();
@@ -1219,6 +1456,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
         paintEnding();
         s = rewindNight3(s);
         picked = pickedAfter(s, picked);
+        tally = pencilAfter(tally, s);
         paint();
       }
       return;
@@ -1252,9 +1490,28 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       endBoot();
       return;
     }
-    if (e.key === 'Escape' && picked && !locked()) {
-      picked = null;
-      paint();
+    if (e.key === 'Escape') {
+      if (folder.isOpen() && narrow()) {
+        folder.setOpen(false);
+        return;
+      }
+      if (pencil && !locked()) {
+        setPencil(false);
+        return;
+      }
+      if (picked && !locked()) {
+        picked = null;
+        paint();
+      }
+      return;
+    }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ending === null) {
+      const focus = document.activeElement;
+      const free = !focus || focus === document.body || folder.node.contains(focus);
+      if (!free) return;
+      if (narrow() && !folder.isOpen()) return;
+      e.preventDefault();
+      folder.turn(e.key === 'ArrowRight' ? 1 : -1);
     }
   });
 
