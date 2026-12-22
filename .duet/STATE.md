@@ -24,14 +24,16 @@
 - 2026-12-21 13:00（NZDT）用户亲自下发第二夜改造插队单（不占 WO 编号，PR #21）：8 台试手校准、11 钳容错、冷却暂停与防误导重构。
 - 2026-12-22 05:00（NZDT）运行认领 `WO-16` 并完成（第三夜电报拼接台 UI：托盘 / 拼接台 / 修孔灯箱 / 补发铃 / 基础拉杆排 / 电键护盖，`?night=3` 施工预览）。
 - 2026-12-22 09:00（NZDT）运行认领 `WO-17` 并完成（第三夜墙上三路通道面板：铆钉墙板、总闸翻牌满格「咔」、互等预警灯与预警条三档滴答、补发后收报机微亮、待命刻字、手机「墙上灯」镜子、第三夜扬声器）。
+- 2026-12-23 05:00（NZDT）运行认领 `WO-18` 并完成（第三夜《机房通讯守则 #03》守则夹、铅笔对账、交接本末组与交班后假段现形，PR #24）。
 
 ## 进度
-- **当前工单**：WO-18（IN_PROGRESS，分支 `wo/18-rulebook-03`）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）；WO-17 · DONE（PR #23）
-- **下一张待领工单**：**WO-18**（TODO，第三夜《机房通讯守则 #03》守则夹（全文见 `specs/night-03.md` §2，`rb3.*` 中英两皮肤）+ 019 加密求救线索 + 伪造电报拆穿剧情交互；规格 §1.6 末两句附言是否插入在本单试玩后决定）。凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态。
+- **当前工单**：无（等待下一次定时唤醒）
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）；WO-17 · DONE（PR #23）；WO-18 · DONE（PR #24）
+- **下一张待领工单**：**WO-19**（TODO，第三夜电报机 / 继电器音效 + 6 结局盖章墙「异常死亡档案柜 · B4」+《异常复盘档案 #03》（规格 §5，术语只在档案里）+ 通关演出（规格 §7：最后一组方框字停住、最后一张附言「你一个字都没回。」、对讲机绿灯一闪、打印机附页与第四夜落款）。凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-17）**：`npx tsc --noEmit` ✅ · `npx vitest run` 436/436 ✅（新增 `tests/night3-panel.test.ts` 10 条：预警条三档与滴答点、面板声音推导、互等时机器灯照旧、补发微亮判定、新键四套）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50889974909；82 条 Playwright，26 份报告 0 控制台报错、291 个检查点 0 横向溢出；新增 `report-night3-panel-*` 两视口各 8 个检查点、12 / 14 张截图，覆盖中英与两种皮肤）
+- **最近门禁（WO-18）**：`npx tsc --noEmit` ✅ · `npx vitest run` 452/452 ✅（新增 `tests/rulebook-03.test.ts` 16 条：守则 6 页与条款、登记表本班一行、手绘孔格单数行列、四套字典 0 术语、提示翻页、铅笔 500 个种子整夜交班、`forgedReveal` 交班前恒为 null）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51113884590；86 条 Playwright，28 份报告 0 控制台报错、311 个检查点 0 横向溢出；新增 `report-night3-rulebook-*` 两视口各 10 个检查点、13 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51108528519）在 390 发现三块台面叠层并超时，已回炉修复；门禁工作流 `timeout-minutes` 改为 30
+- **上一次门禁（WO-17）**：`npx tsc --noEmit` ✅ · `npx vitest run` 436/436 ✅（新增 `tests/night3-panel.test.ts` 10 条：预警条三档与滴答点、面板声音推导、互等时机器灯照旧、补发微亮判定、新键四套）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50889974909；82 条 Playwright，26 份报告 0 控制台报错、291 个检查点 0 横向溢出；新增 `report-night3-panel-*` 两视口各 8 个检查点、12 / 14 张截图，覆盖中英与两种皮肤）
 - **上一次门禁（WO-16）**：`npx tsc --noEmit` ✅ · `npx vitest run` 426/426 ✅（新增 `tests/night3-console.test.ts` 18 条：500 个种子只凭纸带上印着的东西整夜交班、重复 / 真假两张的面、源码纪律、四套字典）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50848271585；78 条 Playwright，24 份报告 0 控制台报错、275 个检查点 0 横向溢出；新增 `report-night3-*` 两视口各 8 个检查点、12 张截图，覆盖中英与两种皮肤）
 - **上一次门禁（WO-15）**：`npx tsc --noEmit` ✅ · `npx vitest run` 381/381 ✅（新增 `tests/night3.test.ts` 23 条：500 个种子整夜 oracle、500 个种子守规矩随机脚本不互等、150 个种子捣乱脚本、合法拉杆组合穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50674641556；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
 - **更早门禁（WO-14）**：`npx tsc --noEmit` ✅ · `npx vitest run` 358/358 ✅（新增 `tests/telegraph.test.ts` 31 条，9 条对 500 个种子穷举）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50649504763；纯引擎工单无新截图，既有双端回归 20 份报告 0 控制台报错、241 个检查点 0 横向溢出）
@@ -235,3 +237,12 @@
 - WO-16：https://github.com/jgshen-maths/sector0-cs-game/pull/22（已合并）
 - WO-17：https://github.com/jgshen-maths/sector0-cs-game/pull/23（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）；`v2.0-night2` 在 WO-13 合并后打（同上）
+
+## 第三夜守则夹 #03 与铅笔对账速查（WO-18，给 WO-19 及以后）
+- 守则：`engine/rulebook.ts` 的 `NIGHT3_RULEBOOK`（6 页，id `cover / general / sorting / holes / lanes / register`）；新块 `register`（上下文 `register = { received, resends, cleared }`）与 `holegrid`（固定示意 `HOLEGRID_SAMPLE`，交叉点 `HOLEGRID_CROSS`）。字典键 `rb3.*`（四套）。testid：`rulebook`（与前两夜同名）、`holegrid`、`register`、`register-you`。
+- 版面：`.n3-desk.has-folder` 用网格区域，宽屏 `tray / book` 叠成左列、`board`、`panel` 纵跨两行；≤1200 两列 `tray board / book board / panel panel`；≤900 守则夹按全局 `.folder` 收成底部抽屉、台面底部留 76px。**≤900 的 `grid-area: auto` 必须用与宽屏同样带 `[data-bay]` 的选择器**，否则三块台面会叠在一起（WO-18 第一次 CI 踩过）。`.n3 [hidden]` 一律 `display: none !important`。
+- 提示翻页：`noticePage3(notice)`（`alreadyHave / noHoles` → `sorting`，`onePatch` → `holes`，四种通道提示 → `lanes`）、`bookPageNumber(id)`；按钮 testid `n3-notice-book`（`data-page`）。
+- 铅笔：根节点 `data-pencil`；`n3-pencil`（`data-on`）、`n3-pencil-line`（`data-sum / data-count`）、`n3-pencil-toggle`（`aria-pressed`）、`n3-pencil-erase`；纸带 `data-tallied`。纯函数 `pencilToggle / pencilAfter / pencilLine` 只读 `stripFace().tail`。拿着铅笔点纸带不拿起；Esc 放下铅笔；交班后铅笔收起。
+- 交接本：`n3-log` 每份 `li[data-telegram]`、词 `.n3-log-word[data-word]`；第三份末组 `n3-log-codebook`（`CODEBOOK_GROUP` = `t3.w7`）与按钮 `n3-log-book`（翻到 `register`）；交班后 `n3-reveal`（`data-where = discarded | left`）。`telegraph.forgedReveal(tape)` 交班前恒为 `null`，界面只在交接本里调用一次（单测守着）。WO-19 的通关演出接在交接本与 `n3-cleared` 上。
+- e2e：`tests/e2e/night3-rulebook.spec.ts` 的 `turnTo / openFolder / closeFolder` 助手；翻页后等 0.5 秒动画走完再量越界。整套 Playwright 约 16 分钟。
+
