@@ -1,0 +1,27 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "museum-standoff",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "museum-standby",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-18/390-n3p-11-museum-wall.png",
+    ".duet/screenshots/WO-18/390-n3p-12-museum-standoff.png",
+    ".duet/screenshots/WO-18/390-n3p-13-museum-standby.png"
+  ],
+  "endings": [],
+  "cues": [
+    "n3.tickSoft"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "en-museum-register",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": [
+        "div.paper flip-next [27, 405]"
+      ]
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-18/390-n3r-11-en-museum-cover.png"
+  ],
+  "endings": []
+}
