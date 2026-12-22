@@ -1125,6 +1125,31 @@ export function renderDebriefSheet(host: HTMLElement, doc: DebriefDoc, onClose: 
       });
       part.append(row);
     }
+    // 第三夜（WO-19）：本局三份译文一份一行；你修过的那一段孔格（修之前），单数行、列描红
+    if (sec.lines) {
+      const list = line('ol', 'debrief-lines');
+      list.dataset.testid = 'debrief-lines';
+      for (const text of sec.lines) list.append(el('li', 'debrief-line', text));
+      part.append(list);
+    }
+    if (sec.grid) {
+      const g = sec.grid;
+      const box = line('div', 'debrief-grid');
+      box.dataset.testid = 'debrief-grid';
+      box.setAttribute('role', 'img');
+      box.setAttribute('aria-label', g.label);
+      g.holes.forEach((row, r) =>
+        row.forEach((on, c) => {
+          const cell = el('span', 'debrief-cell');
+          cell.dataset.on = String(on);
+          if (r === g.row) cell.dataset.oddRow = 'true';
+          if (c === g.col) cell.dataset.oddCol = 'true';
+          if (r === g.row && c === g.col) cell.dataset.cross = 'true';
+          box.append(cell);
+        }),
+      );
+      part.append(box);
+    }
     sec.notes.forEach((n, k) => {
       const note = line('p', 'debrief-note');
       if (k === 0) note.append(el('b', undefined, `${doc.noteLabel}${gap}`));

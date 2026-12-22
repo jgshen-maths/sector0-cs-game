@@ -78,6 +78,8 @@ import type { BgmMood } from '../engine/bgm';
 import type { CueId } from '../engine/feedback';
 import type { BgmPlayer } from './bgm';
 import { createSoundDeck } from './audio';
+import { renderDebriefSheet } from './console';
+import { N3_SHOW, deriveNight3Cues, gridlockPercent, night3Wall, renderDebrief03 } from '../engine/night3Feedback';
 import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
 
 // ─────────────────────────── 纯函数（不碰 DOM） ───────────────────────────
@@ -368,7 +370,12 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
 
   let picked: Picked = null;
   let collected: readonly Night3EndingId[] = [...(options.collected ?? [])];
+  /** 本局出过的事（按先后，复盘档案 #03 用；WO-19）。 */
+  const fell: Night3EndingId[] = [];
   let deaths = 0;
+  /** 交班四拍走到第几拍（0 还没交班 / 刚交班，1 附言落下，2 对讲机亮，3 对讲机灭，4 打印机吐纸；WO-19）。 */
+  let beat = 0;
+  let showTimers: number[] = [];
   let ending: { id: Night3EndingId; at: number; filing: 'new' | 'again'; print: readonly PrintLine[] | null } | null = null;
   let booted = false;
   let coverOpen = false;
@@ -392,8 +399,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   const plateName = el('strong', 'plate-name');
   const plateShift = el('span', 'plate-shift');
   plate.append(plateName, plateShift);
-  const archive = el('div', 'archive n3-archive');
-  archive.dataset.testid = 'n3-archive';
+  // 档案灯就是档案柜 · B4 的把手（WO-19：与前两夜同一只柜子，一按拉开）
+  const archive = button('archive n3-archive', 'n3-archive');
+  archive.setAttribute('aria-haspopup', 'dialog');
+  archive.setAttribute('aria-controls', 'n3-wall');
   const archiveText = el('span', 'archive-text');
   archiveText.setAttribute('aria-live', 'polite');
   const lamps = el('span', 'archive-lamps');
@@ -476,7 +485,31 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   logList.dataset.testid = 'n3-log';
   const logEmpty = el('p', 'n3-empty');
   logBox.append(logTitle, logEmpty, logList);
-  trayInner.append(ringLine, trayHead, tray, trayEmpty, hand, logBox);
+  // 交班卡（WO-19，规格 §7）：最后一张附言 → 墙角对讲机亮一下 → 打印机吐纸；紧挨着交接本
+  const showCard = el('section', 'n3-show');
+  showCard.dataset.testid = 'n3-show';
+  showCard.hidden = true;
+  const showTitle = el('h3', 'n3-sub');
+  const showNoteLine = el('p', 'n3-show-line');
+  const lastNote = el('p', 'n3-last-note');
+  lastNote.dataset.testid = 'n3-last-note';
+  const lastNoteHead = el('span', 'n3-last-note-head');
+  const lastNoteText = el('span', 'n3-last-note-text');
+  lastNote.append(lastNoteHead, lastNoteText);
+  const showRadio = el('p', 'n3-show-line n3-show-radio');
+  showRadio.dataset.testid = 'n3-show-radio';
+  const showRadioLamp = el('i', 'n3-radio-lamp');
+  showRadioLamp.setAttribute('aria-hidden', 'true');
+  const showRadioText = el('span');
+  showRadio.append(showRadioLamp, showRadioText);
+  const printer = el('div', 'printer n3-printer');
+  printer.hidden = true;
+  const slipNote = el('p', 'printer-note');
+  const slip = button('printer-slip', 'printer-slip');
+  slip.setAttribute('aria-haspopup', 'dialog');
+  printer.append(slipNote, slip);
+  showCard.append(showTitle, showNoteLine, lastNote, showRadio, printer);
+  trayInner.append(ringLine, trayHead, tray, trayEmpty, hand, showCard, logBox);
 
   // 拼接台与修孔灯箱
   const [boardCard, boardTitle, boardInner] = bay('board');
@@ -564,7 +597,15 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   beacon.dataset.testid = 'n3-beacon';
   beacon.setAttribute('aria-hidden', 'true');
   const toBoard = button('n3-btn n3-jump', 'n3-to-board');
-  wallTop.append(beacon, toBoard);
+  // 墙角那台一直没通电的对讲机（WO-19：第一次以实物出现；整夜灯灭，交班时自己亮一下绿灯）
+  const radio = el('span', 'n3-radio');
+  radio.dataset.testid = 'n3-radio';
+  radio.dataset.lit = 'false';
+  const radioLamp = el('i', 'n3-radio-lamp');
+  radioLamp.setAttribute('aria-hidden', 'true');
+  const radioName = el('span', 'n3-radio-name');
+  radio.append(radioLamp, radioName);
+  wallTop.append(beacon, radio, toBoard);
   const panelPlate = el('p', 'n3-plate');
   const machinesBox = el('div', 'n3-machines');
   machinesBox.dataset.testid = 'n3-panel';
@@ -639,7 +680,40 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   const endingRewind = el('p', 'ending-rewind');
   endingLayer.append(endingStamp, endingCaption, endingPrint, endingFiled, endingRewind);
 
-  root.append(bar, skinNote, desk, endingLayer, boot);
+  // ── 档案柜 · B4 与《异常复盘档案 #03》（WO-19）──
+  const wall = el('div', 'wall');
+  wall.hidden = true;
+  wall.id = 'n3-wall';
+  wall.dataset.testid = 'wall';
+  wall.setAttribute('role', 'dialog');
+  wall.setAttribute('aria-modal', 'true');
+  const wallPanel = el('div', 'wall-panel');
+  const wallHead = el('header', 'wall-head');
+  const wallTitle = el('h2', 'wall-title');
+  wallTitle.id = 'n3-wall-title';
+  wall.setAttribute('aria-labelledby', wallTitle.id);
+  const wallSub = el('p', 'wall-sub');
+  const wallClock = el('p', 'wall-clock');
+  wallClock.dataset.testid = 'wall-gridlock';
+  const wallClose = button('wall-close', 'wall-close');
+  wallHead.append(wallTitle, wallSub, wallClock, wallClose);
+  const wallGrid = el('ol', 'wall-grid');
+  const wallCards = NIGHT3_ENDING_IDS.map((id) => {
+    const card = el('li', 'wall-card');
+    card.dataset.ending = id;
+    card.append(el('span', 'wall-no', `#${id}`), el('p', 'wall-stamp'), el('p', 'wall-caption'));
+    wallGrid.append(card);
+    return card;
+  });
+  wallPanel.append(wallHead, wallGrid);
+  wall.append(wallPanel);
+  const debrief = el('div', 'debrief');
+  debrief.hidden = true;
+  debrief.dataset.testid = 'debrief';
+  debrief.setAttribute('role', 'dialog');
+  debrief.setAttribute('aria-modal', 'true');
+
+  root.append(bar, skinNote, desk, endingLayer, wall, debrief, boot);
   host.replaceChildren(root);
 
   // ── 绘制 ──
@@ -653,8 +727,12 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     if (key) root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`)?.focus();
   }
 
+  function layerOpen(): boolean {
+    return !wall.hidden || !debrief.hidden;
+  }
+
   function locked(): boolean {
-    return !booted || ending !== null || s.status !== 'working';
+    return !booted || ending !== null || layerOpen() || s.status !== 'working';
   }
 
   function faceOf(id: string): StripFace {
@@ -1045,7 +1123,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   }
 
   function toolsLocked(): boolean {
-    return ending !== null;
+    return ending !== null || layerOpen();
   }
 
   function paintTools(): void {
@@ -1131,8 +1209,9 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     const n = s.notice;
     notice.textContent = n ? t(noticeKey(n)) : '';
     notice.dataset.notice = n ?? '';
-    notice.hidden = !n;
-    noticeRow.hidden = !n;
+    // 拿着铅笔时不挂旧提示（WO-18 审计意见 2）；放下铅笔后提示仍是引擎原样
+    notice.hidden = !n || pencil;
+    noticeRow.hidden = !n || pencil;
     const bookPage = n ? noticePage3(n) : null;
     noticeBook.hidden = !bookPage;
     noticeBook.dataset.page = bookPage ?? '';
@@ -1141,7 +1220,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     cleared.hidden = s.status !== 'cleared';
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
     exit.dataset.confirm = String(exitConfirm);
-    exit.setAttribute('aria-disabled', String(ending !== null));
+    exit.setAttribute('aria-disabled', String(ending !== null || layerOpen()));
     bootLines.forEach((line, i) => (line.textContent = t(`n3.boot.${i + 1}` as TextKey)));
     bootSkip.textContent = t('console.boot.skip');
     paintTray();
@@ -1153,6 +1232,8 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     paintHand();
     paintKey();
     paintPencil();
+    paintShow();
+    paintWall(); // 合着也照当前语言重画：隐藏层的字仍算在 textContent 里（与盖章层同一个坑）
     folder.paint(0);
     paintTools();
     paintSpeaker();
@@ -1166,18 +1247,22 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     picked = pickedAfter(s, picked);
     tally = pencilAfter(tally, s);
     if (next.status === 'cleared') pencil = false;
+    for (const cue of deriveNight3Cues(prev, next)) sound(cue);
     panelFeedback(prev, next);
     if (next.status === 'fault' && prev.status !== 'fault') {
       const id = night3Ending(next)!;
       const filed = fileNight3Ending(collected, id);
       collected = filed.collected;
       deaths += 1;
+      fell.push(id);
+      closeLayers(true); // 盖章不盖在档案柜底下
       const print = next.tape.lastPrint && next.tape.status === 'fault' ? next.tape.lastPrint : null;
       ending = { id, at: performance.now(), filing: filed.filing, print };
       closeCover();
       paintEnding();
     }
     if (next.status === 'cleared') picked = null;
+    if (next.status === 'cleared' && prev.status !== 'cleared') startShow();
     paint();
   }
 
@@ -1367,6 +1452,101 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     if (step.pressed) commit(pressKey(s));
   });
 
+  // ── 档案柜 · B4、交班四拍与《异常复盘档案 #03》（WO-19）──
+  function paintWallClock(): void {
+    const pct = gridlockPercent(s.gridlockMs);
+    wallClock.textContent = pct > 0 ? t('n3.wall.gridlock.on', { pct }) : t('n3.wall.gridlock.off');
+    wallClock.dataset.on = String(pct > 0);
+  }
+  function paintWall(): void {
+    wallTitle.textContent = t('n3.wall.title');
+    wallSub.textContent = t('wall.sub');
+    wallClose.textContent = t('wall.close');
+    paintWallClock();
+    night3Wall(collected).forEach((slot, i) => {
+      const card = wallCards[i]!;
+      card.dataset.filed = String(slot.filed);
+      const [, stampEl, captionEl] = card.children as unknown as [HTMLElement, HTMLElement, HTMLElement];
+      stampEl.textContent = slot.filed ? t(slot.title) : t('wall.empty');
+      captionEl.textContent = slot.filed ? t(slot.caption) : '';
+      captionEl.hidden = !slot.filed;
+    });
+  }
+  function paintShow(): void {
+    radioName.textContent = t('n3.radio.name');
+    radio.dataset.lit = String(beat === 2);
+    root.dataset.show = String(beat);
+    showCard.hidden = s.status !== 'cleared';
+    showTitle.textContent = t('n3.show.title');
+    showNoteLine.textContent = t('n3.show.note');
+    showNoteLine.hidden = beat < 1;
+    lastNote.hidden = beat < 1;
+    lastNoteHead.textContent = t('n3.strip.note');
+    lastNoteText.textContent = t('n3.show.lastNote');
+    showRadio.hidden = beat < 2;
+    showRadio.dataset.lit = String(beat === 2);
+    showRadioText.textContent = t('n3.show.radio');
+    printer.hidden = beat < 4;
+    slipNote.textContent = t('printer.slip');
+    slip.textContent = t('n3.printer.take');
+  }
+  /** 交班四拍：最后一组停住（交班铃已在送译那一下）→ 最后一张附言 → 对讲机绿灯一闪 → 打印机吐纸。不等任何操作。 */
+  function startShow(): void {
+    showTimers.forEach((id) => window.clearTimeout(id));
+    const at = (ms: number, next: number, cue: CueId | null, scroll = false) =>
+      window.setTimeout(() => {
+        beat = next;
+        if (cue) sound(cue);
+        paintShow();
+        if (scroll) showCard.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      }, ms);
+    showTimers = [
+      at(N3_SHOW.lastNote, 1, 'n3.lastNote', true),
+      at(N3_SHOW.radio, 2, 'n3.radio'),
+      at(N3_SHOW.radioOff, 3, null),
+      at(N3_SHOW.printer, 4, 'printer'),
+    ];
+  }
+  let opener: HTMLElement | null = null;
+  function openLayer(layer: HTMLElement, from: HTMLElement, focus: HTMLElement): void {
+    opener = from;
+    layer.hidden = false;
+    root.dataset.layer = layer === wall ? 'wall' : 'debrief';
+    folder.setOpen(false);
+    paint();
+    focus.focus({ preventScroll: true });
+  }
+  /** 合上档案柜与复盘档案（合上就收走纸页）；`quiet` = 出事时顺手合上，不响抽屉声、不还焦点。 */
+  function closeLayers(quiet = false): boolean {
+    if (!layerOpen()) return false;
+    if (!wall.hidden && !quiet) sound('drawer');
+    wall.hidden = true;
+    debrief.hidden = true;
+    debrief.replaceChildren();
+    delete root.dataset.layer;
+    if (!quiet) opener?.focus({ preventScroll: true });
+    opener = null;
+    paint();
+    return true;
+  }
+  archive.addEventListener('click', () => {
+    if (!booted || ending !== null || layerOpen()) return;
+    sound('drawer');
+    paintWall();
+    openLayer(wall, archive, wallClose);
+  });
+  wallClose.addEventListener('click', () => closeLayers());
+  wall.addEventListener('click', (e) => {
+    if (e.target === wall) closeLayers();
+  });
+  slip.addEventListener('click', () => {
+    if (s.status !== 'cleared' || layerOpen()) return;
+    sound('printer');
+    const doc = renderDebrief03(s, { locale: ctx.locale, skin: ctx.skin, fell, collected });
+    const focus = renderDebriefSheet(debrief, doc, () => closeLayers(), 'n3-debrief-title');
+    openLayer(debrief, slip, focus);
+  });
+
   // ── 氛围拨杆、语言拨钮、收音机 ──
   let retuneTimer = 0;
   let noteTimer = 0;
@@ -1430,7 +1610,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   let exitConfirm = false;
   let exitTimer = 0;
   exit.addEventListener('click', () => {
-    if (!options.onExit || ending !== null) return;
+    if (!options.onExit || ending !== null || layerOpen()) return;
     if (hasLiveNight3(s, deaths) && !exitConfirm) {
       exitConfirm = true;
       paint();
@@ -1473,6 +1653,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     s = next; // 只有计时在走（收报进度、互等预警条）
     panelFeedback(prev, next); // 预警滴答
     paintGridlock();
+    if (!wall.hidden) paintWallClock();
   }
 
   function endBoot(): void {
@@ -1492,6 +1673,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       return;
     }
     if (e.key === 'Escape') {
+      if (closeLayers()) return;
       if (folder.isOpen() && narrow()) {
         folder.setOpen(false);
         return;
@@ -1506,7 +1688,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       }
       return;
     }
-    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ending === null) {
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ending === null && !layerOpen()) {
       const focus = document.activeElement;
       const free = !focus || focus === document.body || folder.node.contains(focus);
       if (!free) return;

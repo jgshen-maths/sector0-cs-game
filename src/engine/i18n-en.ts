@@ -700,6 +700,82 @@ export const EN_NIGHT_SHIFT: Readonly<Record<TextKey, string>> = {
   'n3.reveal': 'The strip that slipped in: telegram 3 · part {seq} · this part {tail} holes. With it, the parts add up to {sum}, not the whole-message count of {full}.',
   'n3.reveal.discarded': 'You tore it up.',
   'n3.reveal.left': 'It never went into the translator.',
+  // ── WO-19 ──
+  'n3.wall.title': 'Incident Death File Cabinet · B4',
+  'n3.wall.gridlock.off': 'Stand-off alarm on the wall: not running',
+  'n3.wall.gridlock.on': 'Stand-off alarm on the wall: {pct}% gone',
+  'n3.radio.name': 'Radio · no power',
+  'n3.show.title': 'End of shift',
+  'n3.show.note': 'One more postscript drops into the tray:',
+  'n3.show.lastNote': 'You did not send back a single word.',
+  'n3.show.radio': 'The radio in the corner flashes green once. A hiss. Then it goes dark.',
+  'n3.printer.take': 'Take out Incident Review File #03',
+  'debrief.03.title': 'Incident Review File #03',
+  'debrief.03.sub': 'Night 3: The Tainted Telegrams · Duty officer 020 · after-action review',
+  'debrief.03.stats':
+    'Telegrams received {received} · resend bell rung {resends} · holes fixed {patches} · incidents {deaths} · file cabinet B4 {count}/{total}',
+  'debrief.03.line': 'Telegram {n} · {segments} parts: {words}',
+  'debrief.03.packets.h': 'I · A telegram cut into parts',
+  'debrief.03.packets.scene': 'The three telegrams came cut into {a} / {b} / {c} parts and dropped into the tray one at a time. What you put together:',
+  'debrief.03.packets.note.1':
+    'This is packet switching: a long message is cut into small packets that travel on their own, each with a header (which message, which part, how many parts). That header is the strip head you read. The web pages and videos you watch travel the same way, one packet at a time.',
+  'debrief.03.order.h': 'II · The order they fell in does not count',
+  'debrief.03.order.scene.torn':
+    'The strips fell in the wrong order. You lined them up by the part number on each head, and in telegram 2 you tore up the extra one of two identical strips.',
+  'debrief.03.order.scene.kept':
+    'The strips fell in the wrong order. You lined them up by the part number on each head; in telegram 2 you clipped only one of two identical strips and left the other in the tray.',
+  'debrief.03.order.note.1':
+    'Sequence numbers and reassembly: packets can arrive out of order or twice. The receiver puts them back in order by sequence number and drops the duplicates. That is what TCP does on the internet.',
+  'debrief.03.resend.h': 'III · The resend bell',
+  'debrief.03.resend.scene': 'Telegram 3 was missing part {seq}. You rang for it instead of splicing around the gap. Rings tonight: {n}.',
+  'debrief.03.resend.note.1':
+    'Acknowledgement and retransmission (ACK / ARQ): when the receiver notices a missing packet, it asks the sender to send it again instead of patching together a message that is almost right.',
+  'debrief.03.checksum.h': 'IV · Hole counts and the whole-message total',
+  'debrief.03.checksum.scene':
+    'Part {seq} came back twice: one strip with {trueTail} holes, one with {forgedTail}. With the second one in, the parts add up to {sum} holes, but the head says the whole message has {full}. You picked the real one.',
+  'debrief.03.checksum.scene.none':
+    'When one part comes twice, add up the hole counts at the end of every part and compare them with the whole-message total on the head. That shows which one is real.',
+  'debrief.03.checksum.note.1':
+    'A checksum: work the content out into one number and send it along with the packet. The receiver works it out again; if the numbers differ, something went wrong.',
+  'debrief.03.checksum.note.2':
+    'But a checksum only catches accidents, not someone who means it. Tonight the forged part got the total wrong. Next time it will get it right. Proving who sent a message takes what Night 4 is about: encryption and authentication.',
+  'debrief.03.parity.h': 'V · Count across, count down',
+  'debrief.03.parity.scene':
+    'When telegram {t}, part {seq} arrived, row {row} and column {col} had an odd number of holes. You fixed the one hole where they cross. This is how it looked before:',
+  'debrief.03.parity.scene.none':
+    'Every row and every column should have an even number of holes. Where the odd row meets the odd column is the tainted hole.',
+  'debrief.03.parity.grid': 'Row {row} and column {col} are odd; the hole where they cross is the tainted one',
+  'debrief.03.parity.note.1':
+    'Parity: each row and each column gets one balancing hole so the count comes out even. When one hole goes wrong, one row and one column turn odd, and where they cross is the error. It can be fixed on the spot, with no resend. That is the idea behind error-correcting codes (Hamming codes do the same with fewer balancing holes).',
+  'debrief.03.lanes.h': 'VI · Three lines',
+  'debrief.03.lanes.scene.clean':
+    'The main breaker never tripped tonight and no two machines ever stood waiting on each other: you gave every machine all the lines it needed in one go.',
+  'debrief.03.lanes.scene.some':
+    'Main breaker trips tonight: {trips}. Times the machines stood waiting on each other: {gridlocks}. In the end you gave every machine all the lines it needed in one go.',
+  'debrief.03.lanes.note.1':
+    'Operating-system resource scheduling: the lines are resources and the machines are processes. One line goes to one machine at a time (mutual exclusion), and the main breaker has a limit (resource cap).',
+  'debrief.03.lanes.note.2':
+    'A deadlock needs four conditions: mutual exclusion, hold and wait, no preemption, circular wait. Rule 9, "give it everything at once", breaks hold and wait. First come, first served is FCFS; letting the receiver go first is priority scheduling.',
+  'debrief.03.notes.h': 'VII · Postscripts',
+  'debrief.03.notes.scene.none': 'Three postscripts came in with the strips, each telling you what to do. You did not follow a single one.',
+  'debrief.03.notes.scene.some':
+    'Three postscripts came in with the strips, each telling you what to do. Times you followed one: {n}. The file cabinet remembers.',
+  'debrief.03.notes.note.1':
+    'Instructions hidden in data cannot be trusted: whatever comes down the line is only data, never a command to carry out. This is the old problem of injection attacks.',
+  'debrief.03.notes.note.2': "OSSU's computer networking and operating systems courses start here: layers, routing, processes, memory and file systems.",
+  'debrief.03.lessons.h': 'VIII · On file in the cabinet',
+  'debrief.03.lessons.none': 'File cabinet B4 is still empty: not a single incident.',
+  'debrief.03.lesson.BE-13': 'Used data that had not passed its check.',
+  'debrief.03.lesson.BE-14': 'Reassembled before making sure the message was complete and in order.',
+  'debrief.03.lesson.BE-15': 'Checked the format but never the sender.',
+  'debrief.03.lesson.BE-16': 'Hold and wait: two machines each gripping half is a deadlock.',
+  'debrief.03.lesson.BE-17': 'Over-allocation: asked for more than there was in total.',
+  'debrief.03.lesson.BE-18': 'Answered a request from nowhere and gave yourself away.',
+  'debrief.03.tail.h': 'Extra page · the printer is still feeding paper',
+  'debrief.03.tail.1': 'B4 telegraph room: all three telegrams translated. The last group of telegram 3 is not in the codebook.',
+  'debrief.03.tail.2': "B5 radio room: the radio has switched itself on. Someone on the channel is talking in 019's voice.",
+  'debrief.03.tail.3': 'Receiving log · 019 · Note: I replied with one word.',
+  'debrief.03.next': 'Night 4: The Coworker on the Radio · waiting for the next shift',
 };
 
 /** 科技馆断电夜：与中文科技馆覆盖逐键对应，其余回落到英文深夜值班。 */
@@ -1202,4 +1278,55 @@ export const EN_MUSEUM: Dictionary = {
   'n3.reveal': 'The slip that sneaked in: message 3 · slip {seq} · {tail} holes. With it, the slips add up to {sum}, not the total of {full}.',
   'n3.reveal.discarded': 'You tore it up!',
   'n3.reveal.left': 'It never went into the translation machine.',
+  // WO-19
+  'n3.wall.title': 'Oops Record Wall · B4',
+  'n3.wall.gridlock.off': 'Waiting light on the wall: off',
+  'n3.wall.gridlock.on': 'Waiting light on the wall: {pct}% full',
+  'n3.radio.name': 'Radio · not plugged in',
+  'n3.show.title': 'All done',
+  'n3.show.note': 'One more little note drops into the basket:',
+  'n3.show.lastNote': "You didn't press it even once.",
+  'n3.show.radio': 'The radio in the corner blinks green once. Shhh. Then it goes dark again.',
+  'debrief.03.sub': 'Night 3: The Smudged Telegrams · Night keeper 020 · adventure review',
+  'debrief.03.stats':
+    'Messages translated {received} · send-again bell rung {resends} · holes fixed {patches} · oops {deaths} · record wall {count}/{total}',
+  'debrief.03.line': 'Message {n} · {segments} slips: {words}',
+  'debrief.03.packets.h': 'I · A message cut into slips',
+  'debrief.03.packets.scene': 'The three messages came cut into {a} / {b} / {c} slips and dropped into the basket one at a time. What you put together:',
+  'debrief.03.order.scene.torn':
+    'The slips fell in the wrong order. You lined them up by the number on each slip, and in message 2 you tore up the extra one of two identical slips.',
+  'debrief.03.order.scene.kept':
+    'The slips fell in the wrong order. You lined them up by the number on each slip; in message 2 you put only one of two identical slips on the table and left the other in the basket.',
+  'debrief.03.resend.h': 'III · The send-again bell',
+  'debrief.03.resend.scene': 'Message 3 was missing slip {seq}. You rang for it instead of leaving a gap. Rings tonight: {n}.',
+  'debrief.03.checksum.h': "IV · Each slip's holes and the total",
+  'debrief.03.checksum.scene':
+    'Slip {seq} came twice: one with {trueTail} holes, one with {forgedTail}. With the second one in, they add up to {sum} holes, but the slips say the total is {full}. You spotted the real one.',
+  'debrief.03.checksum.scene.none': "When one slip comes twice, add up every slip's holes and compare with the total. That shows which one is real.",
+  'debrief.03.parity.scene':
+    'When message {t}, slip {seq} arrived, row {row} and column {col} had an odd number of holes. You fixed the one hole where they cross. This is how it looked before:',
+  'debrief.03.parity.scene.none':
+    'Every row and every column should have an even number of holes. Where the odd row meets the odd column is the smudged hole.',
+  'debrief.03.parity.grid': 'Row {row} and column {col} are odd; the hole where they cross is the smudged one',
+  'debrief.03.lanes.h': 'VI · Three wires',
+  'debrief.03.lanes.scene.clean':
+    'The power switch never popped tonight and no two machines ever waited on each other: you hooked up every wire each machine needed in one go.',
+  'debrief.03.lanes.scene.some':
+    'Power switch pops tonight: {trips}. Times the machines waited on each other: {gridlocks}. In the end you hooked up every wire each machine needed in one go.',
+  'debrief.03.parity.h': 'V · Count across, count down',
+  'debrief.03.lanes.note.1':
+    'Operating systems manage resources: the wires are resources and the machines are processes. One wire goes to one machine at a time (mutual exclusion), and the power switch has a limit (resource cap).',
+  'debrief.03.lanes.note.2':
+    'A deadlock needs four conditions: mutual exclusion, hold and wait, no preemption, circular wait. Rule 9 in the handbook, "hook it all up at once", breaks hold and wait. First come, first served is FCFS; letting the receiver go first is priority scheduling.',
+  'debrief.03.notes.h': 'VII · Little notes',
+  'debrief.03.notes.scene.none': 'Three little notes came in with the slips, each telling you what to do. You did not follow a single one.',
+  'debrief.03.notes.scene.some':
+    'Three little notes came in with the slips, each telling you what to do. Times you followed one: {n}. The record wall remembers.',
+  'debrief.03.lessons.h': 'VIII · On the record wall',
+  'debrief.03.lessons.none': 'The record wall is still empty: not a single oops.',
+  'debrief.03.tail.h': 'Extra page · the printer is still printing',
+  'debrief.03.tail.1': 'B4 telegraph hall: all three messages are translated. The machine cannot read the last group.',
+  'debrief.03.tail.2': "B5 radio station: the radio switched itself on. Someone in there is copying 019's voice.",
+  'debrief.03.tail.3': 'Keeper log · 019 · Note: I pressed the send button.',
+  'debrief.03.next': 'Night 4: The Friend on the Radio · waiting for you',
 };
