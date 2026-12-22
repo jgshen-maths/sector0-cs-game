@@ -1,0 +1,57 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-new",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-locked",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "exit-confirm",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-after-death",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "console-museum-exit",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-19/1440-01-hall-new.png",
+    ".duet/screenshots/WO-19/1440-02-hall-locked.png",
+    ".duet/screenshots/WO-19/1440-03-exit-confirm.png",
+    ".duet/screenshots/WO-19/1440-04-hall-after-death.png",
+    ".duet/screenshots/WO-19/1440-05-hall-cleared.png",
+    ".duet/screenshots/WO-19/1440-06-hall-museum.png",
+    ".duet/screenshots/WO-19/1440-07-console-museum.png"
+  ]
+}

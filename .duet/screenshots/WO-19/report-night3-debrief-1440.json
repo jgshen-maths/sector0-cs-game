@@ -1,0 +1,19 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "en-museum-wall-empty",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-19/1440-n3d-15-en-museum-wall-empty.png",
+    ".duet/screenshots/WO-19/1440-n3d-16-en-museum-be17.png"
+  ],
+  "endings": [
+    "BE-17"
+  ]
+}
