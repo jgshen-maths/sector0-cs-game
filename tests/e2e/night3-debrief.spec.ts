@@ -276,6 +276,7 @@ async function openDebrief(page: Page): Promise<void> {
   await page.getByTestId('printer-slip').click();
   await expect(page.getByTestId('debrief')).toBeVisible();
   await expect(page.locator('.s0.n3')).toHaveAttribute('data-layer', 'debrief');
+  await page.waitForTimeout(5000); // 逐行打印完（每行 0.09 秒，#03 约 40 行）
 }
 
 test('B4 交班：档案柜两格红章 → 理完三份 → 最后一张附言、对讲机绿灯、打印机 → 复盘档案 #03（中英、两皮肤）', async ({ page }, testInfo) => {
@@ -336,7 +337,7 @@ test('B4 交班：档案柜两格红章 → 理完三份 → 最后一张附言�
   await workTelegram(page);
   const lit = page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid="n3-radio"]')?.dataset.lit === 'true', undefined, {
     polling: 50,
-    timeout: 15_000,
+    timeout: 90_000, // 从第三份开理时就开始等：收报 + 补发要走一阵
   });
   await workTelegram(page);
   await expect(root).toHaveAttribute('data-status', 'cleared');
@@ -374,8 +375,11 @@ test('B4 交班：档案柜两格红章 → 理完三份 → 最后一张附言�
   await expectNoOverflow(page, 'debrief');
   await shot(page, width, '07-debrief');
   await sheet.locator('[data-testid="debrief-grid"]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await expectNoOverflow(page, 'debrief-grid');
   await shot(page, width, '08-debrief-grid');
   await sheet.locator('.debrief-next').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
   await shot(page, width, '09-debrief-tail');
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();

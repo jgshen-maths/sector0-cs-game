@@ -1233,7 +1233,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     paintKey();
     paintPencil();
     paintShow();
-    if (!wall.hidden) paintWall();
+    paintWall(); // 合着也照当前语言重画：隐藏层的字仍算在 textContent 里（与盖章层同一个坑）
     folder.paint(0);
     paintTools();
     paintSpeaker();
