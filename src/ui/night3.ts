@@ -1688,7 +1688,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       }
       return;
     }
-    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ending === null) {
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ending === null && !layerOpen()) {
       const focus = document.activeElement;
       const free = !focus || focus === document.body || folder.node.contains(focus);
       if (!free) return;
