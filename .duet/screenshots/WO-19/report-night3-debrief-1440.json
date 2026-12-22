@@ -3,6 +3,66 @@
   "consoleErrors": [],
   "overflow": [
     {
+      "step": "wall-empty",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "wall-two",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "show-printer",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "debrief-grid",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-show",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-wall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum-show",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
       "step": "en-museum-wall-empty",
       "scrollWidth": 1440,
       "clientWidth": 1440,
@@ -10,10 +70,26 @@
     }
   ],
   "screenshots": [
+    ".duet/screenshots/WO-19/1440-n3d-01-wall-empty.png",
+    ".duet/screenshots/WO-19/1440-n3d-02-ending-BE-14.png",
+    ".duet/screenshots/WO-19/1440-n3d-03-wall-two.png",
+    ".duet/screenshots/WO-19/1440-n3d-04-last-note.png",
+    ".duet/screenshots/WO-19/1440-n3d-05-radio.png",
+    ".duet/screenshots/WO-19/1440-n3d-06-printer.png",
+    ".duet/screenshots/WO-19/1440-n3d-07-debrief.png",
+    ".duet/screenshots/WO-19/1440-n3d-08-debrief-grid.png",
+    ".duet/screenshots/WO-19/1440-n3d-09-debrief-tail.png",
+    ".duet/screenshots/WO-19/1440-n3d-10-en-show.png",
+    ".duet/screenshots/WO-19/1440-n3d-11-en-debrief.png",
+    ".duet/screenshots/WO-19/1440-n3d-12-en-museum-wall.png",
+    ".duet/screenshots/WO-19/1440-n3d-13-museum-show.png",
+    ".duet/screenshots/WO-19/1440-n3d-14-museum-debrief.png",
     ".duet/screenshots/WO-19/1440-n3d-15-en-museum-wall-empty.png",
     ".duet/screenshots/WO-19/1440-n3d-16-en-museum-be17.png"
   ],
   "endings": [
+    "BE-18",
+    "BE-14",
     "BE-17"
   ]
 }
