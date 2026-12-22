@@ -297,11 +297,12 @@ async function turnTo(page: Page, pageId: string): Promise<void> {
   const order = ['cover', 'general', 'sorting', 'holes', 'lanes', 'register'];
   for (let guard = 0; guard < 8; guard++) {
     const now = await paper(page).getAttribute('data-page-id');
-    if (now === pageId) return;
+    if (now === pageId) break;
     const dir = order.indexOf(now ?? 'cover') < order.indexOf(pageId) ? 'next' : 'prev';
     await folder(page).locator(`.folder-btn[data-dir="${dir}"]`).click();
   }
   await expect(paper(page)).toHaveAttribute('data-page-id', pageId);
+  await page.waitForTimeout(500); // 翻页动画（0.42 秒）走完再量越界、再截图
 }
 
 /** 截守则夹那一块（宽屏）或打开的抽屉（手机）。 */
@@ -361,6 +362,7 @@ test('守则夹 #03：翻遍 6 页 → 翻开守则 → 铅笔对账 → 理完�
   await expect(page.getByTestId('n3-notice-book')).toHaveText('翻开守则 · 第 5 页');
   await page.getByTestId('n3-notice-book').click();
   await expect(paper(page)).toHaveAttribute('data-page-id', 'lanes');
+  await page.waitForTimeout(500);
   await expectNoOverflow(page, 'notice-book');
   await shot(page, width, '06-notice-book');
   await closeFolder(page);
@@ -426,6 +428,7 @@ test('守则夹 #03：翻遍 6 页 → 翻开守则 → 铅笔对账 → 理完�
   await shot(page, width, '09-log-reveal');
   await page.getByTestId('n3-log-book').click();
   await expect(paper(page)).toHaveAttribute('data-page-id', 'register');
+  await page.waitForTimeout(500);
   await expect(page.getByTestId('register-you').locator('.register-received')).toHaveText('3 份');
   await expect(page.getByTestId('register-you').locator('.patrol-out')).toHaveText('值守完成');
   await expect(paper(page)).toContainText('翻译机看不懂。那是写给你的');

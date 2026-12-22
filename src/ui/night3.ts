@@ -986,7 +986,8 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
           if (group) {
             const row = el('p', 'n3-log-codebook');
             row.dataset.testid = 'n3-log-codebook';
-            row.append(el('span', 'n3-log-codebook-label', t('n3.log.codebook')), el('span', 'n3-log-codebook-text', t(wordKey(group))));
+            row.title = t('n3.log.codebook');
+            row.append(el('span', 'n3-log-codebook-text', t(wordKey(group))));
             const open = button('n3-btn n3-notice-book', 'n3-log-book');
             open.dataset.page = 'register';
             open.dataset.focus = 'log-book';

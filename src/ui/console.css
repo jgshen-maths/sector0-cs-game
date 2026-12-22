@@ -5389,10 +5389,10 @@ button:focus-visible {
     padding-bottom: 76px;
   }
 
-  .n3-desk.has-folder > .n3-bay {
-    grid-area: auto;
-  }
-
+  /* 与宽屏那几条同样的选择器写法，才压得过它们：否则三块台面都会落到不存在的命名区域上、叠在一起 */
+  .n3-desk.has-folder > .n3-bay[data-bay='tray'],
+  .n3-desk.has-folder > .n3-bay[data-bay='board'],
+  .n3-desk.has-folder > .n3-bay[data-bay='panel'],
   .n3-desk.has-folder > .n3-folder {
     grid-area: auto;
   }
