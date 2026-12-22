@@ -77,6 +77,22 @@ export const CUE_IDS = [
   'n3.full',
   'n3.tick',
   'n3.tickSoft',
+  // 第三夜 B4 电报室的机器与纸带（WO-19）
+  'n3.strip',
+  'n3.clip',
+  'n3.lift',
+  'n3.tear',
+  'n3.punch',
+  'n3.bell',
+  'n3.decode',
+  'n3.lastNote',
+  'n3.radio',
+  'ending.BE-13',
+  'ending.BE-14',
+  'ending.BE-15',
+  'ending.BE-16',
+  'ending.BE-17',
+  'ending.BE-18',
 ] as const;
 export type CueId = (typeof CUE_IDS)[number];
 
@@ -154,6 +170,16 @@ const crackle = (ats: readonly number[], gain = 0.3): SoundLayer[] =>
 const cabinetHit = (at: number, gain: number, long = false): SoundLayer[] => [
   tone('triangle', long ? 172 : 196, at, long ? 460 : 150, gain, { toFreq: long ? 104 : 148 }),
   noise('bandpass', 900, at, long ? 90 : 55, gain * 0.7, { q: 2 }),
+];
+/** 电报机的发报音簧：一下金属「嗒」，len 是这一下拖多长（毫秒）。 */
+const sounder = (at: number, len: number): SoundLayer[] => [
+  tone('square', 740, at, len, 0.1, { cutoff: 1800 }),
+  noise('bandpass', 2600, at, 18, 0.24, { q: 5 }),
+];
+/** 打字锤落在纸上。 */
+const hammer = (at: number, gain: number): SoundLayer[] => [
+  noise('bandpass', 2000, at, 28, gain, { q: 2.5 }),
+  tone('square', 260, at, 20, gain * 0.3, { cutoff: 900 }),
 ];
 /** 敲木头展柜：更短、更亮（科技馆皮肤）。 */
 const woodHit = (at: number, gain: number, long = false): SoundLayer[] => [
@@ -318,6 +344,61 @@ export const CUE_RECIPES: Readonly<Record<CueId, readonly SoundLayer[]>> = {
   ],
   'n3.tick': [tone('square', 1760, 0, 45, 0.16, { cutoff: 3200 }), noise('bandpass', 4200, 0, 25, 0.1, { q: 8 })],
   'n3.tickSoft': [tone('sine', 880, 0, 90, 0.18, { toFreq: 760 }), noise('bandpass', 1400, 0, 30, 0.08, { q: 4 })],
+
+  // ── 第三夜 B4 电报室（WO-19）：没有声床，只有机器自己出声 ──
+  // 收报机收下一张：发报音簧「嗒嗒—嗒」（固定的装饰节奏，不编码任何东西）+ 纸带落进托盘。真段、假段、重复、附言一模一样
+  'n3.strip': [
+    ...sounder(0, 50),
+    ...sounder(110, 50),
+    ...sounder(220, 170),
+    noise('bandpass', 2200, 460, 220, 0.1, { toFreq: 1200, q: 1.2, attack: 30 }),
+  ],
+  // 纸带夹进不写号的夹子
+  'n3.clip': [noise('highpass', 3000, 0, 26, 0.3), tone('square', 1500, 0, 20, 0.05), noise('bandpass', 1800, 30, 90, 0.07, { q: 1.4 })],
+  // 从夹子上取下
+  'n3.lift': [noise('highpass', 2200, 0, 36, 0.22), noise('bandpass', 1600, 20, 110, 0.07, { toFreq: 2400, q: 1.4 })],
+  // 撕掉一张纸带：只有纸响（附言撕了也一样，不崩溃）
+  'n3.tear': [
+    noise('bandpass', 3200, 0, 180, 0.2, { toFreq: 1800, q: 1.6, attack: 8 }),
+    noise('highpass', 4200, 60, 90, 0.12, { attack: 6 }),
+  ],
+  // 修孔台打一个孔：冲头「咔」
+  'n3.punch': [...tick(0, 0.32), tone('square', 320, 0, 50, 0.1, { toFreq: 180, cutoff: 1200 }), noise('lowpass', 900, 10, 60, 0.18)],
+  // 补发铃：一声铜铃
+  'n3.bell': [tone('sine', 1568, 0, 900, 0.12, { attack: 3 }), tone('sine', 2093, 0, 600, 0.06, { attack: 3 }), tone('sine', 784, 0, 1100, 0.05, { attack: 3 })],
+  // 译码机送译：继电器两声吸合，打字锤一串敲下去
+  'n3.decode': [
+    ...tick(0, 0.32),
+    ...tick(100, 0.28),
+    ...[240, 330, 410, 520, 590, 700, 780, 870, 990].flatMap((at) => hammer(at, 0.16)),
+    tone('sine', 1180, 1100, 140, 0.05),
+  ],
+  // 交班后托盘里又掉下一张：轻轻的一声纸响，比收报的纸带更慢
+  'n3.lastNote': [noise('bandpass', 1500, 0, 520, 0.09, { toFreq: 800, q: 1, attack: 120 })],
+  // 墙角那台对讲机：「沙——」一声，灭了
+  'n3.radio': [
+    tone('sine', 2400, 0, 60, 0.05),
+    noise('bandpass', 2600, 40, 1300, 0.1, { toFreq: 1900, q: 0.7, attack: 60 }),
+    noise('lowpass', 700, 40, 1100, 0.05, { attack: 80 }),
+  ],
+  // 第三夜 6 个结局的专属一层（演出见 specs/night-03.md §4）
+  // #BE-13：打字锤一下一下敲，敲出一个没人发过的词
+  'ending.BE-13': [...[260, 620, 980, 1340, 1700].flatMap((at) => hammer(at, 0.22)), tone('triangle', 220, 1900, 900, 0.07, { toFreq: 160, attack: 160 })],
+  // #BE-14：译文缺了一截，空白处打字锤自己敲个不停
+  'ending.BE-14': Array.from({ length: 22 }, (_, i) => hammer(240 + i * 95, 0.12 + (i % 3) * 0.02)).flat(),
+  // #BE-15：最后一行不是 019 的口气：一行打完，低低一声拖长的音
+  'ending.BE-15': [...[220, 300, 380, 460, 540].flatMap((at) => hammer(at, 0.16)), tone('triangle', 164, 820, 1900, 0.1, { toFreq: 98, attack: 400 })],
+  // #BE-16：两台机器的灯同时定住，整间电报室停在半拍：半声滴答，然后什么都没有
+  'ending.BE-16': [tone('square', 1760, 120, 22, 0.12, { cutoff: 3200 })],
+  // #BE-17：总闸「啪」地跳开，全黑；黑暗里电报机自己又响了一下
+  'ending.BE-17': [
+    noise('highpass', 2600, 160, 60, 0.4),
+    tone('sine', 90, 160, 520, 0.4, { toFreq: 34 }),
+    tone('sawtooth', 50, 160, 700, 0.1, { toFreq: 20, cutoff: 260 }),
+    ...sounder(2050, 60),
+  ],
+  // #BE-18：电键按下去，线路那头安静了一秒，然后慢慢回了一个字
+  'ending.BE-18': [...sounder(120, 90), ...sounder(1350, 60), ...sounder(1650, 220), ...sounder(2120, 60)],
 };
 
 /** 一个声音从触发到完全消失的时长（毫秒）。 */
@@ -451,7 +532,24 @@ export type DebriefSectionId =
   | 'dodge'
   | 'invariant'
   | 'echo'
-  | 'edge';
+  | 'edge'
+  // 第三夜七节（WO-19，见 `night3Feedback.ts`；第八节「档案柜在册」走 lessons）
+  | 'packets'
+  | 'order'
+  | 'resend'
+  | 'checksum'
+  | 'parity'
+  | 'lanes'
+  | 'notes';
+
+/** 第三夜：一段纸带的孔格小图（修之前的样子），单数的那一行、那一列描红，交叉点就是修过的孔。 */
+export interface DebriefGrid {
+  readonly holes: readonly (readonly boolean[])[];
+  readonly row: number;
+  readonly col: number;
+  /** 读屏用的一句话。 */
+  readonly label: string;
+}
 
 export interface DebriefBits {
   readonly weights: readonly number[];
@@ -468,6 +566,10 @@ export interface DebriefSection {
   readonly bits?: DebriefBits;
   /** 第二夜：本局每封存一段之后还亮着的台数（从 1024 起，到 1 止）。 */
   readonly trail?: readonly number[];
+  /** 第三夜：逐行列出的东西（本局三份译文）。 */
+  readonly lines?: readonly string[];
+  /** 第三夜：你修过的那一段孔格。 */
+  readonly grid?: DebriefGrid;
 }
 
 export interface DebriefLesson {
