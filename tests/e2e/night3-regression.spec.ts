@@ -388,6 +388,7 @@ test('中文整夜：大厅下 B4 → 深夜值班出事 → 理到一半拨到�
   await expect(page.getByTestId('skin-note')).toContainText('小筐、拼图桌和拉杆都还在');
   expect(await scene(page)).toEqual(before);
   await expectClean(page, 'zh-CN', 'museum');
+  await page.waitForTimeout(450); // 纸条滑入、换台闪动走完再量、再截图
   await expectNoOverflow(page, 'mid-museum');
   await shot(page, width, '04-mid-museum');
 
@@ -525,6 +526,7 @@ test('英文整夜：科技馆开局下 B4 → 中途拨回深夜值班（纸条
   await expect(note).toContainText('stay as they were');
   expect(await scene(page)).toEqual(before);
   await expectClean(page, 'en', 'night-shift');
+  await page.waitForTimeout(450); // 纸条滑入、换台闪动走完再量、再截图
   await expectNoOverflow(page, 'en-switched');
   await shot(page, width, '12-en-switched');
 
