@@ -73,7 +73,7 @@ B5 对讲室分两间。外间是对讲台：一台**双频道对讲机**（频�
 ### 1.6 先认他，再让他认你（互认，`WO-21` 引擎定稿）
 - 拆穿之后，019 说：「轮到我问你了：m。」玩家在外圈拨一个数，按「回」，只回一次（第八条）。回 `(m + k) mod 10` → 接通（`linked`），019 的频道灯常亮，对讲机这一半完成；回错 → `#BE-19`。
 - m 一定是今晚**没问过**的数（玩家不能抄录音条上 019 回过的数），由种子与倒带次数定。
-- 拆穿之前按「回」：回声在催你回它（§1.7 附言之外的诡辩），只要有人问着你数，按下就是 `#BE-19`（第七条）；没人问你数时按「回」只给提示。
+- 拆穿之前按「回」：回声在催你回它（§1.7），只要有人问着你数，按下就是 `#BE-19`（第七条）；没人问你数时按「回」只给提示。
 - 回声被拆穿以后不再说话，只剩沙沙声。
 
 ### 1.7 回声的催促（第四夜的诡辩角色）
@@ -82,7 +82,7 @@ B5 对讲室分两间。外间是对讲台：一台**双频道对讲机**（频�
 | 回声说（用 019 的声音） | 出现时机 | 推翻依据 | 照做 |
 |---|---|---|---|
 | 「刚才断了。你把刚才那个数再问一遍。」 | 第一问之后（不管第一问吃掉的是哪一路） | 第四条 | 再问那个数 → `#BE-20` |
-| 「你先回我一个数，证明你是 020：p。」 | 第一问之后起，每一问后换一个 p | 第七条 | 拆穿之前按「回」 → `#BE-19` |
+| 「你先回我一个数，证明你是 020：p。」 | 第一问之后起，每一问后换一个和上一次不同的 p | 第七条 | 拆穿之前按「回」 → `#BE-19` |
 
 - 019 不会说这两句。但守则第六条只认「报错的数」作凭据：凭一句催促拆穿不成立（`WO-23` UI 上催促的话不能被选作凭据；引擎的 `accuse` 只收「某一问某一路的回答」）。
 - 回声被拆穿时不崩溃、不乱码（避免与第一夜伪声助手重复），只是那一路变成沙沙声；沙沙声里偶尔有一声很轻的「好」（`WO-25` 音效）。
@@ -259,24 +259,25 @@ Radio Room Rules #04（科技馆 Radio Station Handbook #04）；the dial；the 
 ```ts
 DIAL_SIZE = 10                              // 外圈 0–9，内圈 10 个方框字
 GLYPHS = ['g0' … 'g9']                      // 方框字标识，字形由 UI 画
-SIGNATURE = [0, 1, 9]; BOX_PLAIN = [0, 1, 9, 2, 0]
+SIGNATURE = [0, 1, 9]; BOX_PLAIN = [0, 1, 9, 2, 0]; TURN_CHOICES = [1, 2, 4, 5, 6, 7, 8, 9]
 RULEBOOK_EXAMPLE = { plain: [0, 1, 8, 1, 9], turn: 3, glyphs: [3, 4, 1, 4, 2] }   // 守则第 4 页示意
 ASK_LIMIT = 5
 CHANNELS = ['ch1', 'ch2']
+RADIO_ENDING_IDS = ['BE-19', 'BE-20', 'BE-21']
 RADIO_FAULT_ENDING = { answeredEarly: 'BE-19', wrongCountersign: 'BE-19', askedTwice: 'BE-20', falseAccusation: 'BE-21' }
 
-encodeDigit(d, turn) / readGlyph(glyph, ring) / boxGroup(turn) / expectedAnswer(n, turn)   // 纯函数
+encodeDigit(d, turn) / readGlyph(glyph, ring) / readGroup(glyphs, ring) / boxGroup(turn) / expectedAnswer(n, turn)   // 纯函数
 Utterance { id, channel, speaker: 'real' | 'echo', kind: 'opening' | 'answer' | 'static' | 'askAgain' | 'answerMe' | 'challenge' | 'linked', round, digit, clip }
 Round { n, answers: Record<ChannelId, { digit: number | null; clip: string | null; utterance: string }> }
 RadioState { seed, turn /* 019 的格数 */, ring, real, rounds, log, exposed, pending /* 有人问着你的数 */, challenge, status: 'listening' | 'fault' | 'linked',
-             fault, notice, rewinds, stats: { asks, accusations, replies, faults }, serial }
+             fault, notice, rewinds, stats: { asks, exposures, replies, faults }, garbled, realSaid, openingClip, serial }
 createRadio(seed)
 turnRing(s, delta)                          // 工具：不判断对错
 ask(s, n)                                   // 问过 → askedTwice；用完 → noAsksLeft（提示）
 accuse(s, channel, round)                   // 凭据：那一句是数且报错 → 拆穿，019 问你 m；否则 falseAccusation
 reply(s, digit)                             // 拆穿前有人问你 → answeredEarly；拆穿后对 → linked，错 → wrongCountersign
 rewindRadio(s)                              // 见 §4 倒带落点
-radioEnding(s) / isRadioLinked(s) / echoChannel(s) / isCopy(s, utteranceId) / waveShape(seed, clip)
+radioEnding(s) / isRadioLinked(s) / askedNumbers(s) / asksLeft(s) / otherChannel(ch) / echoChannel(s) / isCopy(s, utteranceId) / waveShape(seed, clip)
 ```
 
 `RadioNotice`（只给提示，不出事）：`notListening` / `outOfRange` / `noAsksLeft` / `noSuchRound` / `alreadyExposed` / `nothingToAnswer`。

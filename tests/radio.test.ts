@@ -229,7 +229,10 @@ describe('WO-21 · 那句话与回声', () => {
       // 之后每一问只换一个新数问你，不再催你再问
       s = ask(s, freshNumber(s));
       expect(s.log.filter((u) => u.kind === 'askAgain')).toHaveLength(1);
-      expect(s.log.filter((u) => u.kind === 'answerMe')).toHaveLength(2);
+      const asks = s.log.filter((u) => u.kind === 'answerMe');
+      expect(asks).toHaveLength(2);
+      expect(asks[1]!.digit).not.toBe(asks[0]!.digit);
+      expect(s.pending).toBe(asks[1]!.digit);
     }
   });
 

@@ -377,7 +377,8 @@ export function ask(s: RadioState, n: number): RadioState {
   if (round === 0) {
     next = utter(next, { channel: echoCh, speaker: 'echo', kind: 'askAgain', round, digit: null }).state;
   }
-  const p = pick(conversationRng(s.seed, s.rewinds, `plea|${round}`), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const pleas = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d !== s.pending);
+  const p = pick(conversationRng(s.seed, s.rewinds, `plea|${round}`), pleas);
   next = utter(next, { channel: echoCh, speaker: 'echo', kind: 'answerMe', round, digit: p }).state;
   return { ...next, pending: p };
 }
