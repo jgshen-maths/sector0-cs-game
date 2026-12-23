@@ -131,13 +131,13 @@ describe('第二夜文本：中途拨氛围不丢数字、不串台', () => {
 });
 
 describe('第二夜封版：B3 从大厅开放', () => {
-  it('前两夜施工完成；施工预览中的只有第三夜（WO-16，大厅仍线路检修中）', () => {
-    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2']);
-    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-3']);
+  it('前三夜施工完成（WO-20 第三夜封版），没有施工预览夜', () => {
+    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3']);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual([]);
     expect(parseRoute('?night=2')).toEqual({ view: 'night', night: 'night-2' });
   });
 
-  it('一层一层下：新档 B3 锁着；交过 B2 → B3 可接班；交过 B3 → 已交班、B4 线路检修中', () => {
+  it('一层一层下：新档 B3 锁着；交过 B2 → B3 可接班；交过 B3 → 已交班、B4 可接班（WO-20）', () => {
     const fresh = emptySave();
     expect(floorStatus(fresh, 'night-2')).toBe('locked');
     expect(canEnter(fresh, 'night-2')).toBe(false);
@@ -146,8 +146,8 @@ describe('第二夜封版：B3 从大厅开放', () => {
     expect(canEnter(b2, 'night-2')).toBe(true);
     const b3 = recordNight(b2, 'night-2', { collected: ['BE-11'], cleared: true, usedMs: 2000 });
     expect(floorStatus(b3, 'night-2')).toBe('cleared');
-    expect(floorStatus(b3, 'night-3')).toBe('building');
-    expect(canEnter(b3, 'night-3')).toBe(false);
+    expect(floorStatus(b3, 'night-3')).toBe('open');
+    expect(canEnter(b3, 'night-3')).toBe(true);
   });
 });
 

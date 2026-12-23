@@ -75,9 +75,9 @@ describe('楼层表与结局编号', () => {
     expect(all).toEqual(Array.from({ length: 24 }, (_, i) => `BE-${String(i + 1).padStart(2, '0')}`));
   });
 
-  it('第二夜封版（WO-13）：前两夜施工完成；WO-16 起第三夜是施工预览夜；新档仍要先交完 B2', () => {
-    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2']);
-    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-3']);
+  it('第三夜封版（WO-20）：前三夜施工完成，没有施工预览夜；新档仍要先交完 B2', () => {
+    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3']);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual([]);
     expect(canEnter(emptySave(), 'night-2')).toBe(false);
   });
 });
@@ -210,18 +210,26 @@ describe('楼层状态', () => {
     expect(canEnter(s, 'night-2')).toBe(true);
   });
 
-  it('第二夜交班后：B3 已交班，B4 线路检修中（第三夜还没施工完）', () => {
+  it('第二夜交班后：B3 已交班，B4 可接班（WO-20 第三夜封版），B5 仍锁', () => {
     const s = withNight(withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 }), 'night-2', { cleared: true, bestMs: 2 });
-    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'cleared', 'building', 'locked']);
-    expect(canEnter(s, 'night-3')).toBe(false);
+    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'cleared', 'open', 'locked']);
+    expect(canEnter(s, 'night-3')).toBe(true);
+    expect(floorStatus(emptySave(), 'night-3')).toBe('locked');
   });
 
-  it('第三夜施工完成后（未来翻转 built），交过第二夜即可下 B4', () => {
-    const future: NightFloor[] = NIGHTS.map((n) => (n.id === 'night-3' ? { ...n, built: true } : n));
-    const s = withNight(withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 }), 'night-2', { cleared: true, bestMs: 2 });
-    expect(floorStatus(s, 'night-3', future)).toBe('open');
-    expect(floorStatus(emptySave(), 'night-3', future)).toBe('locked');
-    expect(canEnter(s, 'night-3', future)).toBe(true);
+  it('第三夜交班后：B4 已交班，B5 线路检修中（第四夜还没施工完）', () => {
+    let s = withNight(withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 }), 'night-2', { cleared: true, bestMs: 2 });
+    s = withNight(s, 'night-3', { cleared: true, bestMs: 3 });
+    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'cleared', 'cleared', 'building']);
+    expect(canEnter(s, 'night-4')).toBe(false);
+  });
+
+  it('第四夜施工完成后（未来翻转 built），交过第三夜即可下 B5', () => {
+    const future: NightFloor[] = NIGHTS.map((n) => (n.id === 'night-4' ? { ...n, built: true } : n));
+    let s = withNight(withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 }), 'night-2', { cleared: true, bestMs: 2 });
+    s = withNight(s, 'night-3', { cleared: true, bestMs: 3 });
+    expect(floorStatus(s, 'night-4', future)).toBe('open');
+    expect(canEnter(s, 'night-4', future)).toBe(true);
   });
 
   it('穷举 16 种「各夜交班与否」组合：只有上一层交过班才可能开放；状态与 canEnter 一致', () => {
@@ -265,7 +273,7 @@ describe('路由与开局皮肤', () => {
     expect(parseRoute('?seed=')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=2')).toEqual({ view: 'night', night: 'night-2' }); // WO-13 起第二夜已封版
     expect(parseRoute('?night=night-2&skin=museum')).toEqual({ view: 'night', night: 'night-2' });
-    expect(parseRoute('?night=3')).toEqual({ view: 'night', night: 'night-3' }); // WO-16 第三夜施工预览：直链可进
+    expect(parseRoute('?night=3')).toEqual({ view: 'night', night: 'night-3' }); // WO-20 起第三夜已封版
     expect(parseRoute('?night=4')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=9')).toEqual({ view: 'hall' });
     expect(parseRoute('?night=abc&seed=x')).toEqual({ view: 'night', night: 'night-1' });

@@ -4,7 +4,7 @@
  * - 无参数：主控大厅（值班电梯面板）
  * - `?night=1`：直达第一夜（老师可收藏课堂链接）；带 `?seed=…` 也视为第一夜，按该种子复现同一局
  * - `?night=2`：直达第二夜（WO-13 封版后大厅交完 B2 也能坐电梯下 B3），也认 `?seed=`
- * - `?night=3`：第三夜施工预览（WO-16 起；大厅 B4 仍是线路检修中，WO-20 封版后开放），也认 `?seed=`
+ * - `?night=3`：直达第三夜（WO-20 封版后大厅交完 B3 也能坐电梯下 B4），也认 `?seed=`
  * - `?skin=museum`：以「科技馆断电夜」开机；地址栏优先于存档里拨过的氛围，且不改写存档
  * - `?lang=en`：以英文开机（WO-10C），规则同 `?skin=`；玩家亲手拨了语言拨钮才写进存档
  * - 一页一台收音机（BGM，WO-10C）：入口创建，各界面只设情绪；开关偏好写进存档
@@ -19,6 +19,8 @@ import {
   night1Result,
   night2Collected,
   night2Result,
+  night3Collected,
+  night3Result,
   nightSearch,
   parseRoute,
   recordNight,
@@ -126,7 +128,7 @@ function mountB3(host: HTMLElement, seed: string): void {
   });
 }
 
-/** 第三夜 B4 电报室（施工预览）：存档结算 `night3Result` 留给 WO-20 封版，这里只写语言 / 氛围 / 收音机 / 扬声器偏好（扬声器 WO-17 起，静音偏好两夜共用）。 */
+/** 第三夜 B4 电报室（WO-20 封版）：出事入柜与交班经 `night3Result` 写进存档；另写语言 / 氛围 / 收音机 / 扬声器偏好（静音偏好三夜共用）。 */
 function mountB4(host: HTMLElement, seed: string): void {
   let lastSkin = skin;
   mountNight3(host, createNight3(seed), {
@@ -142,6 +144,8 @@ function mountB4(host: HTMLElement, seed: string): void {
       locale = p.locale;
       saveIfChanged(next);
     },
+    collected: night3Collected(save),
+    onSave: (r) => saveIfChanged(recordNight(save, 'night-3', night3Result(r.collected, r.cleared, r.usedMs))),
     onExit: () => go(hallSearch(window.location.search)),
   });
 }
