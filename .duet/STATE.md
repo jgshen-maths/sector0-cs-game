@@ -26,14 +26,16 @@
 - 2026-12-22 09:00（NZDT）运行认领 `WO-17` 并完成（第三夜墙上三路通道面板：铆钉墙板、总闸翻牌满格「咔」、互等预警灯与预警条三档滴答、补发后收报机微亮、待命刻字、手机「墙上灯」镜子、第三夜扬声器）。
 - 2026-12-23 05:00（NZDT）运行认领 `WO-18` 并完成（第三夜《机房通讯守则 #03》守则夹、铅笔对账、交接本末组与交班后假段现形，PR #24）。
 - 2026-12-23 09:00（NZDT）运行认领 `WO-19` 并完成（第三夜电报机 / 继电器音效、6 结局专属声音与台面演出、档案柜 · B4、对讲机实物、交班四拍与《异常复盘档案 #03》，PR #25）。
+- 2026-12-24 05:00（NZDT）运行认领 `WO-20` 并完成（第三夜封版：大厅开放 B4、存档结算、纸条随语言、铅笔勾外移、整夜中英双皮肤回归，PR #26，合并后打 `v3.0-night3`）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
-- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）；WO-17 · DONE（PR #23）；WO-18 · DONE（PR #24）；WO-19 · DONE（PR #25）
-- **下一张待领工单**：**WO-20**（TODO，第三夜双氛围皮肤适配 + Playwright 双端回归，**合并后打 Tag `v3.0-night3`**。封版时要做：`hub.NIGHTS` 第三夜改 `built: true`（更新 `tests/hub.test.ts` 与 `tests/e2e/hub.spec.ts` 的检修中断言）、`main.ts` 第三夜接存档结算 `night3Result`（档案柜在册与复盘档案 #03 的 `collected` 读存档）、大厅交完 B3 后 B4 可接班；WO-18 审计遗留的 390 铅笔勾与段头重叠一并回归）。凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态。
+- **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）；WO-17 · DONE（PR #23）；WO-18 · DONE（PR #24）；WO-19 · DONE（PR #25）；WO-20 · DONE（PR #26）
+- **下一张待领工单**：**WO-21**（TODO，第四夜开篇：**跨夜强制深度立项，先写 `.duet/specs/night-04.md`**——第四夜守则全文与 019 批注、诡辩与矛盾、6 个结局 `#BE-19`～`#BE-24`、复盘档案 #04 映射、终章悬念——再写纯逻辑引擎一：对称密匙 / 约定暗语交换与伪造身份拆穿 + Vitest 单测）。第四夜上线前大厅 B5 保持「线路检修中」，施工预览照第三夜先例用 `built: false, preview: true` + 直链 `?night=4`。凡涉及文案的工单必须同步维护 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-19）**：`npx tsc --noEmit` ✅ · `npx vitest run` 470/470 ✅（新增 `tests/night3-feedback.test.ts` 18 条：新配方时长与增益、200 个种子每次收报只有 `n3.strip`（真段 / 假段 / 重复 / 补发 / 附言同声）、推导函数源码不读纸带本身、夹上拿起撕修孔补发送译交班出事倒带的声音、档案柜 6 格、四拍时刻、100 个种子复盘档案真实数据（译文段数、补发段、假段的账、孔格小图交叉点）、四语境完整渲染、字典 0 术语与科技馆不串台）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51166164808；90 条 Playwright，30 份报告 0 控制台报错、333 个检查点 0 横向溢出；新增 `report-night3-debrief-*` 两视口各 11 个检查点、16 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51161436975）在英文态读到隐藏档案柜里的中文、等对讲机亮灯超时，已回炉修复
+- **最近门禁（WO-20）**：`npx tsc --noEmit` ✅ · `npx vitest run` 482/482 ✅（新增 `tests/night3-skins.test.ts` 11 条：20 个种子整夜两遍逐帧相同且无皮肤字段、面板声音两皮肤只差滴答、复盘档案 #03 两皮肤结构相同、第三夜键占位符两皮肤逐键一致与四套 0 术语、切换纸条四套、`night3Result / night3Collected`、B4 开放与 B5 线路检修中）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51387114654；94 条 Playwright 21.5 分钟，32 份报告 0 控制台报错、359 个检查点 0 横向溢出；新增 `report-night3-regression-*` 两视口各 13 个检查点、15 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51379714815）发现交班后回大厅要按两次、铅笔勾压段头框，已回炉修复；工作流 `timeout-minutes` 改为 45
+- **上一次门禁（WO-19）**：`npx tsc --noEmit` ✅ · `npx vitest run` 470/470 ✅（新增 `tests/night3-feedback.test.ts` 18 条：新配方时长与增益、200 个种子每次收报只有 `n3.strip`（真段 / 假段 / 重复 / 补发 / 附言同声）、推导函数源码不读纸带本身、夹上拿起撕修孔补发送译交班出事倒带的声音、档案柜 6 格、四拍时刻、100 个种子复盘档案真实数据（译文段数、补发段、假段的账、孔格小图交叉点）、四语境完整渲染、字典 0 术语与科技馆不串台）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51166164808；90 条 Playwright，30 份报告 0 控制台报错、333 个检查点 0 横向溢出；新增 `report-night3-debrief-*` 两视口各 11 个检查点、16 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51161436975）在英文态读到隐藏档案柜里的中文、等对讲机亮灯超时，已回炉修复
 - **上一次门禁（WO-18）**：`npx tsc --noEmit` ✅ · `npx vitest run` 452/452 ✅（新增 `tests/rulebook-03.test.ts` 16 条：守则 6 页与条款、登记表本班一行、手绘孔格单数行列、四套字典 0 术语、提示翻页、铅笔 500 个种子整夜交班、`forgedReveal` 交班前恒为 null）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51113884590；86 条 Playwright，28 份报告 0 控制台报错、311 个检查点 0 横向溢出；新增 `report-night3-rulebook-*` 两视口各 10 个检查点、13 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51108528519）在 390 发现三块台面叠层并超时，已回炉修复；门禁工作流 `timeout-minutes` 改为 30
 - **上一次门禁（WO-17）**：`npx tsc --noEmit` ✅ · `npx vitest run` 436/436 ✅（新增 `tests/night3-panel.test.ts` 10 条：预警条三档与滴答点、面板声音推导、互等时机器灯照旧、补发微亮判定、新键四套）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50889974909；82 条 Playwright，26 份报告 0 控制台报错、291 个检查点 0 横向溢出；新增 `report-night3-panel-*` 两视口各 8 个检查点、12 / 14 张截图，覆盖中英与两种皮肤）
 - **上一次门禁（WO-16）**：`npx tsc --noEmit` ✅ · `npx vitest run` 426/426 ✅（新增 `tests/night3-console.test.ts` 18 条：500 个种子只凭纸带上印着的东西整夜交班、重复 / 真假两张的面、源码纪律、四套字典）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50848271585；78 条 Playwright，24 份报告 0 控制台报错、275 个检查点 0 横向溢出；新增 `report-night3-*` 两视口各 8 个检查点、12 张截图，覆盖中英与两种皮肤）
@@ -258,3 +260,11 @@
 - 台面结局演出：`.n3[data-ending='BE-16'] .n3-desk` 所有动画停帧，`.n3[data-ending='BE-17'] .n3-desk` 亮度压到 0.08（全黑）。
 - 字典：`n3.wall.* / n3.radio.name / n3.show.* / n3.printer.take`（游玩正文，`n3.*` 全量 0 术语扫描自动覆盖）与 `debrief.03.*`（术语只在这里）；科技馆中英逐键对应，科技馆的 `debrief.03.lanes.note.*` 另写了一份（不出现「调度」这类深夜值班专用叫法）。
 - **留给 WO-20**：`main.ts` 第三夜仍不写存档结算（`night3Result`、`collected` 进存档）与大厅开放 B4；复盘档案 #03 的 `collected` 现在只含本局（存档接上后传进来即可）。e2e `tests/e2e/night3-debrief.spec.ts` 的 `openWall / openDebrief` 助手可直接复用。
+
+## 第三夜封版速查（WO-20，给 WO-21 及以后）
+- 大厅：`hub.NIGHTS` 前三夜 `built: true`，没有预览夜；交完 B3 → B4「可接班」，交完 B4 → 盖章、B5「线路检修中」。第四夜开工时照 WO-16 先例加 `built: false, preview: true`，并改 `tests/hub.test.ts`、`tests/night2-skins.test.ts`、`tests/night3-skins.test.ts` 里「没有预览夜」的断言；封版（WO-28）时同样只翻 `built`，再改 `tests/e2e/hub.spec.ts` 与两份 `*-regression.spec.ts` 里 B5 的断言。
+- 存档：`hub.night3Result(collected, cleared, usedMs)` / `night3Collected(save)`；`mountNight3` 的 `onSave` 收到 `{ collected, cleared, usedMs }`，出事入柜与交班各写一次。第三夜用时 = 在岗时间 `onDutyMs`（开机后台面在走、没在盖章、页面没隐藏时累加）；第四夜若也没有余量表，可照此口径。
+- 离岗：`hasLiveNight3` 交过班返回 `false`（离岗按一次）；第四夜的「有没有现场」同样要让交过班的现场不算。
+- 纸条：第三夜 `noteKey / noteParams` 记住纸条是哪一句，切语言时 `paintNote()` 重画；第一、二夜还没改（留给 WO-26）。
+- 铅笔勾 `.n3-tick` 在纸带上沿外（`top: -12px`），`.n3-tray` 有 `padding-top: 6px` 与 12px 行距；改托盘布局时别把这块留位删掉。
+- 回归：`tests/night3-skins.test.ts`（整夜脚本 `run(seed)` 返回每一帧）；e2e `tests/e2e/night3-regression.spec.ts`（报告 `report-night3-regression-<宽度>.json`）有 `hallWithB3Cleared / bootB4 / scene` 助手，第四夜整夜回归照此写。整套 Playwright 约 21.5 分钟，工作流上限 45 分钟。
