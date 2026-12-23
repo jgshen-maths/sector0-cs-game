@@ -364,7 +364,7 @@ test('中文整夜：大厅下 B3 → 深夜值班出事 → 读数挂着拨到�
   await expect(page.getByTestId('hall')).toHaveAttribute('data-skin', 'night-shift');
   await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'cleared');
   await expect(page.getByTestId('floor-2').locator('.floor-state')).toContainText('已交班 · 最快');
-  await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'building');
+  await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'open'); // WO-20 第三夜封版：交完 B3 即可下 B4
   const saved = await readSave(page);
   expect(saved.skin).toBe('night-shift');
   expect(saved.nights['night-2'].cleared).toBe(true);

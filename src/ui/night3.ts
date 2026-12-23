@@ -223,6 +223,8 @@ export function pencilLine(tally: readonly string[], s: Night3State): { terms: n
 
 /** 本层有没有「现场」：出过事、手上动过纸带、拉过杆子或译出过一份，离岗时要按两次。 */
 export function hasLiveNight3(s: Night3State, deaths: number): boolean {
+  // 交过班就没有要丢的现场了：交班那一刻已写进存档，离岗按一次就走（同第二夜；WO-20 封版后从大厅进出时发现）
+  if (s.status === 'cleared') return false;
   if (deaths > 0 || s.status !== 'working') return true;
   if (s.tape.stage > 0 || s.tape.board.some((x) => x !== null) || s.tape.discarded.length > 0) return true;
   return MACHINES.some((m) => s.levers[m].some(Boolean));
@@ -333,7 +335,16 @@ export interface Night3Options {
   /** 扬声器静音偏好（两夜共用 `save.muted`，WO-17 起第三夜也有扬声器）。 */
   readonly muted?: boolean;
   onPrefs?(prefs: { readonly locale: Locale; readonly skin: Skin; readonly music: boolean; readonly muted: boolean }): void;
+  /** 出事入柜与交班时回调（WO-20 封版）：`main.ts` 经 `hub.night3Result` 写进存档。 */
+  onSave?(report: Night3Report): void;
   onExit?(): void;
+}
+
+/** 写进存档的一局结果：档案柜（含开局带进来的）、是否交班、在岗时间（毫秒）。 */
+export interface Night3Report {
+  readonly collected: readonly Night3EndingId[];
+  readonly cleared: boolean;
+  readonly usedMs: number;
 }
 
 export interface Night3Handle {
@@ -373,6 +384,8 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   /** 本局出过的事（按先后，复盘档案 #03 用；WO-19）。 */
   const fell: Night3EndingId[] = [];
   let deaths = 0;
+  /** 在岗时间（WO-20）：开机后台面在走、没在盖章、页面没隐藏时累加，交班那一刻定格。 */
+  let onDutyMs = 0;
   /** 交班四拍走到第几拍（0 还没交班 / 刚交班，1 附言落下，2 对讲机亮，3 对讲机灭，4 打印机吐纸；WO-19）。 */
   let beat = 0;
   let showTimers: number[] = [];
@@ -1260,9 +1273,13 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       ending = { id, at: performance.now(), filing: filed.filing, print };
       closeCover();
       paintEnding();
+      persist();
     }
     if (next.status === 'cleared') picked = null;
-    if (next.status === 'cleared' && prev.status !== 'cleared') startShow();
+    if (next.status === 'cleared' && prev.status !== 'cleared') {
+      startShow();
+      persist();
+    }
     paint();
   }
 
@@ -1550,6 +1567,12 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   // ── 氛围拨杆、语言拨钮、收音机 ──
   let retuneTimer = 0;
   let noteTimer = 0;
+  /** 纸条记住自己是哪一句，切语言时按新语言重画（WO-19 审计意见 1）。 */
+  let noteKey: TextKey | null = null;
+  let noteParams: Record<string, string | number> | undefined;
+  function paintNote(): void {
+    if (noteKey && !skinNote.hidden) skinNote.textContent = t(noteKey, noteParams);
+  }
   function retune(note: string): void {
     if (!reducedMotion()) {
       window.clearTimeout(retuneTimer);
@@ -1564,10 +1587,14 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     noteTimer = window.setTimeout(() => {
       skinNote.hidden = true;
       skinNote.textContent = '';
+      noteKey = null;
     }, SKIN_NOTE_MS);
   }
   function prefs(): void {
     options.onPrefs?.({ locale: ctx.locale, skin: ctx.skin, music: bgm?.enabled ?? true, muted: deck.muted });
+  }
+  function persist(): void {
+    options.onSave?.({ collected, cleared: s.status === 'cleared', usedMs: onDutyMs });
   }
   skinSwitch.addEventListener('click', () => {
     if (toolsLocked()) return;
@@ -1576,7 +1603,9 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     syncSearchParam('skin', ctx.skin);
     applyDocumentLocale(ctx.locale, t('ui.title'));
     paint();
-    retune(t('n3.skin.switched', { name: t(`ui.skin.${ctx.skin}`) }));
+    noteKey = 'n3.skin.switched';
+    noteParams = { name: t(`ui.skin.${ctx.skin}`) };
+    retune(t(noteKey, noteParams));
     prefs();
   });
   lang.node.addEventListener('click', () => {
@@ -1585,6 +1614,8 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     syncSearchParam('lang', ctx.locale);
     applyDocumentLocale(ctx.locale, t('ui.title'));
     paint();
+    if (noteKey) noteParams = { name: t(`ui.skin.${ctx.skin}`) };
+    paintNote();
     prefs();
   });
   music.node.addEventListener('click', () => {
@@ -1643,6 +1674,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       return;
     }
     if (document.hidden || s.status !== 'working') return;
+    onDutyMs += step;
     const next = tickNight3(s, step);
     if (next === s) return;
     if (next.status !== s.status || next.tape !== s.tape || next.levers !== s.levers) {

@@ -10,6 +10,7 @@
  */
 import { ENDING_IDS, parseLocale, parseSkin, type EndingId, type GameState, type Locale, type NightId, type Skin } from './gameState';
 import { NIGHT2_ENDING_IDS, type Night2EndingId } from './night2';
+import { NIGHT3_ENDING_IDS, type Night3EndingId } from './night3';
 
 // ─────────────────────────── 楼层表 ───────────────────────────
 
@@ -29,7 +30,7 @@ export interface NightFloor {
 export const NIGHTS: readonly NightFloor[] = [
   { id: 'night-1', number: 1, built: true },
   { id: 'night-2', number: 2, built: true }, // WO-13 第二夜封版：B3 从大厅开放
-  { id: 'night-3', number: 3, built: false, preview: true }, // WO-16 第三夜施工中：只有直链 ?night=3 进得去，大厅 B4 仍是线路检修中（WO-20 封版）
+  { id: 'night-3', number: 3, built: true }, // WO-20 第三夜封版：交完 B3 即可坐电梯下 B4
   { id: 'night-4', number: 4, built: false },
 ];
 
@@ -196,6 +197,20 @@ export function night2Result(collected: readonly string[], cleared: boolean, use
 export function night2Collected(save: SaveData): readonly Night2EndingId[] {
   const set = new Set(save.nights['night-2'].collected);
   return NIGHT2_ENDING_IDS.filter((id) => set.has(id));
+}
+
+/**
+ * 第三夜一局的结果（WO-20）：档案柜里的结局由控制台累计（含存档里原有的）；
+ * 第三夜没有供氧或冷却余量，用时记「在岗时间」——开机后台面在走、没在盖章、页面没隐藏时累加。
+ */
+export function night3Result(collected: readonly string[], cleared: boolean, usedMs: number): NightResult {
+  return { collected: cleanCollected('night-3', collected), cleared, usedMs };
+}
+
+/** 进入第三夜时放进档案柜的结局。 */
+export function night3Collected(save: SaveData): readonly Night3EndingId[] {
+  const set = new Set(save.nights['night-3'].collected);
+  return NIGHT3_ENDING_IDS.filter((id) => set.has(id));
 }
 
 /** 进入第一夜时放进档案柜的结局（档案柜跨局保留）。 */

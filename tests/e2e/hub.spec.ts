@@ -189,7 +189,7 @@ test('大厅 → 锁层原因 → 下到 B2 → 出事入柜 → 两次确认离
   expect(errors).toEqual([]);
 });
 
-test('已交班：B2、B3 盖红章、显示最快用时；B4 线路检修中；坏存档不白屏；撕档两次确认', async ({ page }, testInfo) => {
+test('已交班：B2、B3 盖红章、显示最快用时；B4 可接班、B5 先锁；坏存档不白屏；撕档两次确认', async ({ page }, testInfo) => {
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
   await openHall(page);
@@ -214,13 +214,14 @@ test('已交班：B2、B3 盖红章、显示最快用时；B4 线路检修中；
   await expect(b2).toHaveAttribute('data-status', 'cleared');
   await expect(b2.locator('.floor-stamp')).toBeVisible();
   await expect(b2.locator('.floor-state')).toHaveText('已交班 · 最快 07:11');
-  // WO-13 第二夜封版：B3 交过班同样盖章；B4 还在施工
+  // WO-13 第二夜封版：B3 交过班同样盖章；WO-20 第三夜封版：B4 可接班，B5 还在施工（上一层没交班，先锁着）
   await expect(page.getByTestId('floor-2')).toHaveAttribute('data-status', 'cleared');
   await expect(page.getByTestId('floor-2').locator('.floor-state')).toHaveText('已交班 · 最快 05:00');
-  await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'building');
+  await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'open');
+  await expect(page.getByTestId('floor-3').locator('.floor-state')).toHaveText('可接班');
   await expect(page.getByTestId('floor-4')).toHaveAttribute('data-status', 'locked');
-  await page.getByTestId('floor-3').click();
-  await expect(page.getByTestId('lift-status')).toHaveText('B4 线路检修中，暂停开放。');
+  await page.getByTestId('floor-4').click();
+  await expect(page.getByTestId('lift-status')).toHaveText('电梯不停 B5：先交完上一层的班。');
   await expect(page.locator('.tally-text')).toHaveText('异常死亡档案 · 四层合计 3/24');
   await expectClean(page, 'night-shift');
   await expectNoOverflow(page, 'hall-cleared');

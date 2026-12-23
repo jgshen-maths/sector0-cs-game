@@ -262,6 +262,8 @@ describe('WO-16 · 台面纯函数', () => {
     expect(hasLiveNight3(s0, 0)).toBe(false);
     expect(hasLiveNight3(s0, 1)).toBe(true);
     expect(hasLiveNight3(pullLever(s0, 'patcher', 0), 0)).toBe(true);
+    // WO-20：交过班就没有要丢的现场（出过事也一样），离岗按一次
+    expect(hasLiveNight3({ ...s0, status: 'cleared' }, 2)).toBe(false);
     let filed = fileNight3Ending([], 'BE-18');
     expect(filed).toEqual({ collected: ['BE-18'], filing: 'new' });
     filed = fileNight3Ending(filed.collected, 'BE-13');
