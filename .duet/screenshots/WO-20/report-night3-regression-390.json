@@ -1,0 +1,16 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "en-museum-boot",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-20/390-n3x-10-en-museum-boot.png"
+  ],
+  "endings": []
+}

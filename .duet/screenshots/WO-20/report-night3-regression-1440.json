@@ -1,0 +1,16 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "en-museum-boot",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-20/1440-n3x-10-en-museum-boot.png"
+  ],
+  "endings": []
+}
