@@ -4397,8 +4397,9 @@ button:focus-visible {
 .n3-tray {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 10px;
+  gap: 12px 10px;
   min-height: 40px;
+  padding-top: 6px; /* 给打在纸带外沿的铅笔勾留位置（WO-20） */
 }
 
 .n3-pick,
@@ -5513,7 +5514,7 @@ button:focus-visible {
 /* 铅笔勾打在纸带右上角外沿（WO-20：390 下不再压住长段头的末字） */
 .n3-tick {
   position: absolute;
-  top: -9px;
+  top: -12px;
   right: -5px;
   z-index: 1;
   display: grid;

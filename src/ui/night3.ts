@@ -223,6 +223,8 @@ export function pencilLine(tally: readonly string[], s: Night3State): { terms: n
 
 /** 本层有没有「现场」：出过事、手上动过纸带、拉过杆子或译出过一份，离岗时要按两次。 */
 export function hasLiveNight3(s: Night3State, deaths: number): boolean {
+  // 交过班就没有要丢的现场了：交班那一刻已写进存档，离岗按一次就走（同第二夜；WO-20 封版后从大厅进出时发现）
+  if (s.status === 'cleared') return false;
   if (deaths > 0 || s.status !== 'working') return true;
   if (s.tape.stage > 0 || s.tape.board.some((x) => x !== null) || s.tape.discarded.length > 0) return true;
   return MACHINES.some((m) => s.levers[m].some(Boolean));

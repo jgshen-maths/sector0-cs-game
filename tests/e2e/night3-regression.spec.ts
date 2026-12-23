@@ -494,10 +494,12 @@ test('英文整夜：科技馆开局下 B4 → 中途拨回深夜值班（纸条
   const overlap = await page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLElement>('.n3-tick')).map((tick) => {
       const head = tick.parentElement?.querySelector<HTMLElement>('.n3-strip-head');
-      if (!head) return false;
+      if (!head) return true;
+      // 量的是段头真正的字（每一行文字的框），不是段头整块
+      const range = document.createRange();
+      range.selectNodeContents(head);
       const a = tick.getBoundingClientRect();
-      const b = head.getBoundingClientRect();
-      return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return Array.from(range.getClientRects()).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
     }),
   );
   expect(overlap.length).toBe(2);
