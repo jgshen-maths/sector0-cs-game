@@ -1,0 +1,82 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "desk-with-folder",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-holes",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rulebook-register",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "notice-book",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "pencil",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-rulebook",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "cleared-log",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "register-done",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-register",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum-holes",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-21/1440-n3r-01-desk-folder.png",
+    ".duet/screenshots/WO-21/1440-n3r-02-cover.png",
+    ".duet/screenshots/WO-21/1440-n3r-03-holes.png",
+    ".duet/screenshots/WO-21/1440-n3r-04-lanes.png",
+    ".duet/screenshots/WO-21/1440-n3r-05-register.png",
+    ".duet/screenshots/WO-21/1440-n3r-06-notice-book.png",
+    ".duet/screenshots/WO-21/1440-n3r-07-pencil.png",
+    ".duet/screenshots/WO-21/1440-n3r-08-en-holes.png",
+    ".duet/screenshots/WO-21/1440-n3r-09-log-reveal.png",
+    ".duet/screenshots/WO-21/1440-n3r-10-museum-register-done.png",
+    ".duet/screenshots/WO-21/1440-n3r-11-en-museum-cover.png",
+    ".duet/screenshots/WO-21/1440-n3r-12-en-museum-register.png",
+    ".duet/screenshots/WO-21/1440-n3r-13-museum-holes.png"
+  ],
+  "endings": []
+}
