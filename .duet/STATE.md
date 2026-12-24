@@ -29,6 +29,7 @@
 - 2026-12-24 05:00（NZDT）运行认领 `WO-20` 并完成（第三夜封版：大厅开放 B4、存档结算、纸条随语言、铅笔勾外移、整夜中英双皮肤回归，PR #26，合并后打 `v3.0-night3`）。
 - 2026-12-24 09:00（NZDT）运行认领 `WO-21` 并完成（第四夜立项 `specs/night-04.md` + 对讲机引擎：老办法拨号盘、问一个数回一个数、回声复读必错、拆穿与互认，PR #27）。
 - 2026-12-25 05:00（NZDT）运行认领 `WO-22` 并完成（第四夜收台把手引擎 `wrapUp.ts`：第 5 页条款表 15 句、18 种穷举排版、按把手位置判 `#BE-22`～`#BE-24` 与「封线」/「上楼」；整夜状态机 `night4.ts`）。
+- 2026-12-25 09:00（NZDT）运行认领 `WO-23` 并完成（第四夜 B5 外间对讲台：两路频道灯与波形窗、拨号盘与交接本、外圈 → 内圈对照条、「问」「回」键、录音条点住一格再「拆穿」、接通后按「听」听完 019 四句、收台面板上电外观；大厅 B5 施工预览，直链 `?night=4`）。
 
 ## 进度
 - **当前工单**：无（等待下一次定时唤醒）
@@ -293,3 +294,12 @@
 - 整夜 `src/engine/night4.ts`：`createNight4(seed)` → `{ radio, wrap, heard, status: working | fault | cleared, fault, notice }`；对讲机动作 `night4TurnRing / night4Ask / night4Accuse / night4Reply`，接通后 `night4Listen` 四次（`LINKED_LINES = 4`，对应规格 §6 的四句，`heard` 从 0 数到 4），听完 `isPanelPowered` 为真，`night4Toggle / night4Strike / night4Execute` 才动面板（否则 `panelOff`）。`night4Phase` = `radio | briefing | wrapUp | cleared`；`night4Ending`（`NIGHT4_ENDING_IDS` 与 `hub.NIGHT_ENDINGS['night-4']` 逐项相同）/ `isNight4Cleared` / `night4Finale`。`rewindNight4`：对讲机的事交给 `rewindRadio`，收台的事交给 `rewindWrapUp`，另一半原样。本夜没有 `tick`。
 - **UI 纪律（WO-24 审计要查）**：`forgedLines` / `consistentStrikes` / `models` / `classifyHandles` / `trueLines` / `wrapUpLayout` / `RuleLine.kind` 只给单测与复盘档案（第八、九节列出本局被改的两行与两种拉法）；红笔划对时不亮灯、不出声，把手拉对时不亮灯；第 5 页八行同一字体、同一颜色，按 `lines` 的先后印。
 - 复盘档案 #04 要的数：`wrap.stats.executions / faults / strokes`、`forgedLines(wrap)`、`wrap.finale`；收台的结局演出用 `wrap.detail`（`#BE-22` 都不拉时的演出见规格 §4）。
+
+## 第四夜对讲台速查（WO-23，给 WO-24 及以后）
+- 入口：`src/ui/night4.ts` 的 `mountNight4(host, createNight4(seed), { skin, locale?, bgm?, collected?, onPrefs?, onSave?, onExit? })`；`main.ts` 的 `mountB5` 经 `hub.night4Result` / `night4Collected` 把出事入柜写进存档（交班由 WO-24 / WO-25 接上）。
+- 路由：`hub.NIGHTS` 第四夜 `built: false, preview: true`，大厅 B5 仍线路检修中，只有直链 `?night=4` 下得去；**WO-25 / 封版工单改成 `built: true`**（同步 `tests/hub.test.ts`、`tests/night2-skins.test.ts`、`tests/night3-skins.test.ts` 的施工预览断言与 `tests/e2e/hub.spec.ts`）。
+- 纯函数：`GLYPH_STROKES`（十个方框字笔画，四套同形，不进字典）/ `glyphId` / `dialFace(ring)`（外圈 d 对着第 (d + ring) 个字）/ `stripRows(radio)`（录音条行：`opening` / `round` / `after`，格子不带 `speaker`，同一行频道一在左，`pickable` 只给某一问里的回答）/ `channelFace(radio, ch)`（灯 `idle / talk / hiss / steady` 与最近一句）/ `sayText` / `wavePoints`（接通那一句 40 个点，听不清一律 `STATIC_WAVE`）/ `heldAfter` / `noticeKey4` / `endingKeys4` / `fileNight4Ending` / `hasLiveNight4` / `night4Mood`。
+- 根节点 `.s0.n4` 带 `data-booted / status / phase（radio|briefing|wrapUp|cleared）/ radio / ring / pick / held / exposed / heard / powered / ending / locale / skin`；testid：`n4-archive`、`n4-ch-ch1` / `n4-ch-ch2`（`data-lamp`，字幕 `.n4-ch-say` 带 `data-kind / data-digit`）、`n4-book`（五个 `[data-glyph]`）、`n4-dial`、`n4-outer`（`data-digit`，`aria-pressed` = 外圈点住）、`n4-inner`（`data-digit / data-glyph`）、`n4-turn-back` / `n4-turn-forward`、`n4-turned`、`n4-legend`、`n4-pick`、`n4-ask`、`n4-reply`、`n4-asks`、`n4-accuse`、`n4-held`、`n4-notice`（`data-notice`，含界面自己的 `pickFirst` / `pickLine`）、`n4-strip`（`data-rows`）、`n4-cell`（只有能点的那几格是按钮：`data-round / data-channel / data-kind / data-digit`，`aria-pressed`）、`n4-brief`、`n4-listen`、`n4-panel`（`data-powered`，四块 `.n4-handle[data-handle][data-on]`）、`ending`、`boot`、`exit`。
+- 字典：`n4.*`（四套）与 `ending.BE-19`～`BE-24`（+ `.caption`，科技馆 `#BE-21` 短句带 `{channel}`，UI 传被点住那一路的台名）。收台把手铭牌 `n4.handle.<id>`、提示 `n4.notice.strikeLimit` 已备好给 WO-24。
+- 留给 `WO-24`：守则夹 #04（6 页，含第 4 页 018 的示意与第 5 页八行）、收台把手 / 红笔 / 「执行」的交互（现在 `.n4-handle` 只是外观，照 `HANDLES_START` 画）、交班；`WO-25`：声音（本层还没有扬声器，`createSoundDeck` 未接）、档案柜 · B5 覆盖层（顶部 `n4-archive` 现在只是计数 + 6 盏灯，不可点）、6 结局专属演出、终章与复盘档案 #04。
+- **UI 纪律（WO-24 审计照查）**：`tests/night4-desk.test.ts` 扫 `src/ui/night4.ts` 源码，不许出现 `expectedAnswer` / `echoChannel` / `isCopy` / `readGroup` / `readGlyph` / `.speaker` / `.real` / `realSaid` / `forgedLines` / `consistentStrikes` / `classifyHandles` / `trueLines`，格数只许在 `boxGroup(s.radio.turn)` 读一次；不直接调 `radio.ts` 的动作。

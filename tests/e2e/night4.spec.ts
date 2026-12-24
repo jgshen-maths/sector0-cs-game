@@ -133,6 +133,7 @@ async function expectEnding(page: Page, width: number, id: string, name: string,
   await expect(root(page)).toHaveAttribute('data-ending', id);
   await expect(page.locator('.ending-stamp')).toContainText(`#${id}`);
   report.endings.push(id);
+  await page.waitForTimeout(450); // 等盖章「啪」地落下（stamp-in 0.32 秒放大缩回）再量越界，同第三夜
   if (check) await check();
   await expectNoOverflow(page, `ending-${id}`);
   await shot(page, width, name);
