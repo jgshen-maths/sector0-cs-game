@@ -60,9 +60,7 @@
       "step": "ending-BE-21",
       "scrollWidth": 1440,
       "clientWidth": 1440,
-      "offenders": [
-        "p.ending-stamp [-126, 1566]"
-      ]
+      "offenders": []
     }
   ],
   "screenshots": [
@@ -74,7 +72,8 @@
     ".duet/screenshots/WO-23/1440-n4-06-held-en-museum.png",
     ".duet/screenshots/WO-23/1440-n4-07-linked-en-museum.png",
     ".duet/screenshots/WO-23/1440-n4-08-powered.png",
-    ".duet/screenshots/WO-23/1440-n4-09-open-en-museum.png"
+    ".duet/screenshots/WO-23/1440-n4-09-open-en-museum.png",
+    ".duet/screenshots/WO-23/1440-n4-10-be21-en-museum.png"
   ],
   "endings": [
     "BE-20",
