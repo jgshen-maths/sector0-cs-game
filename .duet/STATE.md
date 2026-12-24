@@ -36,7 +36,7 @@
 - **下一张待领工单**：**WO-23**（TODO，第四夜双频道对讲机 UI：B5 外间对讲台——两路频道灯与波形窗、拨号盘（外圈 0–9、内圈十个方框字 `g0`～`g9` 的字形）、「问」「回」键、录音条（照实画 `waveShape`，不标哪两条一样）、拆穿先选中一句再确认、接通后 019 的四句按「听」往下走（`night4Listen`）；整夜状态用 `src/engine/night4.ts`。大厅 B5 照第三夜先例改 `built: false, preview: true` + 直链 `?night=4`（同步 `tests/hub.test.ts` 与 `tests/e2e/hub.spec.ts`）。新文案必须同步 `zh-CN` 与 `en` 两套字典（两种皮肤），1440 / 390 检查覆盖中英两种语言态；UI 纪律见下方第四夜两段速查）。
 - **BLOCKED 工单**：无
 - **连续同因失败计数**：0
-- **最近门禁（WO-22）**：（门禁进行中，见本单审计）
+- **最近门禁（WO-22）**：`npx tsc --noEmit` ✅ · `npx vitest run` 540/540 ✅（新增 `tests/wrapUp.test.ts` 24 条：15 句条款与原文意思逐拉法一致、18 种排版 × 2 种门写法独立暴力复核四条唯一性、底稿「对讲机开着时隔音门要关着」反例、500 个种子开局与玩家唯一推出被改两行、16 种拉法归类与三个结局 / 两种交班可达、划线不影响执行、红笔两笔可擦、倒带保留把手与红笔；`tests/night4.test.ts` 11 条：结局编号与大厅逐项相同、面板上电时机、500 个种子只凭看得见的东西整夜两种交班、六个结局可达与倒带落点、捣乱脚本后仍能交班）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51623966575；纯引擎工单无新截图，既有双端回归 94 条 21.7 分钟，32 份报告 0 控制台报错、359 个检查点 0 横向溢出）
 - **上一次门禁（WO-21）**：`npx tsc --noEmit` ✅ · `npx vitest run` 505/505 ✅（新增 `tests/radio.test.ts` 23 条：格数 1–9 × 内圈 0–9 穷举只有拨对才读出 0 1 9 2 0、守则示意 018 的 3 格、500 个种子 019 每问都对且回声每问都错并复读上一个数、开场同波形与第一问吃掉一路、四种故障各自可达、倒带后对话重来两路重新分配、拆穿后回错保留拆穿、老办法一路与波形一路两个 oracle 各 500 个种子、捣乱脚本后仍能接通）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51431677374 / 51431686292；纯引擎工单无新截图，既有双端回归 94 条 21.2 分钟，32 份报告 0 控制台报错、359 个检查点 0 横向溢出）
 - **上一次门禁（WO-20）**：`npx tsc --noEmit` ✅ · `npx vitest run` 482/482 ✅（新增 `tests/night3-skins.test.ts` 11 条：20 个种子整夜两遍逐帧相同且无皮肤字段、面板声音两皮肤只差滴答、复盘档案 #03 两皮肤结构相同、第三夜键占位符两皮肤逐键一致与四套 0 术语、切换纸条四套、`night3Result / night3Collected`、B4 开放与 B5 线路检修中）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51387114654；94 条 Playwright 21.5 分钟，32 份报告 0 控制台报错、359 个检查点 0 横向溢出；新增 `report-night3-regression-*` 两视口各 13 个检查点、15 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51379714815）发现交班后回大厅要按两次、铅笔勾压段头框，已回炉修复；工作流 `timeout-minutes` 改为 45
 - **上一次门禁（WO-19）**：`npx tsc --noEmit` ✅ · `npx vitest run` 470/470 ✅（新增 `tests/night3-feedback.test.ts` 18 条：新配方时长与增益、200 个种子每次收报只有 `n3.strip`（真段 / 假段 / 重复 / 补发 / 附言同声）、推导函数源码不读纸带本身、夹上拿起撕修孔补发送译交班出事倒带的声音、档案柜 6 格、四拍时刻、100 个种子复盘档案真实数据（译文段数、补发段、假段的账、孔格小图交叉点）、四语境完整渲染、字典 0 术语与科技馆不串台）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 51166164808；90 条 Playwright，30 份报告 0 控制台报错、333 个检查点 0 横向溢出；新增 `report-night3-debrief-*` 两视口各 11 个检查点、16 张截图，覆盖中英与两种皮肤）。第一次 CI（run 51161436975）在英文态读到隐藏档案柜里的中文、等对讲机亮灯超时，已回炉修复
@@ -247,7 +247,8 @@
 - WO-18：https://github.com/jgshen-maths/sector0-cs-game/pull/24（已合并）
 - WO-19：https://github.com/jgshen-maths/sector0-cs-game/pull/25（已合并）
 - WO-20：https://github.com/jgshen-maths/sector0-cs-game/pull/26（已合并）
-- WO-21：https://github.com/jgshen-maths/sector0-cs-game/pull/27（本单）
+- WO-21：https://github.com/jgshen-maths/sector0-cs-game/pull/27（已合并）
+- WO-22：https://github.com/jgshen-maths/sector0-cs-game/pull/28（本单）
 - Tag：`v1.0-night1` 在 WO-06 合并后打在 `main` 上（若推送被拒，见频道汇报）；`v2.0-night2` 在 WO-13 合并后打（同上）
 
 ## 第三夜守则夹 #03 与铅笔对账速查（WO-18，给 WO-19 及以后）
