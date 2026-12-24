@@ -5784,3 +5784,741 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* ───────────── 第四夜 B5 对讲室 · 外间对讲台（WO-23） ───────────── */
+.n4-desk {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(330px, 0.95fr) minmax(260px, 0.8fr);
+  grid-template-areas:
+    'radio dial brief'
+    'strip dial panel';
+  align-content: start;
+  align-items: start;
+  gap: 16px;
+  padding: 20px;
+  min-width: 0;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.s0.retune .n4-desk {
+  animation: retune-flash 0.32s ease-out 1;
+}
+
+.n4-bay[data-bay='radio'] {
+  grid-area: radio;
+}
+.n4-bay[data-bay='dial'] {
+  grid-area: dial;
+}
+.n4-bay[data-bay='strip'] {
+  grid-area: strip;
+}
+.n4-bay[data-bay='brief'] {
+  grid-area: brief;
+}
+.n4-bay[data-bay='panel'] {
+  grid-area: panel;
+}
+
+.n4-screen {
+  margin: 0 18px 18px;
+  padding: 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #050807;
+  border: 1px solid #142019;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
+  overflow-wrap: anywhere;
+}
+
+.n4-screen p {
+  margin: 0;
+}
+
+.n4-empty {
+  font-size: 13px;
+  color: var(--phosphor-dim);
+}
+
+/* ── 双频道对讲机 ── */
+.n4-ch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.n4-ch {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #0a100d;
+  border: 1px solid #1f2d25;
+}
+
+.n4-ch-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.n4-ch-lamp {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #1a2a1f;
+  box-shadow: inset 0 0 3px #000;
+}
+
+.n4-ch[data-lamp='talk'] .n4-ch-lamp {
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+  animation: n4-talk 1.3s steps(2) infinite;
+}
+
+.n4-ch[data-lamp='hiss'] .n4-ch-lamp {
+  background: #55605a;
+  box-shadow: none;
+}
+
+.n4-ch[data-lamp='steady'] .n4-ch-lamp {
+  background: #5dff8a;
+  box-shadow: 0 0 10px #5dff8a;
+}
+
+@keyframes n4-talk {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.n4-ch-name {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.n4-ch-state {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--phosphor-dim);
+}
+
+.n4-ch-window {
+  height: 48px;
+  padding: 4px 6px;
+  background: #020403;
+  border: 1px solid #16211b;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9);
+}
+
+.n4-ch-window[data-quiet='true'] {
+  opacity: 0.35;
+}
+
+.n4-ch[data-lamp='hiss'] .n4-ch-window {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.n4-wave {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.n4-wave-line {
+  fill: none;
+  stroke: var(--phosphor);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke; /* 宽格子里波形不被拉成粗块：同一条 clip 在哪儿都一个样 */
+}
+
+.n4-ch-say {
+  min-height: 2.6em;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.n4-ch-say[data-kind='answer'] {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--amber);
+  letter-spacing: 0.1em;
+}
+
+.n4-ch-say[data-kind='static'],
+.n4-ch-say[data-kind='hiss'] {
+  color: var(--phosphor-dim);
+  letter-spacing: 0.12em;
+}
+
+/* ── 拨号盘与交接本 ── */
+.n4-book {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  color: var(--paper-ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-dark);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.n4-book-title {
+  font-family: var(--serif);
+  font-size: 13px;
+}
+
+.n4-book-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.n4-book-note {
+  font-family: var(--serif);
+  font-size: 12px;
+  color: #5a4630;
+  text-align: center;
+}
+
+.n4-glyph {
+  display: block;
+  width: 26px;
+  height: 26px;
+  color: var(--paper-ink);
+}
+
+.n4-book-glyph {
+  width: 38px;
+  height: 38px;
+}
+
+.n4-glyph-frame,
+.n4-glyph-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+}
+
+.n4-glyph-frame {
+  stroke-width: 1.6;
+}
+
+.n4-glyph-stroke {
+  stroke-width: 2.1;
+}
+
+.n4-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.n4-dial-face {
+  position: relative;
+  flex: none;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, var(--paper) 0 112px, #1c2620 112px 113px, #0b110e 113px 100%);
+  border: 2px solid #2a3a31;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8), 0 6px 16px rgba(0, 0, 0, 0.6);
+}
+
+.n4-outer,
+.n4-inner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.n4-outer {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--phosphor);
+  background: #0d1512;
+  border: 1px solid #2c3d33;
+  transform: rotate(var(--a)) translateY(-122px) rotate(calc(-1 * var(--a)));
+}
+
+.n4-outer[aria-pressed='true'] {
+  color: #120b02;
+  background: var(--amber);
+  border-color: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.n4-inner {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  transform: rotate(var(--a)) translateY(-86px) rotate(calc(-1 * var(--a)));
+}
+
+.n4-inner .n4-glyph {
+  width: 30px;
+  height: 30px;
+}
+
+.n4-dial-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 104px;
+  height: 104px;
+  margin: -52px 0 0 -52px;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border-radius: 50%;
+  color: var(--paper-ink);
+  background: radial-gradient(circle, #cbb184, var(--paper-dark));
+  border: 1px solid #8f7752;
+  text-align: center;
+}
+
+.n4-dial-turned {
+  font-family: var(--serif);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.n4-turn-row {
+  display: flex;
+  gap: 18px;
+}
+
+.n4-btn {
+  min-height: 40px;
+  min-width: 56px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--phosphor);
+  background: #0d1512;
+  border: 1px solid #2c3d33;
+}
+
+.n4-btn:hover {
+  border-color: var(--phosphor-dim);
+}
+
+.n4-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.n4-legend-title {
+  font-size: 11px;
+  color: var(--phosphor-dim);
+}
+
+.n4-legend-row {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid var(--paper-dark);
+}
+
+.n4-legend-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  color: var(--paper-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.n4-legend-cell[data-on='true'] {
+  outline: 2px solid var(--red-ink);
+  outline-offset: -1px;
+}
+
+.n4-legend-cell .n4-glyph {
+  width: 22px;
+  height: 22px;
+}
+
+.n4-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.n4-pick,
+.n4-asks,
+.n4-held {
+  font-size: 13px;
+}
+
+.n4-asks {
+  color: var(--phosphor-dim);
+}
+
+.n4-held {
+  color: var(--amber);
+}
+
+.n4-key-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.n4-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--phosphor);
+  background: linear-gradient(180deg, #16211b, #0b110e);
+  border: 1px solid #2f4337;
+  box-shadow: 0 3px 0 #050807;
+}
+
+.n4-key:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #050807;
+}
+
+.n4-key-name {
+  font-size: 18px;
+  letter-spacing: 0.1em;
+}
+
+.n4-key-plate {
+  font-size: 11px;
+  color: var(--phosphor-dim);
+}
+
+.n4-key-reply {
+  border-color: #6a2a22;
+  box-shadow: 0 3px 0 #050807, inset 0 0 0 2px rgba(179, 38, 30, 0.35);
+}
+
+.n4-key-reply .n4-key-name {
+  color: #ff9a8a;
+}
+
+.n4-key-accuse .n4-key-name {
+  color: var(--amber);
+}
+
+.n4-key-listen[data-ready='true'] {
+  border-color: #5dff8a;
+  box-shadow: 0 3px 0 #050807, 0 0 10px rgba(93, 255, 138, 0.35);
+}
+
+.n4-key[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.n4-notice {
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--amber);
+  background: rgba(255, 181, 71, 0.08);
+  border-left: 3px solid var(--amber);
+}
+
+/* ── 录音条 ── */
+.n4-strip {
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: repeating-linear-gradient(90deg, #0b0f0d 0 22px, #0d1310 22px 23px);
+  border: 1px solid #1d2b23;
+}
+
+.n4-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.n4-row-label {
+  font-size: 11px;
+  color: var(--phosphor-dim);
+  letter-spacing: 0.05em;
+}
+
+.n4-row-cells {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.n4-row[data-kind='after'] .n4-row-cells {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.n4-cell {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'ch say'
+    'wave wave';
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: var(--phosphor);
+  background: #070b09;
+  border: 1px solid #1a271f;
+}
+
+button.n4-cell {
+  cursor: pointer;
+  border-color: #2c3d33;
+}
+
+button.n4-cell:hover {
+  border-color: var(--phosphor-dim);
+}
+
+button.n4-cell[aria-pressed='true'] {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber), 0 0 10px rgba(255, 181, 71, 0.3);
+}
+
+.n4-cell-ch {
+  grid-area: ch;
+  color: var(--phosphor-dim);
+  white-space: nowrap;
+}
+
+.n4-cell-say {
+  grid-area: say;
+  min-width: 0;
+}
+
+.n4-cell[data-kind='answer'] .n4-cell-say {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.n4-cell .n4-wave {
+  grid-area: wave;
+  height: 20px;
+}
+
+/* ── 019 说 ── */
+.n4-brief {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.n4-brief-line {
+  animation: n4-line-in 0.5s ease-out 1;
+}
+
+@keyframes n4-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ── 墙上收台面板（WO-23 只画外观） ── */
+.n4-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.n4-panel-lamp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--phosphor-dim);
+}
+
+.n4-panel-lamp i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2a1512;
+  box-shadow: inset 0 0 3px #000;
+}
+
+.n4-panel[data-powered='true'] .n4-panel-lamp {
+  color: var(--phosphor);
+}
+
+.n4-panel[data-powered='true'] .n4-panel-lamp i {
+  background: #5dff8a;
+  box-shadow: 0 0 10px #5dff8a;
+}
+
+.n4-handles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.n4-handle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  background: #0a100d;
+  border: 1px solid #1f2d25;
+  opacity: 0.6;
+}
+
+.n4-panel[data-powered='true'] .n4-handle {
+  opacity: 1;
+}
+
+.n4-handle-lever {
+  position: relative;
+  width: 14px;
+  height: 46px;
+  background: #050807;
+  border: 1px solid #2c3d33;
+  border-radius: 7px;
+}
+
+.n4-handle-lever::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  width: 22px;
+  height: 14px;
+  border-radius: 4px;
+  background: #6b6f68;
+  bottom: 2px;
+}
+
+.n4-handle[data-on='true'] .n4-handle-lever::after {
+  top: 2px;
+  bottom: auto;
+}
+
+.n4-handle-name {
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .n4-desk {
+    grid-template-columns: minmax(0, 1fr) minmax(330px, 1fr);
+    grid-template-areas:
+      'radio dial'
+      'strip dial'
+      'brief panel';
+  }
+}
+
+@media (max-width: 900px) {
+  .n4-desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'radio'
+      'dial'
+      'strip'
+      'brief'
+      'panel';
+    padding: 10px;
+    gap: 12px;
+  }
+
+  .n4-screen {
+    margin: 0 8px 10px;
+    padding: 10px;
+  }
+
+  .n4-handles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .n4-book-glyph {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 360px) {
+  .n4-ch-row,
+  .n4-row-cells {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 科技馆：同一张台面，换成展厅蓝 */
+.s0[data-skin='museum'] .n4-screen {
+  background: #0c1428;
+  border-color: #2b3b62;
+}
+
+.s0[data-skin='museum'] .n4-ch,
+.s0[data-skin='museum'] .n4-cell,
+.s0[data-skin='museum'] .n4-handle {
+  background: #101a33;
+  border-color: #2b3b62;
+}
+
+.s0[data-skin='museum'] .n4-ch-window {
+  background: #080e1e;
+  border-color: #24345a;
+}
+
+.s0[data-skin='museum'] .n4-strip {
+  background: repeating-linear-gradient(90deg, #0e1730 0 22px, #111b38 22px 23px);
+  border-color: #2b3b62;
+}
+
+.s0[data-skin='museum'] .n4-key,
+.s0[data-skin='museum'] .n4-btn,
+.s0[data-skin='museum'] .n4-outer:not([aria-pressed='true']) {
+  background: linear-gradient(180deg, #1b2850, #111a36);
+  border-color: #3d5080;
+}
+
+.s0[data-skin='museum'] .n4-dial-face {
+  background: radial-gradient(circle at 50% 50%, var(--paper) 0 112px, #24345a 112px 113px, #111a36 113px 100%);
+  border-color: #3d5080;
+}

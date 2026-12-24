@@ -180,11 +180,11 @@ describe('第三夜文本：两种皮肤 × 中英', () => {
 });
 
 describe('第三夜封版：存档结算与大厅 B4', () => {
-  it('前三夜施工完成，没有施工预览夜；?night=3 照常直达', () => {
+  it('前三夜施工完成，只有第四夜是施工预览（WO-23）；?night=3 照常直达，?night=4 是施工直链', () => {
     expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3']);
-    expect(NIGHTS.some((n) => n.preview)).toBe(false);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-4']);
     expect(parseRoute('?night=3')).toEqual({ view: 'night', night: 'night-3' });
-    expect(parseRoute('?night=4')).toEqual({ view: 'hall' });
+    expect(parseRoute('?night=4')).toEqual({ view: 'night', night: 'night-4' });
   });
 
   it('night3Result：只收第三夜的编号、按 BE-13→BE-18 排好；用时取整', () => {
