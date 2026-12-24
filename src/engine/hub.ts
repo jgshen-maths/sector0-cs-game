@@ -11,6 +11,7 @@
 import { ENDING_IDS, parseLocale, parseSkin, type EndingId, type GameState, type Locale, type NightId, type Skin } from './gameState';
 import { NIGHT2_ENDING_IDS, type Night2EndingId } from './night2';
 import { NIGHT3_ENDING_IDS, type Night3EndingId } from './night3';
+import { NIGHT4_ENDING_IDS, type Night4EndingId } from './night4';
 
 // ─────────────────────────── 楼层表 ───────────────────────────
 
@@ -31,7 +32,7 @@ export const NIGHTS: readonly NightFloor[] = [
   { id: 'night-1', number: 1, built: true },
   { id: 'night-2', number: 2, built: true }, // WO-13 第二夜封版：B3 从大厅开放
   { id: 'night-3', number: 3, built: true }, // WO-20 第三夜封版：交完 B3 即可坐电梯下 B4
-  { id: 'night-4', number: 4, built: false },
+  { id: 'night-4', number: 4, built: false, preview: true }, // WO-23 施工预览：大厅仍线路检修中，直链 ?night=4 可下 B5
 ];
 
 export const NIGHT_IDS: readonly NightId[] = NIGHTS.map((n) => n.id);
@@ -211,6 +212,17 @@ export function night3Result(collected: readonly string[], cleared: boolean, use
 export function night3Collected(save: SaveData): readonly Night3EndingId[] {
   const set = new Set(save.nights['night-3'].collected);
   return NIGHT3_ENDING_IDS.filter((id) => set.has(id));
+}
+
+/** 第四夜的一局结果（WO-23 施工预览起：出事入柜；交班由 WO-24 / WO-25 接上）。 */
+export function night4Result(collected: readonly string[], cleared: boolean, usedMs: number): NightResult {
+  return { collected: cleanCollected('night-4', collected), cleared, usedMs };
+}
+
+/** 进入第四夜时放进档案柜的结局。 */
+export function night4Collected(save: SaveData): readonly Night4EndingId[] {
+  const set = new Set(save.nights['night-4'].collected);
+  return NIGHT4_ENDING_IDS.filter((id) => set.has(id));
 }
 
 /** 进入第一夜时放进档案柜的结局（档案柜跨局保留）。 */

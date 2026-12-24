@@ -5,6 +5,7 @@
  * - `?night=1`：直达第一夜（老师可收藏课堂链接）；带 `?seed=…` 也视为第一夜，按该种子复现同一局
  * - `?night=2`：直达第二夜（WO-13 封版后大厅交完 B2 也能坐电梯下 B3），也认 `?seed=`
  * - `?night=3`：直达第三夜（WO-20 封版后大厅交完 B3 也能坐电梯下 B4），也认 `?seed=`
+ * - `?night=4`：第四夜施工预览（WO-23 起；大厅仍写线路检修中，只有直链能下 B5），也认 `?seed=`
  * - `?skin=museum`：以「科技馆断电夜」开机；地址栏优先于存档里拨过的氛围，且不改写存档
  * - `?lang=en`：以英文开机（WO-10C），规则同 `?skin=`；玩家亲手拨了语言拨钮才写进存档
  * - 一页一台收音机（BGM，WO-10C）：入口创建，各界面只设情绪；开关偏好写进存档
@@ -21,6 +22,8 @@ import {
   night2Result,
   night3Collected,
   night3Result,
+  night4Collected,
+  night4Result,
   nightSearch,
   parseRoute,
   recordNight,
@@ -34,9 +37,11 @@ import {
 } from './engine/hub';
 import { createNight2 } from './engine/night2';
 import { createNight3 } from './engine/night3';
+import { createNight4 } from './engine/night4';
 import { mountConsole } from './ui/console';
 import { mountNight2 } from './ui/night2';
 import { mountNight3 } from './ui/night3';
+import { mountNight4 } from './ui/night4';
 import { mountHall } from './ui/hub';
 import { createBgm } from './ui/bgm';
 import { applyDocumentLocale, syncSearchParam } from './ui/toolbar';
@@ -96,6 +101,7 @@ if (app && route.view === 'hall') {
   const seed = fixed && fixed.trim() !== '' ? fixed.trim() : `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   if (route.view === 'night' && route.night === 'night-2') mountB3(app, seed);
   else if (route.view === 'night' && route.night === 'night-3') mountB4(app, seed);
+  else if (route.view === 'night' && route.night === 'night-4') mountB5(app, seed);
   else mountB2(app, seed);
 }
 
@@ -146,6 +152,27 @@ function mountB4(host: HTMLElement, seed: string): void {
     },
     collected: night3Collected(save),
     onSave: (r) => saveIfChanged(recordNight(save, 'night-3', night3Result(r.collected, r.cleared, r.usedMs))),
+    onExit: () => go(hallSearch(window.location.search)),
+  });
+}
+
+/** 第四夜 B5 对讲室（WO-23 施工预览）：出事入柜经 `night4Result` 写进存档；另写语言 / 氛围 / 收音机偏好。 */
+function mountB5(host: HTMLElement, seed: string): void {
+  let lastSkin = skin;
+  mountNight4(host, createNight4(seed), {
+    skin,
+    locale,
+    bgm,
+    onPrefs: (p) => {
+      let next = setMusicPref(save, p.music);
+      if (p.locale !== locale) next = setLocalePref(next, p.locale);
+      if (p.skin !== lastSkin) next = setSkinPref(next, p.skin);
+      lastSkin = p.skin;
+      locale = p.locale;
+      saveIfChanged(next);
+    },
+    collected: night4Collected(save),
+    onSave: (r) => saveIfChanged(recordNight(save, 'night-4', night4Result(r.collected, r.cleared, r.usedMs))),
     onExit: () => go(hallSearch(window.location.search)),
   });
 }
