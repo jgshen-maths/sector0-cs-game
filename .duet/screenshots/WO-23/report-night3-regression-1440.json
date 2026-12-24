@@ -1,0 +1,105 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-b4-open",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "b4-night-shift",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "mid-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum-show",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-b4-cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "replay-wall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-boot",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-pencil-ticks",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-switched",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-show",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-hall-b4-cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-23/1440-n3x-01-hall-b4-open.png",
+    ".duet/screenshots/WO-23/1440-n3x-02-b4-night-shift.png",
+    ".duet/screenshots/WO-23/1440-n3x-03-mid-night-shift.png",
+    ".duet/screenshots/WO-23/1440-n3x-04-mid-museum.png",
+    ".duet/screenshots/WO-23/1440-n3x-05-museum-stamp.png",
+    ".duet/screenshots/WO-23/1440-n3x-06-museum-show.png",
+    ".duet/screenshots/WO-23/1440-n3x-07-museum-debrief.png",
+    ".duet/screenshots/WO-23/1440-n3x-08-hall-b4-cleared.png",
+    ".duet/screenshots/WO-23/1440-n3x-09-replay-wall.png",
+    ".duet/screenshots/WO-23/1440-n3x-10-en-museum-boot.png",
+    ".duet/screenshots/WO-23/1440-n3x-11-en-pencil-ticks.png",
+    ".duet/screenshots/WO-23/1440-n3x-12-en-switched.png",
+    ".duet/screenshots/WO-23/1440-n3x-13-en-show.png",
+    ".duet/screenshots/WO-23/1440-n3x-14-en-debrief.png",
+    ".duet/screenshots/WO-23/1440-n3x-15-en-hall-b4-cleared.png"
+  ],
+  "endings": [
+    "BE-18",
+    "BE-18"
+  ]
+}

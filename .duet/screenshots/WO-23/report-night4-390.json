@@ -1,0 +1,26 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "open-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-21",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": [
+        "p.ending-stamp [-224, 614]"
+      ]
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-23/390-n4-09-open-en-museum.png"
+  ],
+  "endings": [
+    "BE-21"
+  ]
+}

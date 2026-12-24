@@ -1,0 +1,29 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "bench-and",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "bench-not",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "bench-nand-chain",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-23/390-10-bench-and-lit.png",
+    ".duet/screenshots/WO-23/390-11-bench-not.png",
+    ".duet/screenshots/WO-23/390-12-bench-nand-chain.png"
+  ]
+}
