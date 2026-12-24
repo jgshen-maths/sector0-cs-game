@@ -5941,6 +5941,7 @@ button:focus-visible {
   stroke: var(--phosphor);
   stroke-width: 2.2;
   stroke-linecap: round;
+  vector-effect: non-scaling-stroke; /* 宽格子里波形不被拉成粗块：同一条 clip 在哪儿都一个样 */
 }
 
 .n4-ch-say {
