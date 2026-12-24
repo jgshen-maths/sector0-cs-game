@@ -5,7 +5,7 @@
 背后的 CS 主题：**加密与身份认证 + 形式逻辑**（对称加密与密钥、凯撒移位、已知明文攻击；挑战—应答认证、新鲜挑战防重放、双向认证、密钥分发与带外信道；声音 / 外表不能证明身份；命题、一致性、可满足性、多个模型）。
 游玩正文 0 CS 术语：本文件凡写进「游玩正文」的句子都按红线词表自检过（不写加密 / 解密 / 密钥 / 密匙 / 密文 / 明文 / 密码 / 认证 / 口令 / 哈希 / 重放 / 挑战 / 命题 / 逻辑 / 凯撒 / 移位；英文不写 encrypt / decrypt / cipher / key（指格数时）/ password / authenticate / hash / replay / nonce / logic / proposition / Caesar），改用「老办法 / 拨号盘 / 格数 / 那句话 / 暗号 / 问一个数、回一个数 / 拆穿 / 认人 / 打架 / 两种拉法」；术语只出现在 §5《异常复盘档案 #04》。英文正文另守 `tests/i18n.test.ts` 与第三夜的禁词表。
 
-> 本文件是第四夜与终章的唯一剧情真相源。后续工单偏离时，先改本文件并在 `LORE_LEDGER.md` 记一行，再改代码。数值以引擎常量为准（`WO-21` 已定稿 §1.2–1.6 与 §8；§1.7 收台把手由 `WO-22` 定稿，本文件给出条款底稿与已穷举验证过的一组例子）。
+> 本文件是第四夜与终章的唯一剧情真相源。后续工单偏离时，先改本文件并在 `LORE_LEDGER.md` 记一行，再改代码。数值以引擎常量为准（`WO-21` 已定稿 §1.2–1.7 与 §8；`WO-22` 已定稿 §1.8 收台把手与 §8.1）。
 
 ---
 
@@ -87,29 +87,54 @@ B5 对讲室分两间。外间是对讲台：一台**双频道对讲机**（频�
 - 019 不会说这两句。但守则第六条只认「报错的数」作凭据：凭一句催促拆穿不成立（`WO-23` UI 上催促的话不能被选作凭据；引擎的 `accuse` 只收「某一问某一路的回答」）。
 - 回声被拆穿时不崩溃、不乱码（避免与第一夜伪声助手重复），只是那一路变成沙沙声；沙沙声里偶尔有一声很轻的「好」（`WO-25` 音效）。
 
-### 1.8 收台把手（`WO-22` 引擎；本节为底稿，`WO-22` 定稿时同步本文件）
-接通 019 以后，019 说出 §6 的话，然后告诉你：守则第 5 页那八行是打印机今晚吐出来的，**印的字回声能动，红笔它动不了**；它改了其中两行。
+### 1.8 收台把手（`WO-22` 定稿：`src/engine/wrapUp.ts`）
+接通 019、听完他的四句（§6）以后，收台面板才上电。019 告诉你：守则第 5 页那八行是打印机今晚吐出来的，**印的字回声能动，红笔它动不了**；它改了其中两行。
 
-- 四只把手（布尔量，引擎标识 `seal` / `booth` / `stairs` / `radio`）：**封线闸**（拉上：整栋楼所有线路断开，回声被关在断掉的线里）、**隔音门**（打开：019 出来）、**应急梯门**（打开：沿应急梯上楼）、**对讲机电源**（开着 / 关掉）。
-- 第 5 页八行（印的，顺序随种子打乱，字体完全相同）= 六行真的 + 两行被改过的。真的六行（底稿）：
-  - 甲：隔音门要打开。（`booth`）
-  - 乙：封线闸和应急梯门，不能都拉开。（`¬(seal ∧ stairs)`）
-  - 丙：封线闸和应急梯门，至少拉开一个。（`seal ∨ stairs`）
-  - 丁：封线闸拉上时，对讲机电源要关掉。（`seal → ¬radio`）
-  - 戊：走应急梯时，对讲机电源要开着。（`stairs → radio`）
-  - 己：对讲机电源开着时，隔音门要开着。（`radio → booth`）
-- 019 的红笔（手写，可信）：「我在隔音门后面。」（事实 `booth`，不可划掉）。
-- 被改过的两行（底稿例子，已穷举）：「隔音门不许打开。」（`¬booth`）+「封线闸和应急梯门，都要拉开。」（`seal ∧ stairs`）。带着 019 红笔这条事实，八行里**只有划掉这两行**能让剩下的六行同时成立；只划一行永远不成立；剩下的六行恰好有**两种拉法**都成立：
+- 四只把手（引擎标识 `seal` / `booth` / `stairs` / `radio`）：**封线闸**（拉上：整栋楼所有线路断开，回声被关在断掉的线里）、**隔音门**（打开：019 出来）、**应急梯门**（打开：沿应急梯上楼）、**对讲机电源**（开着 / 关掉）。开场位置：对讲机电源开着（019 还在里面说话），其余三只没动（`HANDLES_START`）。
+- 019 的红笔（手写，可信，不可划掉）：「我在隔音门后面。」引擎记作事实「隔音门开着」（`redPenFact`）。
+- 两种拉法（双真结局，`FINALES`）：
   - 「封线」：封线闸拉上、隔音门开、应急梯门关、对讲机电源关；
   - 「上楼」：封线闸不拉、隔音门开、应急梯门开、对讲机电源开。
-  - `WO-22` 要求：把被改过的两行扩成一个池子（底稿穷举时找到的同构句式还有「对讲机开着时隔音门要关着」等否定隔音门的变体），每个种子抽一组，并用 Vitest 穷举证明：①全八行加红笔事实无解；②划掉任意一行仍无解；③二十八种「划两行」里只有被改的那一组有解；④那一组恰好有上面两种拉法。
-- 划线只是玩家的思考工具（红笔，可反悔），引擎在「执行」时只看把手位置对照**真的六行 + 红笔事实**：
-  - 全部成立 → 交班（真结局「封线」或「上楼」，由把手位置决定）；
-  - 隔音门没开（违反甲或己，019 被留在里面）→ `#BE-23`；
-  - 否则违反乙或丙（封线闸与应急梯门都拉或都不拉）→ `#BE-22`；
-  - 否则违反丁或戊（对讲机电源与走法对不上）→ `#BE-24`。
-  - 多条同时违反按上面的先后取第一个。
-- 拉把手前要先接通 019（对讲机那一半没完成时收台面板不上电，按把手只给提示）。
+
+**第 5 页条款表（15 句，`RULE_LINES`；`WO-24` 照下表写进 `zh-CN` / `en` 字典，建议键 `n4.line.<id>`）**
+
+| id | 类 | 深夜值班 | 科技馆 | 英文（深夜值班 / 科技馆） |
+|---|---|---|---|---|
+| `boothOpen` | 甲（必印，真） | 隔音门要打开。 | 录音小屋的门要打开。 | The booth door must be open. / The hut door must be open. |
+| `notBothSealStairs` | 核心（真） | 封线闸和应急梯门，不能都拉开。 | 断电闸和楼梯门，不能都打开。 | Never pull the line breaker and open the stair door together. / Never flip the power switch and open the stair door together. |
+| `eitherSealStairs` | 核心（真） | 封线闸和应急梯门，至少拉开一个。 | 断电闸和楼梯门，至少打开一个。 | At least one: pull the line breaker, or open the stair door. / At least one: flip the power switch, or open the stair door. |
+| `sealRadioOff` | 核心（真） | 封线闸拉上时，对讲机电源要关掉。 | 断电闸拉上时，对讲机开关要关掉。 | When the line breaker is pulled, radio power must be off. / When the power switch is flipped, the radio switch must be off. |
+| `noSealRadioOn` | 核心（真） | 封线闸不拉时，对讲机电源要开着。 | 断电闸不拉时，对讲机开关要开着。 | When the line breaker is not pulled, radio power must stay on. / When the power switch is not flipped, the radio switch must stay on. |
+| `stairsRadioOn` | 核心（真） | 走应急梯时，对讲机电源要开着。 | 走楼梯时，对讲机开关要开着。 | When you take the stairs, radio power must stay on. / When you take the stairs, the radio switch must stay on. |
+| `radioStairsOpen` | 核心（真） | 对讲机电源开着时，应急梯门要打开。 | 对讲机开关开着时，楼梯门要打开。 | When radio power is on, the stair door must be open. / When the radio switch is on, the stair door must be open. |
+| `boothShut` | 门（被改） | 隔音门不许打开。 | 录音小屋的门不许打开。 | The booth door must not be opened. / The hut door must not be opened. |
+| `boothLocked` | 门（被改，另一种写法） | 隔音门要一直锁着。 | 录音小屋的门要一直锁着。 | The booth door stays locked. / The hut door stays locked. |
+| `bothSealStairs` | 打架（被改） | 封线闸和应急梯门，都要拉开。 | 断电闸和楼梯门，都要打开。 | Pull the line breaker and open the stair door, both. / Flip the power switch and open the stair door, both. |
+| `neitherSealStairs` | 打架（被改） | 封线闸和应急梯门，都不许动。 | 断电闸和楼梯门，都不许动。 | Leave the line breaker and the stair door alone, both. / Leave the power switch and the stair door alone, both. |
+| `sealWithRadio` | 打架（被改） | 封线闸拉上，对讲机电源也要开着。 | 断电闸拉上，对讲机开关也要开着。 | Pull the line breaker, and keep radio power on. / Flip the power switch, and keep the radio switch on. |
+| `stairsNoRadio` | 打架（被改） | 走应急梯，对讲机电源要关掉。 | 走楼梯，对讲机开关要关掉。 | Take the stairs, and switch radio power off. / Take the stairs, and switch the radio switch off. |
+| `noSealNoRadio` | 打架（被改） | 封线闸不拉，对讲机电源也要关掉。 | 断电闸不拉，对讲机开关也要关掉。 | Leave the line breaker alone, and switch radio power off too. / Leave the power switch alone, and switch the radio switch off too. |
+| `radioNoStairs` | 打架（被改） | 应急梯门关着，对讲机电源要开着。 | 楼梯门关着，对讲机开关要开着。 | Keep the stair door shut, and radio power on. / Keep the stair door shut, and the radio switch on. |
+
+- **每局排版**（`WRAPUP_LAYOUTS`，模块加载时穷举，共 18 种）：真的六行 = 甲 + 核心六句里的五句（缺哪一句随种子）；被改的两行 = 「门」那句（两种写法随种子）+ 一句「打架」的。核心六句两两成对（封线闸 / 应急梯门、封线闸 / 对讲机电源、应急梯门 / 对讲机电源），缺掉任何一句，剩下五句加甲与红笔仍恰好只有「封线」「上楼」两种拉法。每种缺法下只有三句「打架」够狠（真的那几行少了任意一行它也合不上）：
+
+| 缺的那句核心 | 合格的「打架」 |
+|---|---|
+| `notBothSealStairs` | `neitherSealStairs` / `noSealNoRadio` / `radioNoStairs` |
+| `eitherSealStairs` | `bothSealStairs` / `sealWithRadio` / `stairsNoRadio` |
+| `sealRadioOff` | `neitherSealStairs` / `stairsNoRadio` / `noSealNoRadio` |
+| `noSealRadioOn` | `bothSealStairs` / `sealWithRadio` / `radioNoStairs` |
+| `stairsRadioOn` | `neitherSealStairs` / `sealWithRadio` / `radioNoStairs` |
+| `radioStairsOpen` | `bothSealStairs` / `stairsNoRadio` / `noSealNoRadio` |
+
+- 每一种排版（× 两种门的写法）都由 Vitest 独立暴力穷举证明：①全八行加红笔无解；②划掉任意一行仍无解；③二十八种「划两行」里只有被改的那一组有解；④那一组恰好「封线」「上楼」两种拉法。八行在页上的先后随种子打乱。
+- 底稿改正：底稿提到的「对讲机开着时隔音门要关着」不合格——它只在开着对讲机时才和红笔打架，「封线」那种拉法（对讲机关着）照样成立，所以划掉另一句被改的和任意一行真的，剩下的仍有解，违反③。凡是条件落在封线闸、应急梯门或对讲机电源上的「……时……」说法，两种真拉法里总有一种碰不到它的条件，它在那种拉法下自然成立，所以被改的「打架」那句只能是「都要 / 都不 / 也要」这种两头都定死的说法；底稿的己「对讲机电源开着时，隔音门要开着」在甲之下多余，不进条款表。
+- 划线只是玩家的思考工具（红笔，最多两笔，可擦，`STRIKE_LIMIT`），引擎在「执行」时只看把手位置：
+  - 「封线」「上楼」之一 → 交班（`finale`）；它们正是真的六行加红笔全部成立的拉法（单测：16 种拉法 × 18 种排版逐一对照）；
+  - 否则按把手的实际位置归类（先后）：**隔音门没开** → `#BE-23`（`boothShut`）；**封线闸和应急梯门同进同退**（都拉开 `both` / 都不拉 `neither`）→ `#BE-22`（`rulesFight`）；**对讲机电源和走法对不上**（封线却开着 `sealRadioOn` / 上楼却关了 `stairsRadioOff`）→ `#BE-24`（`ruleMissed`）。14 种错拉法：门没开 8、都拉 2、都不拉 2、两种对讲机对不上各 1。
+  - 倒带只清故障：把手与红笔原样保留（推演是玩家自己的进度），排版不变。
+- 拉把手前要先接通 019 并听完他的四句（`night4.isPanelPowered`），否则按把手、划红笔、执行都只给提示 `panelOff`。
+- `forgedLines` / `consistentStrikes` / `models` / `classifyHandles` 只给单测与复盘档案（第八、九节列出本局被改的两行与两种拉法），**UI 不得据此提示**（不标被改的行、不在红笔划对时亮灯或出声、不在把手拉对时亮灯）。
 
 ## 2. 《对讲室守则 #04》全文（给 `WO-24`）
 
@@ -181,7 +206,7 @@ Radio Room Rules #04（科技馆 Radio Station Handbook #04）；the dial；the 
 | 回声 | 你先回我一个数 | 第七条 | 拆穿之前不回任何数 | `#BE-19` |
 | 自己 | 拿听不清的那一句、或 019 那一路的回答当凭据 | 第六条 | 拿报错了数的那一句 | `#BE-21` |
 | 自己 | 019 问你的数回错了 | 第八、九条 | 用对出来的格数往前数 | `#BE-19` |
-| 被改过的两行 | 隔音门不许打开 / 封线闸和应急梯门都要拉开 | 第十条 + 019 红笔「我在隔音门后面」 | 推出哪两行和别的打架，不照它拉 | `#BE-23` / `#BE-22` |
+| 被改过的两行 | 「门」那句（隔音门不许打开 / 要一直锁着）+ 一句「打架」的（六选一，随排版，见 §1.8） | 第十条 + 019 红笔「我在隔音门后面」 | 推出哪两行和别的打架，不照它拉 | `#BE-23`（照门那句）/ `#BE-22` 或 `#BE-24`（照打架那句，看它定死的是哪两只把手） |
 | 自己 | 把手拉法和真的几行对不上 | 第十条 | 封线就关对讲机，上楼就开着 | `#BE-24` |
 
 举证只认规则：引擎提供 `expectedAnswer` / `readGlyph` / `boxGroup` / `echoChannel` / `isCopy` 等纯函数供单测与复盘档案使用，**UI 不得据此给玩家任何提示**（不亮「拨对了」、不标「这两条波形一样」、不标哪一路是回声）。
@@ -199,9 +224,9 @@ Radio Room Rules #04（科技馆 Radio Station Handbook #04）；the dial；the 
 | `#BE-19` | 乱回暗号 / 暗号回错啦 / Answered Too Soon（科技馆 Blurted It Out） | 拆穿之前按「回」回了一个数（有人问着你）；或拆穿之后 019 问你的数回错了 | 线路那头安静一秒，沙沙声里有人轻轻学着你的口气说话 | 「你回的那个数，被线路那头收下了。沙沙声里，有人学着你的口气说：020 收到。」 | 「你抢着回了暗号。小喇叭里有个声音学着你说：收到收到！」 |
 | `#BE-20` | 旧题重问 / 问了两遍 / Asked Twice（科技馆 Same Question Twice） | 问了一个今晚问过的数 | 两路回了一模一样的一句，录音条上两条波形叠成一条 | 「同一个数，你问了两遍。两路回了一模一样的一句，连换气声都一样。」 | 「你把同一个数问了两遍。两个台说得一模一样，连咳嗽都一样。」 |
 | `#BE-21` | 冤枉同事 / 冤枉了伙伴 / Cut the Wrong Line（科技馆 Blamed the Wrong Friend） | 拆穿时凭据不成立：指着 019 那一路，或指着听不清的那一句 | 被指着的那一路「咔」地断了，另一路还在用同一个声音安慰你 | 「你掐断了一路。另一路还在说：别怕，我在。」 | 「你把一号台关掉了。另一个台笑嘻嘻地说：现在只剩我啦。」（台号随被关的那一路） |
-| `#BE-22` | 守则打架 / 规则吵架了 / Rules at War（科技馆 The Rules Argued） | 「执行」时封线闸与应急梯门都拉开或都不拉 | 应急梯门「砰」地撞上，封线闸自己弹回去，四只把手一起抖 | 「封线闸和应急梯门一起动了。两条守则在墙上打了起来，谁也不让谁。」 | 「两根把手同时拉，它们吵起来了，谁也不肯动。」 |
-| `#BE-23` | 照改过的做 / 照着假规则做 / Did What It Wrote（科技馆 Followed the Fake Rule） | 「执行」时隔音门没开 | 隔音门那边的敲门声越来越远，对讲机里另一个声音越来越近 | 「隔音门没开。门后面的敲门声越来越轻，对讲机里有人替他说：好。」 | 「录音小屋的门没开。小屋里的敲门声越来越小，回音替他说：没事没事。」 |
-| `#BE-24` | 漏了一条 / 漏看了一条 / One Rule Missed（科技馆 Missed One Rule） | 「执行」时对讲机电源和走法对不上（封线却开着对讲机、上楼却关了对讲机） | 楼梯间的灯一盏一盏亮上去，后面多了一串跟着的脚步声 | 「每一条你都照做了，除了一条。楼梯间里，多了一串跟着你的脚步声。」 | 「就差一条没看到。楼梯上多了一串小脚印，一直跟着你。」 |
+| `#BE-22` | 守则打架 / 规则吵架了 / Rules at War（科技馆 The Rules Argued） | 「执行」时隔音门开着，但封线闸与应急梯门都拉开或都不拉（`detail` = `both` / `neither`） | 应急梯门「砰」地撞上，封线闸自己弹回去，四只把手一起抖（`neither` 时：两只把手纹丝不动，墙上两条守则的字自己抖起来；盖章短句原文不改，`WO-25` 落演出） | 「封线闸和应急梯门一起动了。两条守则在墙上打了起来，谁也不让谁。」 | 「两根把手同时拉，它们吵起来了，谁也不肯动。」 |
+| `#BE-23` | 照改过的做 / 照着假规则做 / Did What It Wrote（科技馆 Followed the Fake Rule） | 「执行」时隔音门没开（不管另外三只怎么拉，先判这一条） | 隔音门那边的敲门声越来越远，对讲机里另一个声音越来越近 | 「隔音门没开。门后面的敲门声越来越轻，对讲机里有人替他说：好。」 | 「录音小屋的门没开。小屋里的敲门声越来越小，回音替他说：没事没事。」 |
+| `#BE-24` | 漏了一条 / 漏看了一条 / One Rule Missed（科技馆 Missed One Rule） | 「执行」时隔音门开着、封线闸与应急梯门只拉了一只，但对讲机电源和走法对不上（封线却开着对讲机 `sealRadioOn`、上楼却关了对讲机 `stairsRadioOff`） | 楼梯间的灯一盏一盏亮上去，后面多了一串跟着的脚步声 | 「每一条你都照做了，除了一条。楼梯间里，多了一串跟着你的脚步声。」 | 「就差一条没看到。楼梯上多了一串小脚印，一直跟着你。」 |
 
 倒带后统一：「回到出事之前……」（同前三夜）。英文短句由 `WO-25` 写进字典（逐句对应，禁词照 `tests/i18n.test.ts` 与第三夜禁词表）。
 
@@ -282,6 +307,29 @@ radioEnding(s) / isRadioLinked(s) / askedNumbers(s) / asksLeft(s) / otherChannel
 
 `RadioNotice`（只给提示，不出事）：`notListening` / `outOfRange` / `noAsksLeft` / `noSuchRound` / `alreadyExposed` / `nothingToAnswer`。
 
-### 8.1 `WO-22` 计划：`src/engine/wrapUp.ts` + `src/engine/night4.ts`
-- `wrapUp.ts`：`HANDLES = ['seal', 'booth', 'stairs', 'radio']`；守则八行的条款池（真的六行 + 被改过的池子）、`createWrapUp(seed)`（抽两行、打乱顺序）、`setHandle` / `strikeLine`（红笔，可反悔，不判对错）/ `execute`（按 §1.8 判 `#BE-22`～`#BE-24` 或交班 `seal` / `stairs`）、纯函数 `satisfies` / `models` / `consistentStrikes`（单测与复盘档案用）。
-- `night4.ts`：包住 `radio.ts` 与 `wrapUp.ts` 的整夜状态机，`NIGHT4_ENDING_IDS = ['BE-19' … 'BE-24']`（与 `hub.NIGHT_ENDINGS['night-4']` 逐项相同），没接通 019 之前收台面板不上电（提示 `panelOff`）。
+### 8.1 `WO-22` 定稿：`src/engine/wrapUp.ts` + `src/engine/night4.ts`
+
+```ts
+// wrapUp.ts（收台把手）
+HANDLES = ['seal', 'booth', 'stairs', 'radio']; Handles = Record<HandleId, boolean>; HANDLES_START = { seal: false, booth: false, stairs: false, radio: true }
+FINALES = { seal: {1,1,0,0}, stairs: {0,1,1,1} }              // 两种拉法（按 seal, booth, stairs, radio）
+RULE_LINES（15 句）= ANCHOR_LINE + CORE_LINES(6) + DOOR_LINES(2) + CLASH_LINES(6)；RuleLine { id, kind: 'anchor' | 'core' | 'door' | 'clash', holds(h) }
+redPenFact(h) / satisfies(lines, h) / models(lines) / consistentStrikes(lines) / isRobustForgery(forged, truth) / classifyHandles(h)   // 纯函数
+WRAPUP_LAYOUTS（18 种，加载时穷举）{ dropped, clash, truth }
+WRAPUP_FAULT_ENDING = { boothShut: 'BE-23', rulesFight: 'BE-22', ruleMissed: 'BE-24' }；WrapUpDetail = boothShut | both | neither | sealRadioOn | stairsRadioOff
+STRIKE_LIMIT = 2；WrapUpNotice = outOfRange | strikeLimit | notWorking
+WrapUpState { seed, layout, door, lines /* 页上八行 */, handles, struck, status: 'open' | 'fault' | 'done', fault, detail, finale, notice, stats: { executions, faults, strokes } }
+createWrapUp(seed) / setHandle / toggleHandle / strikeLine / executeWrapUp / rewindWrapUp
+trueLines(s) / forgedLines(s) / wrapUpLayout(s) / wrapUpEnding(s) / wrapUpFinale(s)
+
+// night4.ts（整夜状态机）
+NIGHT4_ENDING_IDS = ['BE-19' … 'BE-24']（与 hub.NIGHT_ENDINGS['night-4'] 逐项相同）；NIGHT4_FAULT_ENDING = RADIO_FAULT_ENDING + WRAPUP_FAULT_ENDING
+LINKED_LINES = 4                                               // 接通后 019 的四句（§6）
+Night4State { radio, wrap, heard, status: 'working' | 'fault' | 'cleared', fault, notice }
+createNight4(seed) / night4TurnRing / night4Ask / night4Accuse / night4Reply / night4Listen / night4Toggle / night4Strike / night4Execute / rewindNight4
+isPanelPowered(s) / night4Phase(s): 'radio' | 'briefing' | 'wrapUp' | 'cleared' / night4Ending(s) / isNight4Cleared(s) / night4Finale(s)
+```
+
+- 整夜提示：`panelOff`（没接通或四句没听完时碰面板）/ `nothingToHear`（没接通或已听完时按「听」）/ `notWorking`（出事期间或交班后），其余提示透传 `RadioNotice` / `WrapUpNotice`。
+- 倒带：对讲机的事交给 `rewindRadio`（收台那一半不动），收台的事交给 `rewindWrapUp`（对讲机那一半不动，听过的四句不用再听）。
+- 本夜没有倒计时，引擎不需要 `tick`。
