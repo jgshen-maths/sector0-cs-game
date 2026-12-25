@@ -6637,9 +6637,14 @@ button.rb-rule-text {
   cursor: pointer;
 }
 
-button.rb-rule-text:hover,
+/* 悬停只给真有鼠标的屏：触屏上「粘住」的悬停会让某一行看起来像被标了出来（不标被改的行） */
+@media (hover: hover) {
+  button.rb-rule-text:hover {
+    background: rgba(179, 38, 30, 0.08);
+  }
+}
+
 button.rb-rule-text:focus-visible {
-  background: rgba(179, 38, 30, 0.08);
   outline: 1px dashed rgba(179, 38, 30, 0.5);
 }
 
