@@ -1,0 +1,126 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "open",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "dial-aligned",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-20",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-19",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "held",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "held-en-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "linked-en-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "powered",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rules-struck",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-23",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "rules-en-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "handoff",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "register",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "open-en-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-21",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "example-en-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-24/1440-n4-01-open.png",
+    ".duet/screenshots/WO-24/1440-n4-02-dial-aligned.png",
+    ".duet/screenshots/WO-24/1440-n4-03-be20.png",
+    ".duet/screenshots/WO-24/1440-n4-04-be19.png",
+    ".duet/screenshots/WO-24/1440-n4-05-held.png",
+    ".duet/screenshots/WO-24/1440-n4-06-held-en-museum.png",
+    ".duet/screenshots/WO-24/1440-n4-07-linked-en-museum.png",
+    ".duet/screenshots/WO-24/1440-n4-08-powered.png",
+    ".duet/screenshots/WO-24/1440-n4-11-rules-struck.png",
+    ".duet/screenshots/WO-24/1440-n4-12-be23.png",
+    ".duet/screenshots/WO-24/1440-n4-13-rules-en-museum.png",
+    ".duet/screenshots/WO-24/1440-n4-14-handoff.png",
+    ".duet/screenshots/WO-24/1440-n4-15-register.png",
+    ".duet/screenshots/WO-24/1440-n4-09-open-en-museum.png",
+    ".duet/screenshots/WO-24/1440-n4-10-be21-en-museum.png",
+    ".duet/screenshots/WO-24/1440-n4-16-example-en-museum.png"
+  ],
+  "endings": [
+    "BE-20",
+    "BE-19",
+    "BE-23",
+    "BE-21"
+  ]
+}

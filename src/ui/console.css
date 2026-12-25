@@ -6522,3 +6522,298 @@ button.n4-cell[aria-pressed='true'] {
   background: radial-gradient(circle at 50% 50%, var(--paper) 0 112px, #24345a 112px 113px, #111a36 113px 100%);
   border-color: #3d5080;
 }
+
+/* ══════════════════════ 第四夜 · 守则夹 #04、第 5 页八行、收台把手与交班（WO-24） ══════════════════════
+ * 宽屏：守则夹放在第三列面板下面（第 5 页挨着把手）；≤ 1200 两列时在右列面板下；
+ * ≤ 900 守则夹按全局 .folder 规则收成底部抽屉，台面底部留出把手的高度（WO-18 教训：命名区域要全部改回 auto）。 */
+.n4-desk.has-folder {
+  grid-template-areas:
+    'radio dial brief'
+    'strip dial panel'
+    'strip dial book';
+}
+
+.n4-desk.has-folder > .n4-folder {
+  grid-area: book;
+  width: 100%;
+}
+
+.n4 .paper {
+  min-height: 380px;
+  padding-bottom: 72px; /* 给折角留位置，别压住登记表与第 5 页八行 */
+}
+
+@media (max-width: 1200px) {
+  .n4-desk.has-folder {
+    grid-template-areas:
+      'radio dial'
+      'strip dial'
+      'brief panel'
+      'brief book';
+  }
+}
+
+@media (max-width: 900px) {
+  .n4-desk.has-folder {
+    grid-template-areas:
+      'radio'
+      'dial'
+      'strip'
+      'brief'
+      'panel';
+    padding-bottom: 76px;
+  }
+
+  .n4-desk.has-folder > .n4-folder {
+    grid-area: auto;
+  }
+}
+
+/* 第 4 页：018 留给 019 的纸条，五个方框字用红笔墨色 */
+.rb-example {
+  margin: 4px 0 14px;
+}
+
+.rb-example-lead,
+.rb-example-tail {
+  margin-bottom: 6px;
+}
+
+.rb-example-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px 18px;
+}
+
+.paper .rb-example-glyph {
+  width: 32px;
+  height: 32px;
+  color: var(--red-ink);
+  transform: rotate(-1.5deg);
+}
+
+/* 第 5 页八行：同一种块、同一种字、同一种颜色；红笔划掉只多一道红线 */
+.rb-rules-box {
+  margin: 4px 0 12px 18px;
+}
+
+.rb-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rb-rule;
+}
+
+.rb-rule {
+  counter-increment: rb-rule;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.rb-rule::before {
+  content: counter(rb-rule) '.';
+  min-width: 1.4em;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--paper-ink);
+}
+
+.rb-rule-text {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 2px;
+  font: inherit;
+  color: var(--paper-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+button.rb-rule-text {
+  min-height: 34px;
+  cursor: pointer;
+}
+
+/* 悬停只给真有鼠标的屏：触屏上「粘住」的悬停会让某一行看起来像被标了出来（不标被改的行） */
+@media (hover: hover) {
+  button.rb-rule-text:hover {
+    background: rgba(179, 38, 30, 0.08);
+  }
+}
+
+button.rb-rule-text:focus-visible {
+  outline: 1px dashed rgba(179, 38, 30, 0.5);
+}
+
+.rb-rule[data-struck='true'] .rb-rule-text {
+  text-decoration: line-through;
+  text-decoration-color: var(--red-ink);
+  text-decoration-thickness: 2px;
+}
+
+.rb-rules-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(43, 32, 20, 0.72);
+}
+
+.radio-register td,
+.radio-register th {
+  overflow-wrap: anywhere;
+}
+
+.n4-folder-notice {
+  margin: 8px 0 0;
+}
+
+/* 收台面板：四只立式把手是按钮，铭牌下刻当前位置；拉对拉错外观一样 */
+button.n4-handle {
+  font: inherit;
+  color: var(--phosphor);
+  cursor: pointer;
+  min-height: 112px;
+}
+
+button.n4-handle:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.n4-handle-lever::after {
+  transition:
+    top 0.16s ease-out,
+    bottom 0.16s ease-out;
+}
+
+.n4-handle[data-on='true'] .n4-handle-lever::after {
+  background: #c8c2a8;
+}
+
+.n4-handle-state {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--phosphor-dim);
+}
+
+.n4-exec {
+  display: flex;
+  justify-content: center;
+}
+
+.n4-exec-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 104px;
+  height: 104px;
+  padding: 6px;
+  border-radius: 50%;
+  font: inherit;
+  cursor: pointer;
+  color: #d9e6df;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.32), rgba(160, 200, 190, 0.1) 60%), rgba(70, 20, 18, 0.55);
+  border: 2px solid rgba(200, 230, 220, 0.4);
+}
+
+.n4-exec-key[data-armed='true'] {
+  color: #2a0a06;
+  background: radial-gradient(circle at 35% 30%, #ff9a8a, #b3261e 70%);
+  border: 3px solid #5a120c;
+  box-shadow: 0 4px 0 #3a0a06;
+}
+
+.n4-exec-key .n4-key-plate {
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.n4-panel-notice {
+  margin: 0;
+}
+
+.n4-book-btn {
+  align-self: flex-start;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.n4-handoff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 6px;
+  text-align: center;
+}
+
+.n4-handoff[hidden],
+.n4-book-btn[hidden],
+.n4-notice[hidden] {
+  display: none;
+}
+
+.n4-handoff-stamp {
+  padding: 6px 14px;
+  font-family: var(--stamp, var(--serif));
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #e0b050;
+  border: 3px double #e0b050;
+  transform: rotate(-7deg);
+  animation: stamp-in 0.32s ease-out 1;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.n4-handoff-line {
+  font-size: 13px;
+  color: var(--phosphor);
+}
+
+.n4-panel[data-finale]:not([data-finale='']) .n4-handle {
+  opacity: 0.75;
+}
+
+@media (max-width: 900px) {
+  .n4-exec-key {
+    width: 92px;
+    height: 92px;
+  }
+
+  .n4-handoff-stamp {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n4-handoff-stamp {
+    animation: none;
+  }
+
+  .n4-handle-lever::after {
+    transition: none;
+  }
+}
+
+/* 科技馆 */
+.s0[data-skin='museum'] button.n4-handle {
+  color: var(--phosphor);
+}
+
+.s0[data-skin='museum'] .n4-exec-key:not([data-armed='true']) {
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.32), rgba(160, 190, 230, 0.12) 60%), rgba(30, 44, 90, 0.55);
+}
+
+.s0[data-skin='museum'] .n4-handoff-stamp {
+  color: #ffd76a;
+  border-color: #ffd76a;
+  border-radius: 10px;
+}

@@ -1,0 +1,77 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "boot-wall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "breaker-full",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "standoff-stage3",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-16",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-wall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-wall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum-standoff",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "museum-standby",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-24/1440-n3p-01-wall.png",
+    ".duet/screenshots/WO-24/1440-n3p-02-breaker-full.png",
+    ".duet/screenshots/WO-24/1440-n3p-03-standoff-stage1.png",
+    ".duet/screenshots/WO-24/1440-n3p-04-standoff-stage3.png",
+    ".duet/screenshots/WO-24/1440-n3p-05-ending-BE-16.png",
+    ".duet/screenshots/WO-24/1440-n3p-06-standby.png",
+    ".duet/screenshots/WO-24/1440-n3p-07-beckon.png",
+    ".duet/screenshots/WO-24/1440-n3p-08-en-wall.png",
+    ".duet/screenshots/WO-24/1440-n3p-09-en-museum-wall.png",
+    ".duet/screenshots/WO-24/1440-n3p-11-museum-wall.png",
+    ".duet/screenshots/WO-24/1440-n3p-12-museum-standoff.png",
+    ".duet/screenshots/WO-24/1440-n3p-13-museum-standby.png"
+  ],
+  "endings": [
+    "BE-16"
+  ],
+  "cues": [
+    "n3.leverUp",
+    "n3.full",
+    "n3.tick",
+    "n3.tickSoft"
+  ]
+}
