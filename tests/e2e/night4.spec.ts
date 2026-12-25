@@ -382,6 +382,7 @@ test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认�
   await strike(pair[1]);
   await expect(row(pair[1])).toHaveAttribute('data-struck', 'true');
   await expectClean(page, 'zh-CN', 'night-shift');
+  await page.waitForTimeout(500); // 抽屉重新拉开时纸页的翻页动画（translateX 12px）会重播，等它落定再量
   await expectNoOverflow(page, 'rules-struck');
   await shotAt(page, width, '11-rules-struck', 'rb-rules');
 
@@ -402,6 +403,7 @@ test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认�
   await expect(page.getByTestId('rb-rules')).toContainText('hut door');
   await expect(row(pair[0])).toHaveAttribute('data-struck', 'true');
   await expectClean(page, 'en', 'museum');
+  await page.waitForTimeout(500); // 抽屉重新拉开时纸页的翻页动画（translateX 12px）会重播，等它落定再量
   await expectNoOverflow(page, 'rules-en-museum');
   await shotAt(page, width, '13-rules-en-museum', 'rb-rules');
   await closeDrawer(page, width);
@@ -430,6 +432,7 @@ test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认�
   const you = page.getByTestId('radio-register-you');
   await expect(you.locator('.radio-register-known')).toHaveText('✓');
   await expect(you.locator('.patrol-out')).toHaveText(/^\d\d:\d\d$/);
+  await page.waitForTimeout(500); // 抽屉重新拉开时纸页的翻页动画（translateX 12px）会重播，等它落定再量
   await expectNoOverflow(page, 'register');
   await shotAt(page, width, '15-register', 'radio-register');
   await expect(page.getByTestId('n4-archive')).toContainText('3/6');
@@ -478,6 +481,7 @@ test('B5 英文 + 科技馆开机：点住听不清的那一格揭穿 #BE-21，�
   await expect(page.locator('[data-testid="rb-rules"] button')).toHaveCount(0);
   await folderBox.locator('.folder-btn[data-dir="prev"]').click();
   await expectClean(page, 'en', 'museum');
+  await page.waitForTimeout(500); // 抽屉重新拉开时纸页的翻页动画（translateX 12px）会重播，等它落定再量
   await expectNoOverflow(page, 'example-en-museum');
   await shotAt(page, width, '16-example-en-museum', 'rb-example');
 
