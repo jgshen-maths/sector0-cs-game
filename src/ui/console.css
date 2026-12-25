@@ -6753,6 +6753,12 @@ button.n4-handle:focus-visible {
   text-align: center;
 }
 
+.n4-handoff[hidden],
+.n4-book-btn[hidden],
+.n4-notice[hidden] {
+  display: none;
+}
+
 .n4-handoff-stamp {
   padding: 6px 14px;
   font-family: var(--stamp, var(--serif));

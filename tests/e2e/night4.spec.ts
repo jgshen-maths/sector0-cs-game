@@ -352,6 +352,7 @@ test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认�
   await expect(folderBox).toHaveAttribute('data-open', 'true');
   await expect(folderBox.locator('.paper')).toHaveAttribute('data-page-id', 'wrap');
   await expect(page.getByTestId('rb-rules')).toHaveAttribute('data-live', 'true');
+  await expect(page.getByTestId('n4-handoff')).toBeHidden(); // 交班前面板上没有金章（连空框也没有）
   const ruleButtons = page.locator('[data-testid="rb-rules"] button.rb-rule-text');
   await expect(ruleButtons).toHaveCount(8);
   const lines = (await ruleButtons.allInnerTexts()).map((x) => x.trim());
