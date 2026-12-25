@@ -10,9 +10,13 @@
  * 拨号盘拨对时不亮灯、不出声；录音条上所有波形同一种颜色，不标哪两条一样；同一行里两格永远按频道一、频道二排
  * （日志里 019 总是先说，照日志先后排就等于把他标了出来）。`tests/night4-desk.test.ts` 扫源码守着。
  *
- * 版面：顶部状态条 → 台面（双频道对讲机 / 拨号盘与交接本、问回拆穿键 / 录音条 / 019 说 / 墙上收台面板）；
- * 盖章层（3 秒）→ 0.5 秒倒带。收台面板在本单只画外观与电源灯：把手、红笔与「执行」由 WO-24 接上，
- * 声音、档案柜 · B5 覆盖层与终章由 WO-25 接上。
+ * 版面：顶部状态条 → 台面（双频道对讲机 / 拨号盘与交接本、问回拆穿键 / 录音条 / 019 说 / 墙上收台面板 /
+ * 守则夹 #04）；盖章层（3 秒）→ 0.5 秒倒带。声音、档案柜 · B5 覆盖层与终章由 WO-25 接上。
+ *
+ * WO-24：守则夹 #04 六页（第 4 页 018 的纸条、第 5 页今晚的八行，红笔点一行划掉 / 再点擦掉，最多两笔），
+ * 收台面板四只把手（点一下扳到另一头）与带护盖的「执行」→ `night4Toggle / night4Strike / night4Execute`；
+ * `#BE-22`～`#BE-24` 照常盖章倒带（把手与红笔原样），交班落一枚金章「已交班 · 封线 / 上楼」，登记表本班一行签退。
+ * 纪律（规格 §1.8 末条）：不读哪两行是被改的、不判把手拉对没有；红笔划对、把手拉对时不亮灯、不出声。
  */
 import {
   BAD_ENDING_DURATION_MS,
@@ -28,25 +32,28 @@ import {
 import {
   CHANNELS,
   DIAL_SIZE,
-  GLYPHS,
   asksLeft,
   boxGroup,
   waveShape,
   type ChannelId,
-  type GlyphId,
   type RadioState,
   type UtteranceKind,
 } from '../engine/radio';
-import { HANDLES, HANDLES_START, type HandleId } from '../engine/wrapUp';
+import { HANDLES, HANDLES_START, type Finale, type HandleId, type Handles } from '../engine/wrapUp';
+import { NIGHT4_RULEBOOK, dutyClock, type RadioRegisterLive, type WrapLive } from '../engine/rulebook';
 import {
   NIGHT4_ENDING_IDS,
   isPanelPowered,
   night4Accuse,
   night4Ask,
   night4Ending,
+  night4Execute,
+  night4Finale,
   night4Listen,
   night4Phase,
   night4Reply,
+  night4Strike,
+  night4Toggle,
   night4TurnRing,
   rewindNight4,
   type Night4EndingId,
@@ -55,30 +62,13 @@ import {
 } from '../engine/night4';
 import type { BgmMood } from '../engine/bgm';
 import type { BgmPlayer } from './bgm';
+import { mountFolder } from './folder';
+import { GLYPH_STROKES, glyphId, glyphNode } from './glyphs';
 import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
 
 // ─────────────────────────── 纯函数（不碰 DOM） ───────────────────────────
 
-/**
- * 十个方框字的笔画（24 × 24 的格子里，外框另画）。四套皮肤 / 语言同形，不进字典。
- * 外框 + 点 / 竖 / 横 / 左斜 / 右斜 / 十字 / 叉 / 小方框 / 丁字 / 两竖。
- */
-export const GLYPH_STROKES: Readonly<Record<GlyphId, string>> = {
-  g0: 'M11 11h2v2h-2z',
-  g1: 'M12 5v14',
-  g2: 'M5 12h14',
-  g3: 'M5 5L19 19',
-  g4: 'M19 5L5 19',
-  g5: 'M12 5v14M5 12h14',
-  g6: 'M5 5L19 19M19 5L5 19',
-  g7: 'M8 8h8v8h-8z',
-  g8: 'M5 9h14M12 9v10',
-  g9: 'M9 5v14M15 5v14',
-};
-
-export function glyphId(index: number): GlyphId {
-  return GLYPHS[((index % DIAL_SIZE) + DIAL_SIZE) % DIAL_SIZE]!;
-}
+export { GLYPH_STROKES, glyphId };
 
 /**
  * 拨号盘上外圈每个数对着内圈哪个字（下标为外圈的数 0–9，值为字的序号）。
@@ -205,12 +195,60 @@ export function fileNight4Ending(
   return { collected: NIGHT4_ENDING_IDS.filter((e) => e === id || collected.includes(e)), filing: 'new' };
 }
 
-/** 本层有没有「现场」：出过事、拨过内圈、问过数、拆穿过或听过 019 说话，离岗时要按两次。 */
+/** 本层有没有「现场」：出过事、拨过内圈、问过数、拆穿过、听过 019 说话、扳过把手或动过红笔，离岗时要按两次。 */
 export function hasLiveNight4(s: Night4State, deaths: number): boolean {
   if (s.status === 'cleared') return false;
   if (deaths > 0 || s.status !== 'working') return true;
-  return s.radio.ring !== 0 || s.radio.rounds.length > 0 || s.radio.exposed !== null || s.heard > 0;
+  const handlesMoved = HANDLES.some((h) => s.wrap.handles[h] !== HANDLES_START[h]);
+  return s.radio.ring !== 0 || s.radio.rounds.length > 0 || s.radio.exposed !== null || s.heard > 0 || handlesMoved || s.wrap.struck.length > 0;
 }
+
+/** 守则第 5 页的现场：页上八行照印的先后、红笔划掉的行；面板上电（且没交班）才能拿红笔划。不带哪两行是被改的。 */
+export function rulesLive(s: Night4State): WrapLive {
+  return { lines: s.wrap.lines, struck: s.wrap.struck, live: isPanelPowered(s) && s.status !== 'cleared' };
+}
+
+/** 对讲登记表本班一行：这段对话问过几个数、认出了没有；交班后签退栏写交班时刻（23:00 起算在岗分钟）。 */
+export function registerLive(s: Night4State, onDutyMs: number): RadioRegisterLive {
+  return {
+    asks: s.radio.rounds.length,
+    linked: night4Phase(s) !== 'radio',
+    signOut: s.status === 'cleared' ? dutyClock(onDutyMs) : null,
+  };
+}
+
+/** 一只把手现在在哪一头：铭牌下刻的字（拉对拉错外观一样）。 */
+export function handleFace(handles: Handles, h: HandleId): { on: boolean; key: TextKey } {
+  const on = handles[h];
+  return { on, key: `n4.handle.${h}.${on ? 'on' : 'off'}` as TextKey };
+}
+
+export function finaleKey(f: Finale): TextKey {
+  return `n4.finale.${f}` as TextKey;
+}
+
+/** 守则夹 #04 某一页的页码（1 起）；找不到为 0。 */
+export function bookPageNumber4(pageId: string): number {
+  return NIGHT4_RULEBOOK.findIndex((p) => p.id === pageId) + 1;
+}
+
+/** 提示提到条款时，「翻开守则」翻到哪一页（只翻页，不给结论）。 */
+export function noticePage4(n: Night4Notice | LocalNotice): string | null {
+  switch (n) {
+    case 'noAsksLeft': // 第五条
+    case 'nothingToAnswer': // 第七、八条
+    case 'pickLine': // 第六条：凭据
+      return 'asks';
+    case 'strikeLimit': // 第十条旁：改了两行，红笔两笔
+    case 'panelOff': // 第十条：收台
+      return 'wrap';
+    default:
+      return null;
+  }
+}
+
+/** 「执行」护盖掀开后多久自己合上。 */
+export const EXECUTE_COVER_MS = 4000;
 
 /** 第四夜的收音机情绪：盖章时静音；有人问着你数时紧一点。 */
 export function night4Mood(s: Night4State, booted: boolean, endingShown: boolean): BgmMood {
@@ -282,15 +320,6 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return node;
 }
 
-/** 一个方框字（外框 + 笔画）。`data-glyph` 只给 e2e 读，玩家看到的就是字形本身。 */
-function glyphNode(index: number, className = 'n4-glyph'): SVGSVGElement {
-  const id = glyphId(index);
-  const node = svg('svg', { viewBox: '0 0 24 24', class: className, 'aria-hidden': 'true' });
-  node.dataset.glyph = id;
-  node.append(svg('rect', { x: 3, y: 3, width: 18, height: 18, class: 'n4-glyph-frame' }), svg('path', { d: GLYPH_STROKES[id], class: 'n4-glyph-stroke' }));
-  return node;
-}
-
 function waveNode(points: readonly number[], className = 'n4-wave'): SVGSVGElement {
   const w = points.length * 4;
   const node = svg('svg', { viewBox: `0 0 ${w} 20`, class: className, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
@@ -303,6 +332,10 @@ function waveNode(points: readonly number[], className = 'n4-wave'): SVGSVGEleme
     .join('');
   node.append(svg('path', { d, class: 'n4-wave-line' }));
   return node;
+}
+
+function narrow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px)').matches;
 }
 
 function reducedMotion(): boolean {
@@ -322,6 +355,11 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   let pick: number | null = null;
   let held: Held = null;
   let local: LocalNotice | null = null;
+  /** 最近一次动作在哪一块：提示写在那一块下面（对讲台 / 收台面板与守则第 5 页）。 */
+  let area: 'desk' | 'panel' = 'desk';
+  /** 「执行」的护盖掀开了没有。 */
+  let armed = false;
+  let armTimer = 0;
   let ending: { id: Night4EndingId; at: number; filing: 'new' | 'again'; channel: ChannelId | null } | null = null;
 
   const root = el('div', 's0 n4');
@@ -488,7 +526,9 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   const notice = el('p', 'n4-notice');
   notice.dataset.testid = 'n4-notice';
   notice.setAttribute('role', 'status');
-  keys.append(pickLine, keyRow, asksLine, accuseBtn, heldLine, notice);
+  const noticeBook = button('n4-btn n4-book-btn', 'n4-notice-book');
+  noticeBook.hidden = true;
+  keys.append(pickLine, keyRow, asksLine, accuseBtn, heldLine, notice, noticeBook);
   dialInner.append(book, dial, legend, keys);
 
   // 录音条
@@ -509,7 +549,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   listenBtn.append(listenName, listenPlate);
   briefInner.append(briefEmpty, briefList, listenBtn);
 
-  // 墙上收台面板（本单只画外观与电源灯）
+  // 墙上收台面板：电源灯、四只把手、带护盖的「执行」、提示与「翻开守则 · 第 5 页」、交班金章（WO-24）
   const [panelCard, panelTitle, panelInner] = bay('panel');
   const panel = el('div', 'n4-panel');
   panel.dataset.testid = 'n4-panel';
@@ -520,18 +560,54 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   panelLamp.append(panelLampDot, panelLampText);
   const handleRow = el('div', 'n4-handles');
   const handleViews = HANDLES.map((h: HandleId) => {
-    const box = el('div', 'n4-handle');
+    const box = button('n4-handle', 'n4-handle');
     box.dataset.handle = h;
     box.dataset.on = String(HANDLES_START[h]);
+    box.setAttribute('role', 'switch');
     const lever = el('i', 'n4-handle-lever');
     lever.setAttribute('aria-hidden', 'true');
     const name = el('span', 'n4-handle-name');
-    box.append(lever, name);
+    const state = el('span', 'n4-handle-state');
+    box.append(lever, name, state);
     handleRow.append(box);
-    return { h, name };
+    return { h, box, name, state };
   });
-  panel.append(panelLamp, handleRow);
+  const execBox = el('div', 'n4-exec');
+  const execBtn = button('n4-exec-key', 'n4-execute');
+  const execName = el('strong', 'n4-key-name');
+  const execPlate = el('span', 'n4-key-plate');
+  execBtn.append(execName, execPlate);
+  execBox.append(execBtn);
+  const panelNotice = el('p', 'n4-notice n4-panel-notice');
+  panelNotice.dataset.testid = 'n4-panel-notice';
+  panelNotice.setAttribute('role', 'status');
+  const panelBook = button('n4-btn n4-book-btn', 'n4-panel-book');
+  panelBook.dataset.page = 'wrap';
+  const handoff = el('div', 'n4-handoff');
+  handoff.dataset.testid = 'n4-handoff';
+  handoff.hidden = true;
+  const handoffStamp = el('p', 'n4-handoff-stamp');
+  const handoffLine = el('p', 'n4-handoff-line');
+  handoff.append(handoffStamp, handoffLine);
+  panel.append(panelLamp, handleRow, execBox, panelNotice, panelBook, handoff);
   panelInner.append(panel);
+
+  // 守则夹 #04（WO-24）：宽屏一列常驻、手机上底部抽屉；第 5 页八行与登记表本班一行随现场
+  const folder = mountFolder({
+    pages: NIGHT4_RULEBOOK,
+    testid: 'rulebook',
+    handleKey: 'rb4.handle',
+    context: () => ({ locale: ctx.locale, skin: ctx.skin, wrap: rulesLive(s), radioRegister: registerLive(s, onDutyMs) }),
+    t,
+  });
+  folder.node.classList.add('n4-folder');
+  const { turn: flipPage } = folder; // 只翻守则的页（源码纪律：本文件别处不许出现读格数的写法）
+  const folderNotice = el('p', 'n4-notice n4-folder-notice');
+  folderNotice.dataset.testid = 'n4-folder-notice';
+  folderNotice.setAttribute('role', 'status');
+  folder.node.querySelector('.folder-nav')?.before(folderNotice);
+  desk.classList.add('has-folder');
+  desk.append(folder.scrim, folder.node);
 
   // ── 开机层与盖章层 ──
   const boot = el('div', 'boot');
@@ -628,10 +704,14 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     accusePlate.textContent = t('n4.accuse.plate');
     heldLine.textContent = held ? t('n4.accuse.picked', { n: held.round + 1, channel: channelName(held.channel) }) : '';
     heldLine.hidden = !held;
-    const n: Night4Notice | LocalNotice | null = local ?? s.notice;
+    const n: Night4Notice | LocalNotice | null = local ?? (area === 'desk' ? s.notice : null);
     notice.textContent = n ? t(noticeKey4(n)) : '';
     notice.dataset.notice = n ?? '';
     notice.hidden = !n;
+    const page = n ? noticePage4(n) : null;
+    noticeBook.hidden = !page;
+    noticeBook.dataset.page = page ?? '';
+    noticeBook.textContent = page ? t('n4.notice.book', { page: bookPageNumber4(page) }) : '';
     const linked = night4Phase(s) !== 'radio';
     for (const b of [askBtn, replyBtn, accuseBtn, backBtn, fwdBtn, ...outerBtns]) b.setAttribute('aria-disabled', String(locked()));
     keys.dataset.linked = String(linked);
@@ -710,8 +790,37 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     const powered = isPanelPowered(s);
     panel.dataset.powered = String(powered);
     panelLampText.textContent = t(powered ? 'n4.panel.on' : 'n4.panel.off');
-    for (const v of handleViews) v.name.textContent = t(`n4.handle.${v.h}` as TextKey);
+    for (const v of handleViews) {
+      const face = handleFace(s.wrap.handles, v.h);
+      const name = t(`n4.handle.${v.h}` as TextKey);
+      const state = t(face.key);
+      v.box.dataset.on = String(face.on);
+      v.box.setAttribute('aria-checked', String(face.on));
+      v.box.setAttribute('aria-label', t('n4.handle.toggle', { name, state }));
+      v.name.textContent = name;
+      v.state.textContent = state;
+    }
+    execBtn.dataset.armed = String(armed);
+    execName.textContent = t('n4.execute');
+    execPlate.textContent = t(armed ? 'n4.execute.armed' : 'n4.execute.cover');
+    execBtn.title = t('n4.execute.plate');
+    const n = area === 'panel' ? s.notice : null;
+    for (const node of [panelNotice, folderNotice]) {
+      node.textContent = n ? t(noticeKey4(n)) : '';
+      node.dataset.notice = n ?? '';
+      node.hidden = !n;
+    }
+    panelBook.textContent = t('n4.notice.book', { page: bookPageNumber4('wrap') });
+    const finale = night4Finale(s);
+    handoff.hidden = finale === null;
+    panel.dataset.finale = finale ?? '';
+    handoffStamp.textContent = finale ? t('n4.handoff.stamp', { finale: t(finaleKey(finale)) }) : '';
+    handoffLine.textContent = finale ? t('n4.handoff.line') : '';
     root.dataset.powered = String(powered);
+    root.dataset.finale = finale ?? '';
+    root.dataset.struck = s.wrap.struck.join(',');
+    root.dataset.handles = HANDLES.map((h) => (s.wrap.handles[h] ? '1' : '0')).join('');
+    folder.paint(0);
   }
 
   function paintSkinSwitch(): void {
@@ -791,7 +900,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     dialCard.dataset.state = phase === 'radio' ? 'live' : 'solved';
     stripCard.dataset.state = s.radio.rounds.length > 0 ? 'live' : 'idle';
     briefCard.dataset.state = phase === 'briefing' ? 'live' : phase === 'radio' ? 'idle' : 'solved';
-    panelCard.dataset.state = isPanelPowered(s) ? 'live' : 'idle';
+    panelCard.dataset.state = s.status === 'cleared' ? 'solved' : isPanelPowered(s) ? 'live' : 'idle';
     bookTitle.textContent = t('n4.book.title');
     bookNote.textContent = t('n4.book.note');
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
@@ -822,17 +931,29 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
       const channel = id === 'BE-21' && lastAccused ? lastAccused : null;
       ending = { id, at: performance.now(), filing: filed.filing, channel };
       held = null;
+      disarm();
       paintEnding();
+      persist();
+    }
+    if (next.status === 'cleared' && prev.status !== 'cleared') {
+      // 交班：金章落在面板上，登记表本班一行签退；存档记交班（终章演出留给 WO-25）
+      disarm();
       persist();
     }
     paint();
   }
   let lastAccused: ChannelId | null = null;
 
-  function act(make: (cur: Night4State) => Night4State): void {
+  function act(make: (cur: Night4State) => Night4State, where: 'desk' | 'panel' = 'desk'): void {
     if (locked()) return;
     local = null;
+    area = where;
     commit(make(s));
+  }
+
+  function disarm(): void {
+    armed = false;
+    window.clearTimeout(armTimer);
   }
 
   for (const [d, b] of outerBtns.entries()) {
@@ -883,6 +1004,41 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     act((cur) => night4Accuse(cur, h.channel, h.round));
   });
   listenBtn.addEventListener('click', () => act((cur) => night4Listen(cur)));
+
+  // ── 收台面板与守则第 5 页（WO-24） ──
+  for (const v of handleViews) {
+    v.box.addEventListener('click', () => act((cur) => night4Toggle(cur, v.h), 'panel'));
+  }
+  execBtn.addEventListener('click', () => {
+    if (locked()) return;
+    // 两段式护盖：第一下掀开（护盖本身不判断任何东西），第二下才按下；没上电时照引擎给提示
+    if (!armed && isPanelPowered(s) && s.status === 'working') {
+      armed = true;
+      area = 'panel';
+      local = null;
+      window.clearTimeout(armTimer);
+      armTimer = window.setTimeout(() => {
+        armed = false;
+        paint();
+      }, EXECUTE_COVER_MS);
+      paint();
+      return;
+    }
+    disarm();
+    act((cur) => night4Execute(cur), 'panel');
+  });
+  const openBook = (page: string | undefined): void => {
+    if (page) folder.openAt(page);
+  };
+  panelBook.addEventListener('click', () => openBook(panelBook.dataset.page));
+  noticeBook.addEventListener('click', () => openBook(noticeBook.dataset.page));
+  folder.node.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-act="strike"]') : null;
+    if (!b) return;
+    const line = Number(b.dataset.line);
+    act((cur) => night4Strike(cur, line), 'panel');
+    folder.node.querySelector<HTMLElement>(`[data-focus="strike-${line}"]`)?.focus();
+  });
 
   // ── 工具条 ──
   let noteKey: TextKey | null = null;
@@ -1005,6 +1161,10 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
       endBoot();
       return;
     }
+    if (e.key === 'Escape' && folder.isOpen() && narrow()) {
+      folder.setOpen(false);
+      return;
+    }
     if (locked()) return;
     if (e.key === 'Escape' && held) {
       held = null;
@@ -1016,6 +1176,14 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     if (inDial && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       act((cur) => night4TurnRing(cur, e.key === 'ArrowRight' ? 1 : -1));
+      return;
+    }
+    // 方向键翻守则：焦点在守则夹里或没有焦点时（手机上抽屉收着时不翻）
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const free = !focus || focus === document.body || folder.node.contains(focus);
+      if (!free || (narrow() && !folder.isOpen())) return;
+      e.preventDefault();
+      flipPage(e.key === 'ArrowRight' ? 1 : -1);
       return;
     }
     if (/^[0-9]$/.test(e.key) && !(focus instanceof HTMLInputElement)) {

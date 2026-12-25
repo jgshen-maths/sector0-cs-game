@@ -58,6 +58,7 @@ import {
   type ShiftState,
 } from '../engine/shift';
 import { createSoundDeck } from './audio';
+import { glyphNode } from './glyphs';
 import { night1Mood } from '../engine/bgm';
 import type { BgmPlayer } from './bgm';
 import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
@@ -318,6 +319,69 @@ function renderBlock(block: RenderedBlock): HTMLElement {
       }
       box.append(list);
       return box;
+    }
+    case 'radioRegister': {
+      // 第四夜对讲登记表（WO-24）：019 的备注写在他那一行下面单独一行
+      const table = el('table', 'signin patrol register radio-register');
+      table.dataset.testid = 'radio-register';
+      const head = el('tr');
+      for (const c of block.columns) head.append(el('th', undefined, c));
+      table.append(el('thead'), el('tbody'));
+      table.tHead!.append(head);
+      for (const r of block.rows) {
+        const tr = el('tr', r.isPlayer ? 'signin-you' : undefined);
+        if (r.isPlayer) tr.dataset.testid = 'radio-register-you';
+        tr.append(
+          el('td', undefined, r.isPlayer ? `${r.id}${block.playerMark}` : r.id),
+          el('td', 'radio-register-asks', r.asks),
+          el('td', 'radio-register-known', r.known),
+          el('td', r.torn ? 'patrol-torn' : 'patrol-out', r.signOut),
+        );
+        table.tBodies[0]!.append(tr);
+        if (r.remark) {
+          const note = el('tr', 'register-remark-row');
+          const cell = el('td', 'ink-note register-remark', r.remark);
+          cell.colSpan = 4;
+          note.append(cell);
+          table.tBodies[0]!.append(note);
+        }
+      }
+      return table;
+    }
+    case 'example': {
+      // 第四夜第 4 页：018 留给 019 的纸条，五个方框字与对讲台上同形，红笔墨色（WO-24）
+      const box = el('figure', 'rb-example');
+      box.dataset.testid = 'rb-example';
+      box.append(el('p', 'ink-note rb-example-lead', block.lead));
+      const row = el('div', 'rb-example-row');
+      row.setAttribute('role', 'img');
+      row.setAttribute('aria-label', block.label);
+      for (const g of block.glyphs) row.append(glyphNode(g, 'n4-glyph rb-example-glyph'));
+      box.append(row, el('figcaption', 'ink-note rb-example-tail', block.tail));
+      return box;
+    }
+    case 'rules': {
+      // 第四夜第 5 页：八行同一种块、同一种字，只按页上先后；上电后每行是红笔能点的按钮（WO-24）
+      const list = el('ol', 'rb-rules');
+      list.dataset.testid = 'rb-rules';
+      list.dataset.live = String(block.live);
+      for (const line of block.lines) {
+        const li = el('li', 'rb-rule');
+        li.dataset.line = String(line.index);
+        li.dataset.struck = String(line.struck);
+        if (block.live) {
+          const b = actButton('rb-rule-text', 'strike', line.text);
+          b.dataset.line = String(line.index);
+          b.dataset.focus = `strike-${line.index}`;
+          b.setAttribute('aria-pressed', String(line.struck));
+          li.append(b);
+        } else li.append(el('span', 'rb-rule-text', line.text));
+        list.append(li);
+      }
+      const wrap = el('div', 'rb-rules-box');
+      wrap.append(list);
+      if (block.hint) wrap.append(el('p', 'rb-rules-hint', block.hint));
+      return wrap;
     }
     case 'title':
       return el('h3', 'paper-title', block.text);

@@ -1,4 +1,8 @@
 /**
+ * WO-24 起：面板上电后接着走守则夹 #04 第 5 页——读八行、红笔划两行、第三笔「只够划两行」、擦掉再划；
+ * 照开场位置按「执行」#BE-23（把手与红笔倒带后原样）；中途切英文 + 科技馆看第 5 页；按推出来的拉法交班，
+ * 金章与登记表签退。第二条用例另翻到第 4 页看 018 的五个方框字。
+ *
  * WO-23 · 第四夜 B5 对讲室 · 外间对讲台（施工预览直链 ?night=4）：
  * 开机 → 两路频道同一句开场 → 转内圈，直到外圈 0、1、9 对着交接本前三个字 → 同一个数问两遍 #BE-20（盖章、倒带后
  * 拨号盘原样、录音条清空）→ 没拆穿就「回」#BE-19 → 问、读录音条、点住报错的那一格（中途切英文、切科技馆）→ 拆穿
@@ -165,8 +169,76 @@ async function wrongCell(page: Page, round: number, expected: number): Promise<s
   return null;
 }
 
+
+type Handles = { seal: boolean; booth: boolean; stairs: boolean; radio: boolean };
+/** 第 5 页八行的意思：测试只读页上印着的中文字，自己推（不读引擎）。 */
+const READ_LINE: Record<string, (h: Handles) => boolean> = {
+  '隔音门要打开。': (h) => h.booth,
+  '封线闸和应急梯门，不能都拉开。': (h) => !(h.seal && h.stairs),
+  '封线闸和应急梯门，至少拉开一个。': (h) => h.seal || h.stairs,
+  '封线闸拉上时，对讲机电源要关掉。': (h) => !h.seal || !h.radio,
+  '封线闸不拉时，对讲机电源要开着。': (h) => h.seal || h.radio,
+  '走应急梯时，对讲机电源要开着。': (h) => !h.stairs || h.radio,
+  '对讲机电源开着时，应急梯门要打开。': (h) => !h.radio || h.stairs,
+  '隔音门不许打开。': (h) => !h.booth,
+  '隔音门要一直锁着。': (h) => !h.booth,
+  '封线闸和应急梯门，都要拉开。': (h) => h.seal && h.stairs,
+  '封线闸和应急梯门，都不许动。': (h) => !h.seal && !h.stairs,
+  '封线闸拉上，对讲机电源也要开着。': (h) => h.seal && h.radio,
+  '走应急梯，对讲机电源要关掉。': (h) => h.stairs && !h.radio,
+  '封线闸不拉，对讲机电源也要关掉。': (h) => !h.seal && !h.radio,
+  '应急梯门关着，对讲机电源要开着。': (h) => !h.stairs && h.radio,
+};
+const POSITIONS: Handles[] = Array.from({ length: 16 }, (_, m) => ({
+  seal: (m & 1) !== 0,
+  booth: (m & 2) !== 0,
+  stairs: (m & 4) !== 0,
+  radio: (m & 8) !== 0,
+}));
+
+/** 划掉哪两行后剩下六行加 019 红笔「我在隔音门后面」能同时成立：只有一组。 */
+function reason(lines: string[]): { pair: [number, number]; ways: Handles[] } {
+  const found: { pair: [number, number]; ways: Handles[] }[] = [];
+  for (let a = 0; a < lines.length; a++)
+    for (let b = a + 1; b < lines.length; b++) {
+      const rest = lines.filter((_, i) => i !== a && i !== b);
+      const ways = POSITIONS.filter((h) => h.booth && rest.every((t) => READ_LINE[t]!(h)));
+      if (ways.length) found.push({ pair: [a, b], ways });
+    }
+  expect(found).toHaveLength(1);
+  return found[0]!;
+}
+
+const narrowView = (width: number) => width <= 900;
+
+async function closeDrawer(page: Page, width: number): Promise<void> {
+  if (!narrowView(width)) return;
+  if ((await page.getByTestId('rulebook').getAttribute('data-open')) === 'true') await page.keyboard.press('Escape');
+  await expect(page.getByTestId('rulebook')).toHaveAttribute('data-open', 'false');
+}
+
+async function setHandles(page: Page, target: Handles): Promise<void> {
+  for (const h of ['seal', 'booth', 'stairs', 'radio'] as const) {
+    const lever = page.locator(`[data-testid="n4-handle"][data-handle="${h}"]`);
+    if ((await lever.getAttribute('data-on')) !== String(target[h])) await lever.click();
+    await expect(lever).toHaveAttribute('data-on', String(target[h]));
+  }
+}
+
+async function execute(page: Page): Promise<void> {
+  await page.getByTestId('n4-execute').click(); // 掀开护盖
+  await expect(page.getByTestId('n4-execute')).toHaveAttribute('data-armed', 'true');
+  await page.getByTestId('n4-execute').click();
+}
+
+async function shotAt(page: Page, width: number, name: string, testid: string): Promise<void> {
+  await page.getByTestId(testid).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+  await shot(page, width, name);
+}
+
 test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认接通、听完四句面板上电；中途切英文与科技馆', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const width = testInfo.project.use.viewport?.width ?? 0;
   const errors = watchErrors(page);
 
@@ -274,6 +346,94 @@ test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认�
   // 档案柜 · B5 记下了两张
   await expect(page.getByTestId('n4-archive')).toContainText('2/6');
 
+  // ── WO-24：守则夹 #04 第 5 页 ──
+  await page.getByTestId('n4-panel-book').click();
+  const folderBox = page.getByTestId('rulebook');
+  await expect(folderBox).toHaveAttribute('data-open', 'true');
+  await expect(folderBox.locator('.paper')).toHaveAttribute('data-page-id', 'wrap');
+  await expect(page.getByTestId('rb-rules')).toHaveAttribute('data-live', 'true');
+  const ruleButtons = page.locator('[data-testid="rb-rules"] button.rb-rule-text');
+  await expect(ruleButtons).toHaveCount(8);
+  const lines = (await ruleButtons.allInnerTexts()).map((x) => x.trim());
+  for (const line of lines) expect(READ_LINE[line], line).toBeDefined();
+  // 八行同一种块、同一种字：每一行的字体、字号、颜色都一样
+  const looks = await ruleButtons.evaluateAll((els) =>
+    els.map((e) => {
+      const c = getComputedStyle(e);
+      return `${c.fontFamily}|${c.fontSize}|${c.color}|${c.fontWeight}|${c.lineHeight}`;
+    }),
+  );
+  expect(new Set(looks).size).toBe(1);
+  const { pair, ways } = reason(lines);
+  const strike = (i: number) => page.locator(`[data-testid="rb-rules"] button.rb-rule-text[data-line="${i}"]`).click();
+  const row = (i: number) => page.locator(`[data-testid="rb-rules"] .rb-rule[data-line="${i}"]`);
+  await strike(pair[0]);
+  await strike(pair[1]);
+  await expect(row(pair[0])).toHaveAttribute('data-struck', 'true');
+  await expect(row(pair[1])).toHaveAttribute('data-struck', 'true');
+  // 第三笔：红笔只够划两行（不出事、不划）
+  const third = [0, 1, 2].find((i) => !pair.includes(i))!;
+  await strike(third);
+  await expect(page.getByTestId('n4-folder-notice')).toHaveAttribute('data-notice', 'strikeLimit');
+  await expect(row(third)).toHaveAttribute('data-struck', 'false');
+  // 擦掉一行再划回来
+  await strike(pair[1]);
+  await expect(row(pair[1])).toHaveAttribute('data-struck', 'false');
+  await strike(pair[1]);
+  await expect(row(pair[1])).toHaveAttribute('data-struck', 'true');
+  await expectClean(page, 'zh-CN', 'night-shift');
+  await expectNoOverflow(page, 'rules-struck');
+  await shotAt(page, width, '11-rules-struck', 'rb-rules');
+
+  // 照开场位置按「执行」：隔音门没开 → #BE-23；倒带后把手与红笔原样
+  await closeDrawer(page, width);
+  const before = await root(page).getAttribute('data-handles');
+  await execute(page);
+  await expectEnding(page, width, 'BE-23', '12-be23');
+  await expect(root(page)).toHaveAttribute('data-handles', before!);
+  await expect(root(page)).toHaveAttribute('data-struck', [...pair].sort((a, b) => a - b).join(','));
+
+  // 中途切英文 + 科技馆看第 5 页：八行换成科技馆的英文，划线原样
+  await page.getByTestId('lang-switch').click();
+  await page.getByTestId('skin-switch').click();
+  await expect(root(page)).toHaveAttribute('data-skin', 'museum');
+  await page.waitForTimeout(500);
+  await page.getByTestId('n4-panel-book').click();
+  await expect(page.getByTestId('rb-rules')).toContainText('hut door');
+  await expect(row(pair[0])).toHaveAttribute('data-struck', 'true');
+  await expectClean(page, 'en', 'museum');
+  await expectNoOverflow(page, 'rules-en-museum');
+  await shotAt(page, width, '13-rules-en-museum', 'rb-rules');
+  await closeDrawer(page, width);
+  await expect(page.getByTestId('n4-execute')).toContainText('Execute');
+
+  // 切回中文深夜值班，按推出来的拉法之一交班
+  await page.getByTestId('skin-switch').click();
+  await page.getByTestId('lang-switch').click();
+  await expect(root(page)).toHaveAttribute('data-locale', 'zh-CN');
+  const way = ways[0]!;
+  await setHandles(page, way);
+  await execute(page);
+  await expect(root(page)).toHaveAttribute('data-status', 'cleared');
+  const finale = await root(page).getAttribute('data-finale');
+  expect(['seal', 'stairs']).toContain(finale);
+  await expect(page.getByTestId('n4-handoff')).toBeVisible();
+  await expect(page.getByTestId('n4-handoff')).toContainText(finale === 'seal' ? '已交班 · 封线' : '已交班 · 上楼');
+  await page.waitForTimeout(450); // 金章「啪」地落定再量
+  await expectClean(page, 'zh-CN', 'night-shift');
+  await expectNoOverflow(page, 'handoff');
+  await shotAt(page, width, '14-handoff', 'n4-panel');
+  // 登记表本班一行：认出打勾、签退写交班时刻
+  await page.getByTestId('n4-panel-book').click();
+  await folderBox.locator('.folder-btn[data-dir="next"]').click();
+  await expect(folderBox.locator('.paper')).toHaveAttribute('data-page-id', 'register');
+  const you = page.getByTestId('radio-register-you');
+  await expect(you.locator('.radio-register-known')).toHaveText('✓');
+  await expect(you.locator('.patrol-out')).toHaveText(/^\d\d:\d\d$/);
+  await expectNoOverflow(page, 'register');
+  await shotAt(page, width, '15-register', 'radio-register');
+  await expect(page.getByTestId('n4-archive')).toContainText('3/6');
+
   report.consoleErrors.push(...errors);
   expect(errors).toEqual([]);
 });
@@ -303,6 +463,23 @@ test('B5 英文 + 科技馆开机：点住听不清的那一格揭穿 #BE-21，�
   });
   await expect(page.getByTestId('n4-strip')).toHaveAttribute('data-rows', '1');
   await expect(page.getByTestId('n4-archive')).toContainText('1/6');
+
+  // WO-24：翻到守则第 4 页，018 留给 019 的纸条——五个方框字与对讲台同形
+  const folderBox = page.getByTestId('rulebook');
+  if (narrowView(width)) await folderBox.locator('.folder-handle').click();
+  for (let i = 0; i < 3; i++) await folderBox.locator('.folder-btn[data-dir="next"]').click();
+  await expect(folderBox.locator('.paper')).toHaveAttribute('data-page-id', 'oldway');
+  const marks = await page.locator('[data-testid="rb-example"] [data-glyph]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.glyph));
+  expect(marks).toEqual(['g3', 'g4', 'g1', 'g4', 'g2']);
+  await expect(page.getByTestId('rb-example')).toContainText('His secret count was 3');
+  // 没上电时第 5 页八行只是印着的字
+  await folderBox.locator('.folder-btn[data-dir="next"]').click();
+  await expect(page.getByTestId('rb-rules')).toHaveAttribute('data-live', 'false');
+  await expect(page.locator('[data-testid="rb-rules"] button')).toHaveCount(0);
+  await folderBox.locator('.folder-btn[data-dir="prev"]').click();
+  await expectClean(page, 'en', 'museum');
+  await expectNoOverflow(page, 'example-en-museum');
+  await shotAt(page, width, '16-example-en-museum', 'rb-example');
 
   report.consoleErrors.push(...errors);
   expect(errors).toEqual([]);
