@@ -312,7 +312,8 @@ test('终章「上楼」：#BE-22 两种演出、档案柜 · B5、写给 021 �
   await execute(page);
   await expectStamp(page, width, 'BE-22', '02-be22-neither', async () => {
     await expect(page.getByTestId('n4-scene')).toHaveAttribute('data-variant', 'neither');
-    await expect(page.locator('[data-testid="n4-scene"] .n4-scene-handle[data-still="true"]')).toHaveCount(2);
+    await expect(page.locator('[data-testid="n4-scene"] .n4-scene-handle[data-still="true"]')).toHaveCount(4);
+    await expect(page.locator('[data-testid="n4-scene"] .n4-scene-handle[data-key="true"]')).toHaveCount(2);
     await expect(page.locator('[data-testid="n4-scene"] .n4-scene-rule')).toHaveCount(2);
     await expect(page.locator('.ending-caption')).toHaveText('封线闸和应急梯门一起动了。两条守则在墙上打了起来，谁也不让谁。');
   });
@@ -378,7 +379,7 @@ test('终章「上楼」：#BE-22 两种演出、档案柜 · B5、写给 021 �
   await expect(fin(page)).toHaveAttribute('data-beat', '10');
   await expect(page.getByTestId('n4-fin-caption')).toHaveText('0 号机房还有夜班。守则里多了你的红笔。');
   await expect(page.getByTestId('printer-slip')).toBeVisible();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(1100); // 打印纸 0.9 秒吐出来
   await expectClean(page, 'zh-CN', 'night-shift');
   await expectNoOverflow(page, 'fin-end');
   await shot(page, width, '06-stairs-end');
@@ -471,7 +472,7 @@ test('英文 + 科技馆：按「Power Down」交班，终章走到收音机报�
   await expect(page.getByTestId('n4-fin-caption')).toHaveText('The underground museum never needs a night keeper again!');
   await expect(page.getByTestId('n4-fin-signout')).toHaveText(/^Keeper log · signed out: 019 (\d\d:\d\d) · 020 \1$/);
   await expect(page.getByTestId('n4-note')).toBeHidden();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(1100); // 打印纸 0.9 秒吐出来
   await expectClean(page, 'en', 'museum');
   await expectNoOverflow(page, 'fin-seal-end-en');
   await shot(page, width, '11-seal-end-en-museum');

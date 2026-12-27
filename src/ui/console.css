@@ -7381,6 +7381,7 @@ button.n4-handle:focus-visible {
 .n4-scene {
   width: min(320px, 86vw);
   min-height: 0;
+  margin-top: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7493,6 +7494,12 @@ button.n4-handle:focus-visible {
   animation: none;
 }
 
+/* 都不拉：封线闸与应急梯门纹丝不动（描一圈琥珀边） */
+.n4-scene-handle[data-key='true'] {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.35);
+}
+
 .n4-scene-handle .n4-handle-lever {
   height: 34px;
 }
@@ -7533,7 +7540,7 @@ button.n4-handle:focus-visible {
 .n4-scene-rule {
   display: block;
   height: 10px;
-  background: repeating-linear-gradient(90deg, rgba(243, 201, 192, 0.65) 0 18px, transparent 18px 24px);
+  background: repeating-linear-gradient(90deg, rgba(243, 201, 192, 0.4) 0 18px, transparent 18px 24px);
   animation: n4-handle-shake 0.14s linear 10;
 }
 
@@ -7635,7 +7642,7 @@ button.n4-handle:focus-visible {
   padding: 28px 16px;
   overflow-x: hidden;
   overflow-y: auto;
-  background: radial-gradient(ellipse at 50% 30%, rgba(26, 30, 24, 0.96), rgba(2, 3, 2, 0.99));
+  background: radial-gradient(ellipse at 50% 30%, #1a1e18, #020302) #020302;
   color: #e8e1cc;
   animation: n4-fin-in 0.6s ease-out both;
 }
@@ -7766,7 +7773,7 @@ button.n4-handle:focus-visible {
 .n4-fin-memo {
   grid-area: memo;
   justify-self: center;
-  width: min(360px, 100%);
+  width: min(300px, 100%);
   margin: 0;
   padding: 12px 16px;
   background: var(--paper, #e6d9b8);
@@ -7802,6 +7809,13 @@ button.n4-handle:focus-visible {
   line-height: 1.7;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+/* 最后一张卡：结束语放大 */
+.n4-finale[data-beat='10'] .n4-fin-caption {
+  color: #ffd59a;
+  font-size: 22px;
+  letter-spacing: 0.06em;
 }
 
 .n4-fin-signout {
@@ -7972,7 +7986,7 @@ button.n4-handle:focus-visible {
 }
 
 .s0[data-skin='museum'] .n4-finale {
-  background: radial-gradient(ellipse at 50% 30%, rgba(26, 38, 66, 0.96), rgba(6, 10, 22, 0.99));
+  background: radial-gradient(ellipse at 50% 30%, #1a2642, #060a16) #060a16;
 }
 
 .s0[data-skin='museum'] .n4-fin-row,

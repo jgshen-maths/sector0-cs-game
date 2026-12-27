@@ -410,8 +410,9 @@ function sceneNodes(scene: EndingScene, t: (key: TextKey) => string, cut: Channe
         const mini = el('span', 'n4-scene-handle');
         mini.dataset.handle = h;
         mini.dataset.on = String(face.on);
-        // 都不拉：封线闸与应急梯门纹丝不动；都拉：四只一起抖
-        mini.dataset.still = String(scene.variant === 'neither' && (h === 'seal' || h === 'stairs'));
+        // 都不拉：四只都不动，封线闸与应急梯门描边（纹丝不动），墙上两条守则自己抖；都拉：四只一起抖
+        mini.dataset.still = String(scene.variant === 'neither');
+        mini.dataset.key = String(scene.variant === 'neither' && (h === 'seal' || h === 'stairs'));
         const lever = el('i', 'n4-handle-lever');
         lever.setAttribute('aria-hidden', 'true');
         mini.append(lever, el('span', 'n4-scene-handle-name', t(`n4.handle.${h}` as TextKey)), el('span', 'n4-scene-handle-state', t(face.key)));
