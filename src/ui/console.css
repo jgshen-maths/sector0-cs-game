@@ -8273,7 +8273,16 @@ button.n4-handle:focus-visible {
   .n2-nudge,
   .n3-btn,
   .n4-btn,
-  .n2-slider {
+  .n2-slider,
+  /* WO-28：守则夹翻开后、复盘档案层、台面上后来才出现的按钮（总回归在 390 上逐页量出来的） */
+  .folder-btn,
+  .bench-swap,
+  .bench-switch,
+  .slip-tape,
+  .n2-tab,
+  .n2-row,
+  .probe-btn,
+  .debrief-close {
     min-height: 44px;
   }
 
