@@ -77,9 +77,9 @@ describe('楼层表与结局编号', () => {
     expect(all).toEqual(Array.from({ length: 24 }, (_, i) => `BE-${String(i + 1).padStart(2, '0')}`));
   });
 
-  it('第三夜封版（WO-20）：前三夜施工完成；第四夜是施工预览（WO-23）；新档仍要先交完 B2', () => {
-    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3']);
-    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-4']);
+  it('第四夜施工完成（WO-25）：四夜全部开放、不再有施工预览；新档仍要先交完 B2', () => {
+    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3', 'night-4']);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual([]);
     expect(canEnter(emptySave(), 'night-2')).toBe(false);
   });
 });
@@ -229,11 +229,11 @@ describe('楼层状态', () => {
     expect(floorStatus(emptySave(), 'night-3')).toBe('locked');
   });
 
-  it('第三夜交班后：B4 已交班，B5 线路检修中（第四夜还没施工完）', () => {
+  it('第三夜交班后：B4 已交班，B5 可接班（WO-25 第四夜施工完成）', () => {
     let s = withNight(withNight(emptySave(), 'night-1', { cleared: true, bestMs: 1 }), 'night-2', { cleared: true, bestMs: 2 });
     s = withNight(s, 'night-3', { cleared: true, bestMs: 3 });
-    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'cleared', 'cleared', 'building']);
-    expect(canEnter(s, 'night-4')).toBe(false);
+    expect(NIGHT_IDS.map((id) => floorStatus(s, id))).toEqual(['cleared', 'cleared', 'cleared', 'open']);
+    expect(canEnter(s, 'night-4')).toBe(true);
   });
 
   it('第四夜施工完成后（未来翻转 built），交过第三夜即可下 B5', () => {
@@ -375,7 +375,7 @@ describe('存储降级', () => {
 
 describe('大厅与离岗文本', () => {
   const HALL_KEYS = TEXT_KEYS.filter((k) => k.startsWith('hall.') || k.startsWith('console.exit'));
-  const PARAMS = { floor: 'B3', title: '第二夜', status: '可接班', clock: '07:42', count: 3, total: 24 };
+  const PARAMS = { floor: 'B3', title: '第二夜', status: '可接班', clock: '07:42', count: 3, total: 24, finales: '封线' };
 
   it('键齐全：每一夜都有楼层名与标题', () => {
     for (const id of NIGHT_IDS) {

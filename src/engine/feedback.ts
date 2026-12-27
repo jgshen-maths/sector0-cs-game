@@ -93,6 +93,30 @@ export const CUE_IDS = [
   'ending.BE-16',
   'ending.BE-17',
   'ending.BE-18',
+  // 第四夜 B5 对讲室（WO-25）：声音只跟着看得见的变化走，拨到哪一格、划哪一行、扳哪只把手都一样
+  'n4.ratchet',
+  'n4.talk',
+  'n4.expose',
+  'n4.link',
+  'n4.listen',
+  'n4.handle',
+  'n4.pen',
+  'n4.cover',
+  'n4.hiss',
+  'n4.whisper',
+  'n4.door',
+  'n4.lineOff',
+  'n4.pips',
+  'n4.steps',
+  'n4.paper',
+  'n4.write',
+  'n4.rulesShiver',
+  'ending.BE-19',
+  'ending.BE-20',
+  'ending.BE-21',
+  'ending.BE-22',
+  'ending.BE-23',
+  'ending.BE-24',
 ] as const;
 export type CueId = (typeof CUE_IDS)[number];
 
@@ -399,6 +423,90 @@ export const CUE_RECIPES: Readonly<Record<CueId, readonly SoundLayer[]>> = {
   ],
   // #BE-18：电键按下去，线路那头安静了一秒，然后慢慢回了一个字
   'ending.BE-18': [...sounder(120, 90), ...sounder(1350, 60), ...sounder(1650, 220), ...sounder(2120, 60)],
+
+  // ── 第四夜 B5 对讲室（WO-25）：对讲机、拨号盘、收台面板与终章 ──
+  // 拨号盘内圈转一格：棘轮「嗒」。拨到哪一格都是这一声（拨对了不另响）
+  'n4.ratchet': [noise('bandpass', 2900, 0, 20, 0.26, { q: 6 }), tone('square', 880, 0, 14, 0.05, { cutoff: 2600 })],
+  // 问一个数：按键一下，两路几乎同时回话（载波「嘀」一下，两路同一个音高）
+  'n4.talk': [
+    ...tick(0, 0.28),
+    tone('sine', 1320, 120, 70, 0.06),
+    noise('bandpass', 2200, 140, 420, 0.07, { toFreq: 1600, q: 0.9, attack: 30 }),
+  ],
+  // 拆穿成立：那一路「咔」地被掐断，只剩沙沙声
+  'n4.expose': [
+    noise('highpass', 2600, 0, 40, 0.34),
+    tone('sine', 120, 0, 160, 0.3, { toFreq: 60 }),
+    noise('bandpass', 2400, 160, 1100, 0.07, { q: 0.7, attack: 120 }),
+  ],
+  // 接通：一声「咔」，载波稳住、拖长
+  'n4.link': [...tick(0, 0.34), tone('sine', 660, 90, 1400, 0.07, { attack: 60 }), tone('sine', 990, 90, 1100, 0.03, { attack: 80 })],
+  // 「听」：耳机里一声轻咔，接着一小段载波
+  'n4.listen': [noise('highpass', 3600, 0, 16, 0.18), tone('sine', 520, 30, 260, 0.05, { attack: 40 })],
+  // 扳一只把手：铸铁把手落到另一头（四只把手、两个方向都是这一声）
+  'n4.handle': [
+    noise('bandpass', 1300, 0, 70, 0.24, { q: 3 }),
+    tone('square', 160, 0, 120, 0.12, { toFreq: 96, cutoff: 700 }),
+    ...tick(110, 0.2),
+  ],
+  // 红笔：划一道（擦掉也是这一声）
+  'n4.pen': [noise('bandpass', 3800, 0, 220, 0.12, { toFreq: 2600, q: 2.2, attack: 18 })],
+  // 掀开「执行」的护盖
+  'n4.cover': [noise('highpass', 2400, 0, 30, 0.24), tone('triangle', 420, 0, 90, 0.07, { toFreq: 300 })],
+  // 被拆穿那一路：一阵很轻的沙沙声
+  'n4.hiss': [noise('bandpass', 2400, 0, 1600, 0.05, { toFreq: 2000, q: 0.6, attack: 400 })],
+  // 沙沙声里一声很轻的「好」：两个元音般的低音，像有人隔着一层布学话
+  'n4.whisper': [
+    noise('bandpass', 2400, 0, 1500, 0.045, { toFreq: 2000, q: 0.6, attack: 380 }),
+    tone('triangle', 196, 620, 260, 0.05, { toFreq: 176, attack: 70 }),
+    tone('sine', 740, 620, 220, 0.025, { toFreq: 620, attack: 70 }),
+  ],
+  // 终章 · 隔音门「咔」地开了
+  'n4.door': [...thump(0, 0.36), noise('highpass', 2400, 40, 50, 0.3), tone('triangle', 92, 60, 900, 0.08, { toFreq: 70, attack: 120 })],
+  // 终章 · 一条线暗下去：继电器落开，嗡声往下沉
+  'n4.lineOff': [...tick(0, 0.26), tone('sawtooth', 100, 30, 700, 0.06, { toFreq: 40, cutoff: 300 })],
+  // 终章 · 收音机报时：五短一长（收音机不接机房的线，音色更暖）
+  'n4.pips': [...[0, 260, 520, 780, 1040].map((at) => tone('sine', 1000, at, 100, 0.09)), tone('sine', 1000, 1300, 520, 0.1)],
+  // 终章 · 两个人的脚步，一级一级往上
+  'n4.steps': [0, 300, 600, 900, 1200, 1500].flatMap((at, i) => [
+    tone('sine', i % 2 ? 92 : 104, at, 110, 0.16, { toFreq: 60 }),
+    noise('lowpass', 500, at, 70, 0.1),
+  ]),
+  // 终章 · 便签被撕下、翻到背面
+  'n4.paper': [noise('bandpass', 2800, 0, 260, 0.16, { toFreq: 1600, q: 1.4, attack: 10 }), noise('bandpass', 1400, 420, 160, 0.08, { q: 1 })],
+  // 终章 · 用红笔写一个方框字
+  'n4.write': [noise('bandpass', 4200, 0, 140, 0.1, { toFreq: 3000, q: 2.4, attack: 14 }), noise('bandpass', 3600, 170, 90, 0.08, { q: 2.4 })],
+  // #BE-22（都不拉）：把手纹丝不动，墙上两条守则的字自己抖起来——一阵纸在抖的细碎声
+  'n4.rulesShiver': Array.from({ length: 10 }, (_, i) => noise('bandpass', 3000 + (i % 3) * 400, 200 + i * 120, 60, 0.08)),
+
+  // 第四夜 6 个结局的专属一层（演出见 specs/night-04.md §4）
+  // #BE-19：线路那头安静一秒，沙沙声里有人学着你的口气说话
+  'ending.BE-19': [
+    noise('bandpass', 2400, 1200, 1500, 0.05, { q: 0.6, attack: 300 }),
+    tone('triangle', 220, 1500, 240, 0.05, { toFreq: 200, attack: 60 }),
+    tone('triangle', 247, 1850, 300, 0.05, { toFreq: 210, attack: 60 }),
+  ],
+  // #BE-20：两路回了一模一样的一句——同一个音同时响两遍，叠成一声
+  'ending.BE-20': [
+    tone('sine', 1320, 300, 180, 0.07),
+    tone('sine', 1320, 300, 180, 0.07),
+    noise('bandpass', 2200, 500, 900, 0.06, { q: 0.8, attack: 60 }),
+  ],
+  // #BE-21：被指着的那一路「咔」地断了，另一路还在说话
+  'ending.BE-21': [
+    noise('highpass', 2600, 200, 40, 0.34),
+    tone('sine', 120, 200, 200, 0.3, { toFreq: 50 }),
+    tone('triangle', 260, 900, 900, 0.05, { toFreq: 240, attack: 120 }),
+  ],
+  // #BE-22（都拉）：应急梯门「砰」地撞上，封线闸弹回去，四只把手一起抖
+  'ending.BE-22': [...thump(200, 0.4), ...tick(420, 0.3), ...crackle([600, 680, 760, 840, 920, 1000], 0.14)],
+  // #BE-23：隔音门那边的敲门声越来越远
+  'ending.BE-23': [...thump(300, 0.3), ...thump(900, 0.2), ...thump(1500, 0.12), ...thump(2100, 0.06)],
+  // #BE-24：楼梯间的灯一盏一盏亮上去，后面多了一串跟着的脚步声
+  'ending.BE-24': [
+    ...[200, 560, 920, 1280].flatMap((at) => tick(at, 0.18)),
+    ...[400, 760, 1120, 1480, 1840].map((at) => tone('sine', 88, at, 120, 0.12, { toFreq: 56 })),
+  ],
 };
 
 /** 一个声音从触发到完全消失的时长（毫秒）。 */
@@ -540,7 +648,17 @@ export type DebriefSectionId =
   | 'checksum'
   | 'parity'
   | 'lanes'
-  | 'notes';
+  | 'notes'
+  // 第四夜九节（WO-25，见 `night4Feedback.ts`；第十节「本班归档」走 lessons）
+  | 'voice'
+  | 'oldway'
+  | 'countersign'
+  | 'fresh'
+  | 'recording'
+  | 'mutual'
+  | 'paper'
+  | 'forged'
+  | 'ways';
 
 /** 第三夜：一段纸带的孔格小图（修之前的样子），单数的那一行、那一列描红，交叉点就是修过的孔。 */
 export interface DebriefGrid {
@@ -570,6 +688,16 @@ export interface DebriefSection {
   readonly lines?: readonly string[];
   /** 第三夜：你修过的那一段孔格。 */
   readonly grid?: DebriefGrid;
+  /** 第四夜：交接本上那五个方框字（字形序号）与它们对出来的数。 */
+  readonly glyphs?: DebriefGlyphs;
+}
+
+/** 第四夜：方框字一行（字形由 UI 画），下面写对出来的数。 */
+export interface DebriefGlyphs {
+  readonly glyphs: readonly number[];
+  readonly digits: readonly number[];
+  /** 读屏用的一句话。 */
+  readonly label: string;
 }
 
 export interface DebriefLesson {

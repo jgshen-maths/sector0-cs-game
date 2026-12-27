@@ -24,6 +24,8 @@ import {
   night3Result,
   night4Collected,
   night4Result,
+  recordFinale,
+  recordNote,
   nightSearch,
   parseRoute,
   recordNight,
@@ -156,15 +158,20 @@ function mountB4(host: HTMLElement, seed: string): void {
   });
 }
 
-/** 第四夜 B5 对讲室（WO-23 施工预览）：出事入柜经 `night4Result` 写进存档；另写语言 / 氛围 / 收音机偏好。 */
+/**
+ * 第四夜 B5 对讲室（WO-25 起从大厅开放）：出事入柜与交班经 `night4Result` 写进存档；交班走的拉法与「上楼」时
+ * 留给 021 的纸条经 `recordFinale` / `recordNote` 记进存档（大厅 B5 与电梯厅便签处读它）；另写语言 / 氛围 /
+ * 收音机 / 扬声器偏好（静音偏好四夜共用）。
+ */
 function mountB5(host: HTMLElement, seed: string): void {
   let lastSkin = skin;
   mountNight4(host, createNight4(seed), {
     skin,
     locale,
     bgm,
+    muted: save.muted,
     onPrefs: (p) => {
-      let next = setMusicPref(save, p.music);
+      let next = setMutedPref(setMusicPref(save, p.music), p.muted);
       if (p.locale !== locale) next = setLocalePref(next, p.locale);
       if (p.skin !== lastSkin) next = setSkinPref(next, p.skin);
       lastSkin = p.skin;
@@ -172,7 +179,12 @@ function mountB5(host: HTMLElement, seed: string): void {
       saveIfChanged(next);
     },
     collected: night4Collected(save),
-    onSave: (r) => saveIfChanged(recordNight(save, 'night-4', night4Result(r.collected, r.cleared, r.usedMs))),
+    onSave: (r) => {
+      let next = recordNight(save, 'night-4', night4Result(r.collected, r.cleared, r.usedMs));
+      if (r.finale) next = recordFinale(next, r.finale);
+      if (r.note) next = recordNote(next, r.note);
+      saveIfChanged(next);
+    },
     onExit: () => go(hallSearch(window.location.search)),
   });
 }

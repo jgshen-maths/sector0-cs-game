@@ -2,7 +2,7 @@
  * WO-20 · 第三夜封版整夜回归（两种语言 × 两种皮肤都完整交一遍班）：
  * ① 中文：存档里交过 B2、B3 → 大厅 B4「可接班」→ 坐电梯下 B4 → 深夜值班撞一次 #BE-18 → 理完第一份 →
  *    第二份理到一半（手上一张、夹子里一张、修孔台拉着）拨到科技馆，现场逐项不变 → 盖章演出中拨杆不响应 →
- *    科技馆下交班 → 交班卡与复盘档案（档案柜在册含 #BE-18）→ 回电梯厅：B4 盖章、B5 正在布展、存档记住 →
+ *    科技馆下交班 → 交班卡与复盘档案（档案柜在册含 #BE-18）→ 回电梯厅：B4 盖章、B5 可以下了（WO-25）、存档记住 →
  *    再下 B4：档案柜开局就有 #BE-18，再撞一次写「已在柜中」。
  * ② 英文：`?lang=en&skin=museum` 从大厅下 B4 → 中途拨回深夜值班，纸条随语言来回重画（WO-19 意见 1）→
  *    交班、复盘档案 → 全程 0 汉字、0 术语 → 回电梯厅 B4 交班、存档氛围改为深夜值班。
@@ -436,16 +436,14 @@ test('中文整夜：大厅下 B4 → 深夜值班出事 → 理到一半拨到�
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
 
-  // 回电梯厅：B4 盖「已完成」，B5 正在布展；存档记住交班、档案与最后拨到的氛围
+  // 回电梯厅：B4 盖「已完成」，B5 可以出发（WO-25）；存档记住交班、档案与最后拨到的氛围
   await page.getByTestId('exit').click();
   await page.getByTestId('hall').waitFor();
   await expect(page.getByTestId('hall')).toHaveAttribute('data-skin', 'museum');
   await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'cleared');
   await expect(page.getByTestId('floor-3').locator('.floor-state')).toContainText('已完成 · 最快');
   await expect(page.getByTestId('floor-3').locator('.floor-stamp')).toBeVisible();
-  await expect(page.getByTestId('floor-4')).toHaveAttribute('data-status', 'building');
-  await page.getByTestId('floor-4').click();
-  await expect(page.getByTestId('lift-status')).toContainText('正在布展');
+  await expect(page.getByTestId('floor-4')).toHaveAttribute('data-status', 'open'); // WO-25：B5 可以下了
   saved = await readSave(page);
   expect(saved.skin).toBe('museum');
   expect(saved.nights['night-3']).toMatchObject({ cleared: true, collected: ['BE-18'] });
@@ -556,9 +554,7 @@ test('英文整夜：科技馆开局下 B4 → 中途拨回深夜值班（纸条
   await expect(page.getByTestId('hall')).toHaveAttribute('data-skin', 'night-shift');
   await expect(page.getByTestId('floor-3')).toHaveAttribute('data-status', 'cleared');
   await expect(page.getByTestId('floor-3').locator('.floor-state')).toContainText('Shift handed over · best');
-  await expect(page.getByTestId('floor-4')).toHaveAttribute('data-status', 'building');
-  await page.getByTestId('floor-4').click();
-  await expect(page.getByTestId('lift-status')).toContainText('wiring under repair');
+  await expect(page.getByTestId('floor-4')).toHaveAttribute('data-status', 'open'); // WO-25：B5 可以下了
   const hallText = (await page.getByTestId('hall').innerText()).replaceAll('中文', '');
   expect(hallText.match(CJK)?.[0] ?? null, hallText.slice(0, 300)).toBeNull();
   const saved = await readSave(page);

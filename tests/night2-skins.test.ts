@@ -131,9 +131,9 @@ describe('第二夜文本：中途拨氛围不丢数字、不串台', () => {
 });
 
 describe('第二夜封版：B3 从大厅开放', () => {
-  it('前三夜施工完成（WO-20 第三夜封版），只有第四夜是施工预览（WO-23）', () => {
-    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3']);
-    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-4']);
+  it('四夜全部施工完成（WO-25 第四夜施工完成），不再有施工预览', () => {
+    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3', 'night-4']);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual([]);
     expect(parseRoute('?night=2')).toEqual({ view: 'night', night: 'night-2' });
   });
 

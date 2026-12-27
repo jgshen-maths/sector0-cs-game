@@ -7372,3 +7372,702 @@ button.n4-handle:focus-visible {
     padding-bottom: 60vh;
   }
 }
+
+/* ───────────── 第四夜 WO-25：盖章层小场景、终章、档案柜 · B5 ───────────── */
+.n4-archive {
+  cursor: pointer;
+}
+
+.n4-scene {
+  width: min(320px, 86vw);
+  min-height: 0;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.n4-scene:empty {
+  display: none;
+}
+
+.n4-scene-waves {
+  position: relative;
+  width: 100%;
+  height: 40px;
+}
+
+.n4-scene-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 40px;
+  color: #f3c9c0;
+  animation: n4-wave-creep 2.4s ease-out both;
+}
+
+.n4-scene-wave .n4-wave-line {
+  stroke: currentColor;
+}
+
+.n4-scene-wave-2 {
+  animation: n4-wave-merge 1.6s ease-out 0.3s both;
+  opacity: 0.6;
+}
+
+@keyframes n4-wave-creep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes n4-wave-merge {
+  from {
+    transform: translateY(-14px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.n4-scene-lamps {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+}
+
+.n4-scene-lamp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f3c9c0;
+  font-size: 13px;
+}
+
+.n4-scene-lamp i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #6bd38a;
+  box-shadow: 0 0 10px rgba(107, 211, 138, 0.7);
+}
+
+.n4-scene-lamp[data-on='false'] i {
+  animation: n4-lamp-cut 0.5s steps(1) 0.4s both;
+}
+
+@keyframes n4-lamp-cut {
+  from {
+    background: #6bd38a;
+  }
+  to {
+    background: #1b1f1c;
+    box-shadow: none;
+  }
+}
+
+.n4-scene-handles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.n4-scene-handle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 1px solid rgba(255, 77, 58, 0.45);
+  background: rgba(10, 4, 3, 0.6);
+  color: #f3c9c0;
+  animation: n4-handle-shake 0.18s linear 6;
+}
+
+.n4-scene-handle[data-still='true'] {
+  animation: none;
+}
+
+/* 都不拉：封线闸与应急梯门纹丝不动（描一圈琥珀边） */
+.n4-scene-handle[data-key='true'] {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.35);
+}
+
+.n4-scene-handle .n4-handle-lever {
+  height: 34px;
+}
+
+.n4-scene-handle-name,
+.n4-scene-handle-state {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.n4-scene-handle-state {
+  color: var(--amber);
+}
+
+@keyframes n4-handle-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px) rotate(-2deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(2deg);
+  }
+}
+
+.n4-scene-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.n4-scene-rule {
+  display: block;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, rgba(243, 201, 192, 0.4) 0 18px, transparent 18px 24px);
+  animation: n4-handle-shake 0.14s linear 10;
+}
+
+.n4-scene-door {
+  position: relative;
+  width: 70px;
+  height: 92px;
+  border: 3px solid rgba(243, 201, 192, 0.6);
+  background: rgba(10, 4, 3, 0.7);
+}
+
+.n4-scene-ring {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid rgba(243, 201, 192, 0.8);
+  border-radius: 50%;
+  opacity: 0;
+  animation: n4-knock-ring 0.9s ease-out both;
+}
+
+.n4-scene-ring:nth-child(2) {
+  animation-delay: 0.6s;
+  animation-name: n4-knock-ring-2;
+}
+
+.n4-scene-ring:nth-child(3) {
+  animation-delay: 1.2s;
+  animation-name: n4-knock-ring-3;
+}
+
+@keyframes n4-knock-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes n4-knock-ring-2 {
+  from {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes n4-knock-ring-3 {
+  from {
+    opacity: 0.25;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.n4-scene-stairs {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 70px;
+}
+
+.n4-scene-step {
+  display: block;
+  width: 30px;
+  height: calc(14px + var(--k) * 12px);
+  background: #1b120f;
+  border-top: 3px solid #3a2a24;
+  animation: n4-step-lit 0.3s steps(1) calc(0.3s + var(--k) * 0.36s) both;
+}
+
+@keyframes n4-step-lit {
+  to {
+    border-top-color: #ffd59a;
+    box-shadow: 0 -6px 12px rgba(255, 213, 154, 0.35);
+  }
+}
+
+/* 终章层 */
+.n4-finale {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 28px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 30%, #1a1e18, #020302) #020302;
+  color: #e8e1cc;
+  animation: n4-fin-in 0.6s ease-out both;
+}
+
+@keyframes n4-fin-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.n4-finale[hidden] {
+  display: none;
+}
+
+.n4-fin-panel {
+  width: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  outline: none;
+}
+
+.n4-fin-title {
+  margin: 0;
+  color: #ffd59a;
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.n4-fin-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  grid-template-areas:
+    'rows figure'
+    'memo memo';
+  gap: 14px 18px;
+  align-items: center;
+}
+
+.n4-fin-rows {
+  grid-area: rows;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.n4-fin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 213, 154, 0.35);
+  background: rgba(255, 213, 154, 0.06);
+  transition:
+    opacity 0.6s,
+    filter 0.6s,
+    border-color 0.6s;
+}
+
+.n4-fin-row-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.n4-fin-lamp {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffd59a;
+  box-shadow: 0 0 10px rgba(255, 213, 154, 0.8);
+  transition:
+    background 0.4s,
+    box-shadow 0.4s;
+}
+
+.n4-fin-row[data-dark='true'] {
+  opacity: 0.35;
+  border-color: rgba(255, 213, 154, 0.1);
+  filter: grayscale(1);
+}
+
+.n4-fin-row[data-dark='true'] .n4-fin-lamp {
+  background: #1f201c;
+  box-shadow: none;
+}
+
+.n4-fin-figure {
+  grid-area: figure;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 1.2s ease-out,
+    transform 1.2s ease-out;
+}
+
+.n4-fin-figure[data-shown='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+.n4-fin-person {
+  width: 80px;
+  height: 160px;
+}
+
+.n4-fin-body {
+  fill: #050605;
+  stroke: rgba(255, 213, 154, 0.45);
+  stroke-width: 1.2;
+}
+
+.n4-fin-pen {
+  stroke: var(--red-ink, #c8302a);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.n4-fin-memo {
+  grid-area: memo;
+  justify-self: center;
+  width: min(300px, 100%);
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--paper, #e6d9b8);
+  color: var(--paper-ink, #2a241a);
+  transform: rotate(-2deg);
+  transition: transform 0.9s ease-in-out;
+}
+
+.n4-fin-memo[hidden] {
+  display: none;
+}
+
+.n4-fin-memo[data-flipped='true'] {
+  transform: rotate(4deg) scaleX(-1);
+  color: transparent;
+}
+
+.n4-fin-memo-text {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.n4-fin-memo-by {
+  font-size: 12px;
+  text-align: right;
+}
+
+.n4-fin-caption {
+  min-height: 3.4em;
+  margin: 0;
+  color: #f4ecd4;
+  font-size: 17px;
+  line-height: 1.7;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* 最后一张卡：结束语放大 */
+.n4-finale[data-beat='10'] .n4-fin-caption {
+  color: #ffd59a;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+
+.n4-fin-signout {
+  margin: 0;
+  color: var(--amber);
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.n4-fin-signout[hidden],
+.n4-fin-note[hidden],
+.n4-fin-foot[hidden] {
+  display: none;
+}
+
+.n4-fin-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgba(255, 213, 154, 0.35);
+  background: rgba(255, 213, 154, 0.05);
+}
+
+.n4-fin-note-title {
+  margin: 0;
+  color: #ffd59a;
+  font-size: 16px;
+}
+
+.n4-fin-note-plain,
+.n4-fin-note-hint,
+.n4-fin-note-pinned {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.n4-fin-note-hint {
+  color: #cfc6ad;
+}
+
+.n4-fin-note-pinned {
+  color: #a9e3b7;
+}
+
+.n4-fin-note-pinned[hidden] {
+  display: none;
+}
+
+.n4-fin-note-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.n4-fin-note-n {
+  min-width: 10em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.n4-fin-note-legend {
+  width: min(420px, 100%);
+}
+
+.n4-fin-note-slots {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--paper, #e6d9b8);
+  transform: rotate(-1deg);
+}
+
+.n4-fin-note-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--paper-ink, #2a241a);
+}
+
+.n4-fin-note-digit {
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+.n4-fin-note-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px dashed rgba(42, 36, 26, 0.35);
+}
+
+.n4-fin-note-slot[data-written='true'] .n4-fin-note-mark {
+  border-color: transparent;
+  color: var(--red-ink, #c8302a);
+}
+
+.n4-fin-note-mark .n4-glyph {
+  width: 32px;
+  height: 32px;
+  color: var(--red-ink, #c8302a);
+}
+
+.n4-fin-note-write[hidden],
+.n4-fin-note-pin[hidden],
+.n4-handoff-again[hidden] {
+  display: none;
+}
+
+.n4-fin-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.n4-fin-printer {
+  position: static;
+}
+
+.n4-fin-close {
+  padding: 10px 16px;
+}
+
+.n4-handoff-again {
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .n4-finale {
+    padding: 18px 12px;
+  }
+
+  .n4-fin-stage {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+
+  .n4-fin-person {
+    width: 56px;
+    height: 112px;
+  }
+
+  .n4-fin-caption {
+    font-size: 15px;
+  }
+
+  .n4-fin-note-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .n4-fin-note-mark .n4-glyph {
+    width: 26px;
+    height: 26px;
+  }
+
+  .n4-fin-note-n {
+    min-width: 0;
+  }
+}
+
+.s0[data-skin='museum'] .n4-finale {
+  background: radial-gradient(ellipse at 50% 30%, #1a2642, #060a16) #060a16;
+}
+
+.s0[data-skin='museum'] .n4-fin-row,
+.s0[data-skin='museum'] .n4-fin-note {
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n4-scene-wave,
+  .n4-scene-wave-2,
+  .n4-scene-handle,
+  .n4-scene-rule,
+  .n4-scene-ring,
+  .n4-scene-step,
+  .n4-scene-lamp[data-on='false'] i,
+  .n4-finale {
+    animation: none;
+  }
+
+  .n4-scene-ring {
+    opacity: 0.4;
+  }
+
+  .n4-fin-row,
+  .n4-fin-figure,
+  .n4-fin-memo {
+    transition: none;
+  }
+}
+
+/* 复盘档案 #04 第二节：五个方框字（WO-25） */
+.debrief-glyphs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.debrief-glyph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 181, 71, 0.4);
+}
+
+.debrief-glyph-mark {
+  width: 30px;
+  height: 30px;
+  color: var(--amber);
+}
+
+.debrief-glyph small {
+  color: var(--amber);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 大厅：B5 交班走的拉法、电梯厅便签换成给 021 的纸条（WO-25） */
+.hall-finale {
+  margin: 10px 0 0;
+  color: #ffd59a;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.hall-finale[hidden],
+.hall-note-marks[hidden] {
+  display: none;
+}
+
+.hall-note-marks {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.hall-note-mark {
+  width: 28px;
+  height: 28px;
+  color: #b3261e;
+}

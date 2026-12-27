@@ -10,6 +10,7 @@
 import { formatClock, nextLocale, resolveText, type GameState, type Locale, type NightId, type Skin, type TextKey } from '../engine/gameState';
 import type { BgmPlayer } from './bgm';
 import { createLangSwitch, createMusicButton } from './toolbar';
+import { glyphNode } from './glyphs';
 import {
   ENDINGS_PER_NIGHT,
   NIGHTS,
@@ -147,10 +148,12 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
     floors.append(li);
     return btn;
   });
+  const finaleLine = el('p', 'hall-finale');
+  finaleLine.dataset.testid = 'hall-finale';
   const liftStatus = el('p', 'lift-status');
   liftStatus.dataset.testid = 'lift-status';
   liftStatus.setAttribute('role', 'status');
-  lift.append(liftTitle, liftHint, floors, liftStatus);
+  lift.append(liftTitle, liftHint, floors, finaleLine, liftStatus);
 
   // ── 档案柜总表 + 便签 + 撕档 ──
   const side = el('aside', 'hall-side');
@@ -171,8 +174,15 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
   });
   tally.append(tallyText, tallyRows);
 
+  // 电梯厅墙上的便签：019 的「一层一层下。别跳层。」；走过「上楼」并贴好纸条后，换成你留给 021 的那一张（WO-25）
   const note = el('figure', 'hall-note');
-  note.append(el('blockquote', 'ink-note', t('hall.note')), el('figcaption', 'hall-note-by', t('hall.note.by')));
+  note.dataset.testid = 'hall-note';
+  const noteText = el('blockquote', 'ink-note');
+  const noteBy = el('figcaption', 'hall-note-by');
+  const noteMarks = el('p', 'hall-note-marks');
+  noteMarks.dataset.testid = 'hall-note-marks';
+  noteMarks.setAttribute('role', 'img');
+  note.append(noteText, noteMarks, noteBy);
 
   const reset = el('button', 'hall-reset');
   reset.type = 'button';
@@ -216,8 +226,24 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
       label.textContent = t('hall.tally.floor', { floor: floorBadge(id), count, total: ENDINGS_PER_NIGHT });
       [...lamps.children].forEach((lamp, k) => lamp.classList.toggle('lit', k < count));
     });
+    paintNote();
     paintReset();
     paintTools();
+  }
+
+  function paintNote(): void {
+    const mine = save.epilogue.note;
+    note.dataset.by = mine ? '020' : '019';
+    noteText.textContent = mine ? t('hall.note021') : t('hall.note');
+    noteBy.textContent = mine ? t('hall.note021.by') : t('hall.note.by');
+    noteMarks.hidden = !mine;
+    noteMarks.replaceChildren(...(mine ? mine.glyphs.map((g) => glyphNode(g, 'n4-glyph hall-note-mark')) : []));
+    if (mine) noteMarks.setAttribute('aria-label', t('hall.note021'));
+    const finales = save.epilogue.finales;
+    finaleLine.hidden = finales.length === 0;
+    finaleLine.textContent = finales.length
+      ? t('hall.finale', { finales: finales.map((f) => t(`n4.finale.${f}` as TextKey)).join(t('hall.finale.join')) })
+      : '';
   }
 
   let confirmReset = false;

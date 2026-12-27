@@ -233,6 +233,21 @@ async function execute(page: Page): Promise<void> {
   await page.getByTestId('n4-execute').click();
 }
 
+/** 终章（WO-25）：等它升起、走到最后一拍（上楼先写纸条、贴好），按「回到对讲台」。 */
+async function finishFinale(page: Page, finale: string): Promise<void> {
+  const layer = page.getByTestId('n4-finale');
+  await expect(layer).toBeVisible({ timeout: 6000 });
+  if (finale === 'stairs') {
+    await expect(page.getByTestId('n4-note-write')).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId('n4-note-write').click();
+    await expect(page.getByTestId('n4-note-pin')).toBeVisible({ timeout: 5000 });
+    await page.getByTestId('n4-note-pin').click();
+  }
+  await expect(page.getByTestId('n4-finale-close')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('n4-finale-close').click();
+  await expect(layer).toBeHidden();
+}
+
 async function shotAt(page: Page, width: number, name: string, testid: string): Promise<void> {
   await page.getByTestId(testid).scrollIntoViewIfNeeded();
   await page.waitForTimeout(250);
@@ -424,7 +439,10 @@ test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认�
   expect(['seal', 'stairs']).toContain(finale);
   await expect(page.getByTestId('n4-handoff')).toBeVisible();
   await expect(page.getByTestId('n4-handoff')).toContainText(finale === 'seal' ? '已交班 · 封线' : '已交班 · 上楼');
-  await page.waitForTimeout(450); // 金章「啪」地落定再量
+  // WO-25：金章落定后升起终章，走完（上楼要先写好给 021 的纸条）再回到对讲台，再量面板（金章与「再看一遍终章」）
+  await finishFinale(page, finale!);
+  await expect(page.getByTestId('n4-finale-again')).toBeVisible();
+  await page.waitForTimeout(450);
   await expectClean(page, 'zh-CN', 'night-shift');
   await expectNoOverflow(page, 'handoff');
   await shotAt(page, width, '14-handoff', 'n4-panel');

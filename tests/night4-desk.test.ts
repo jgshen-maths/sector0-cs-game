@@ -331,7 +331,11 @@ describe('源码纪律', () => {
       const plain = new RegExp(`(?<![A-Za-z0-9])${fn.replace('(', '\\(')}`);
       expect(plain.test(code), fn).toBe(false);
     }
-    expect(code).not.toMatch(/createSoundDeck|deck\.play/);
+    // WO-25：扬声器只有一个出口 sound()，声音只从 deriveNight4Cues（看得见的变化）、终章节拍表、
+    // 沙沙声定时与几个纯机械动作（护盖、抽屉、打印纸、写字、贴纸条、纸条格数）来
+    expect(code.match(/deck\.play\(/g)?.length ?? 0).toBe(1);
+    const literal = [...code.matchAll(/sound\('([\w.-]+)'\)/g)].map((m) => m[1]).sort();
+    expect([...new Set(literal)]).toEqual(['drawer', 'n4.cover', 'n4.paper', 'n4.ratchet', 'n4.write', 'printer']);
   });
 });
 
