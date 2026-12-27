@@ -3,6 +3,60 @@
   "consoleErrors": [],
   "overflow": [
     {
+      "step": "ending-BE-22-01-be22-both",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-22-02-be22-neither",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "wall",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-door",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-note",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-end",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "debrief",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "back-to-desk",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-note",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
       "step": "ending-BE-23-09-be23-en-museum",
       "scrollWidth": 390,
       "clientWidth": 390,
@@ -19,14 +73,31 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "offenders": []
+    },
+    {
+      "step": "debrief-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
     }
   ],
   "screenshots": [
+    ".duet/screenshots/WO-25/390-fin-01-be22-both.png",
+    ".duet/screenshots/WO-25/390-fin-02-be22-neither.png",
+    ".duet/screenshots/WO-25/390-fin-03-wall.png",
+    ".duet/screenshots/WO-25/390-fin-04-stairs-door.png",
+    ".duet/screenshots/WO-25/390-fin-05-stairs-note.png",
+    ".duet/screenshots/WO-25/390-fin-06-stairs-end.png",
+    ".duet/screenshots/WO-25/390-fin-07-debrief-top.png",
+    ".duet/screenshots/WO-25/390-fin-08-hall-note.png",
     ".duet/screenshots/WO-25/390-fin-09-be23-en-museum.png",
     ".duet/screenshots/WO-25/390-fin-10-seal-dark-en-museum.png",
-    ".duet/screenshots/WO-25/390-fin-11-seal-end-en-museum.png"
+    ".duet/screenshots/WO-25/390-fin-11-seal-end-en-museum.png",
+    ".duet/screenshots/WO-25/390-fin-12-debrief-en-museum.png"
   ],
   "endings": [
+    "BE-22",
+    "BE-22",
     "BE-23"
   ]
 }
