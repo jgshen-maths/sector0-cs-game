@@ -1,0 +1,32 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "ending-BE-23-09-be23-en-museum",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "fin-seal-dark-en",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "fin-seal-end-en",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-25/1440-fin-09-be23-en-museum.png",
+    ".duet/screenshots/WO-25/1440-fin-10-seal-dark-en-museum.png",
+    ".duet/screenshots/WO-25/1440-fin-11-seal-end-en-museum.png"
+  ],
+  "endings": [
+    "BE-23"
+  ]
+}

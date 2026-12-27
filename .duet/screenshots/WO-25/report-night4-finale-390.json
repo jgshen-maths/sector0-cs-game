@@ -1,0 +1,32 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "ending-BE-23-09-be23-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-seal-dark-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-seal-end-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-25/390-fin-09-be23-en-museum.png",
+    ".duet/screenshots/WO-25/390-fin-10-seal-dark-en-museum.png",
+    ".duet/screenshots/WO-25/390-fin-11-seal-end-en-museum.png"
+  ],
+  "endings": [
+    "BE-23"
+  ]
+}
