@@ -388,7 +388,7 @@ test('终章「上楼」：#BE-22 两种演出、档案柜 · B5、写给 021 �
   const sheet = page.getByTestId('debrief');
   await expect(sheet).toBeVisible();
   await expect(sheet.locator('.debrief-title')).toHaveText('异常复盘档案 #04');
-  await expect(sheet.locator('.debrief-part')).toHaveCount(9);
+  await expect(sheet.locator('.debrief-part')).toHaveCount(10); // 九节 + 本班归档
   await expect(sheet.locator('[data-testid="debrief-glyphs"] .debrief-glyph')).toHaveCount(5);
   await expect(sheet).toContainText('凯撒移位密码');
   await expect(sheet).toContainText('全文完 · 交给 021 · 待接班');
@@ -479,7 +479,7 @@ test('英文 + 科技馆：按「Power Down」交班，终章走到收音机报�
   await page.getByTestId('printer-slip').click();
   const sheet = page.getByTestId('debrief');
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator('.debrief-part')).toHaveCount(9);
+  await expect(sheet.locator('.debrief-part')).toHaveCount(10); // 九节 + 本班归档
   await expect(sheet).toContainText('Caesar shift cipher');
   await expect(sheet).toContainText('The end · the underground museum powered down');
   const text = (await sheet.innerText()).replaceAll('中文', '');

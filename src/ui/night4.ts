@@ -380,7 +380,7 @@ function silhouette(): SVGSVGElement {
 const SCENE_WAVE: readonly number[] = [0.3, 0.6, 0.85, 0.5, 0.95, 0.4, 0.7, 0.55, 0.9, 0.35, 0.65, 0.45, 0.8, 0.3];
 
 /** 盖章层里的小场景：只照出事那一刻的把手位置与结局编号画，不读哪两行被改。 */
-function sceneNodes(scene: EndingScene, t: (key: TextKey) => string): HTMLElement[] {
+function sceneNodes(scene: EndingScene, t: (key: TextKey) => string, cut: ChannelId | null = null): HTMLElement[] {
   const lamp = (on: boolean, label: string) => {
     const box = el('span', 'n4-scene-lamp');
     box.dataset.on = String(on);
@@ -399,7 +399,8 @@ function sceneNodes(scene: EndingScene, t: (key: TextKey) => string): HTMLElemen
     }
     case 'BE-21': {
       const box = el('div', 'n4-scene-lamps');
-      box.append(lamp(false, t('n4.ch.ch1')), lamp(true, t('n4.ch.ch2')));
+      // 被指着的那一路「咔」地断了，另一路还亮着
+      box.append(...CHANNELS.map((ch) => lamp(ch !== (cut ?? 'ch1'), t(`n4.ch.${ch}` as TextKey))));
       return [box];
     }
     case 'BE-22': {
@@ -1096,7 +1097,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
       sceneBox.dataset.variant = scene?.variant ?? '';
       endingLayer.dataset.variant = scene?.variant ?? '';
       sceneBox.setAttribute('aria-label', scene ? t(`n4.scene.${scene.id}${scene.variant ? `.${scene.variant}` : ''}` as TextKey) : '');
-      sceneBox.replaceChildren(...(scene ? sceneNodes(scene, t) : []));
+      sceneBox.replaceChildren(...(scene ? sceneNodes(scene, t, ending.channel) : []));
       endingFiled.textContent =
         ending.filing === 'new'
           ? t('ending.filed.new', { count: collected.length, total: NIGHT4_ENDING_IDS.length })
