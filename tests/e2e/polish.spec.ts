@@ -245,6 +245,7 @@ test('总图鉴墙 · 新档：24 格都未归档，没有相框、没有第 102
   await expect(page.getByTestId('hall-photo')).toBeHidden();
   await expect(page.getByTestId('hall-egg')).toBeHidden();
   await expect(page.getByTestId('hall-wall-close')).toBeFocused();
+  await page.waitForTimeout(400); // 抽屉滑出动画 0.22 秒，落定再量再拍
   await expectNoOverflow(page, 'gallery-empty');
   await shot(page, width, 'po-gallery-empty');
   await page.keyboard.press('Escape');
@@ -268,6 +269,7 @@ test('总图鉴墙 · 差一格：23/24，走过一种拉法只挂空相框，�
   await expect(page.getByTestId('hall-photo')).toContainText('相框里还空着');
   await expect(page.getByTestId('hall-egg')).toBeHidden();
   await page.getByTestId('hall-photo').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
   await expectNoOverflow(page, 'gallery-23');
   await shot(page, width, 'po-gallery-23');
   report.consoleErrors.push(...errors);
@@ -290,6 +292,7 @@ for (const combo of [
     await expect(wall.locator('.wall-title')).toHaveText(combo.title);
     await expect(wall.locator('.hall-drawer-grid .wall-card[data-filed="true"]')).toHaveCount(24);
     await expect(wall.locator('.wall-card[data-ending="BE-21"] .wall-caption')).not.toContainText('{');
+    await page.waitForTimeout(400); // 抽屉滑出动画落定
     await expectNoOverflow(page, `gallery-full-${combo.tag}`);
     await shot(page, width, `po-gallery-full-${combo.tag}`);
     const photo = page.getByTestId('hall-photo');
