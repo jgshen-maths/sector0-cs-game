@@ -101,14 +101,15 @@ async function expectClean(page: Page, locale: 'zh-CN' | 'en', skin: 'night-shif
     expect(bare.match(CJK)?.[0] ?? null, `英文态漏了中文：${bare.slice(0, 500)}`).toBeNull();
     expect(bare.match(BANNED_EN)?.[0] ?? null, `出现术语：${bare.slice(0, 400)}`).toBeNull();
     if (skin === 'museum') {
-      const scrubbed = bare.replaceAll('Night Shift', '');
+      // 拨杆上的皮肤名「Night Shift」、第一夜章节名「Blackout at the Isolation Door」两种皮肤同名（同 tests/i18n.test.ts）
+      const scrubbed = bare.replaceAll('Night Shift', '').replaceAll('Blackout at the Isolation Door', '');
       expect(scrubbed.match(NIGHT_ONLY_EN)?.[0] ?? null, `科技馆串台：${scrubbed.slice(0, 400)}`).toBeNull();
     }
     return;
   }
   expect(text.match(BANNED_ZH)?.[0] ?? null, `出现术语：${text.slice(0, 400)}`).toBeNull();
   if (skin === 'museum') {
-    const scrubbed = text.replaceAll('深夜值班', '');
+    const scrubbed = text.replaceAll('深夜值班', '').replaceAll('《断电与隔离门》', '');
     expect(scrubbed.match(NIGHT_ONLY)?.[0] ?? null, `科技馆串台：${scrubbed.slice(0, 400)}`).toBeNull();
   }
 }

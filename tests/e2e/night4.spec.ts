@@ -439,12 +439,13 @@ test('B5 对讲台：对出格数、两次出事倒带、拆穿回声、互认�
   expect(['seal', 'stairs']).toContain(finale);
   await expect(page.getByTestId('n4-handoff')).toBeVisible();
   await expect(page.getByTestId('n4-handoff')).toContainText(finale === 'seal' ? '已交班 · 封线' : '已交班 · 上楼');
-  await page.waitForTimeout(450); // 金章「啪」地落定再量
+  // WO-25：金章落定后升起终章，走完（上楼要先写好给 021 的纸条）再回到对讲台，再量面板（金章与「再看一遍终章」）
+  await finishFinale(page, finale!);
+  await expect(page.getByTestId('n4-finale-again')).toBeVisible();
+  await page.waitForTimeout(450);
   await expectClean(page, 'zh-CN', 'night-shift');
   await expectNoOverflow(page, 'handoff');
   await shotAt(page, width, '14-handoff', 'n4-panel');
-  // WO-25：金章落定后升起终章，走完（上楼要先写好给 021 的纸条）再回到对讲台
-  await finishFinale(page, finale!);
   // 登记表本班一行：认出打勾、签退写交班时刻
   await page.getByTestId('n4-panel-book').click();
   await folderBox.locator('.folder-btn[data-dir="next"]').click();
