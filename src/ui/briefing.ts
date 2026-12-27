@@ -423,8 +423,8 @@ export function mountDemo(options: DemoOptions): DemoView {
     for (const candidate of [preferred, preferred === 'top' ? 'bottom' : 'top'] as const) {
       bubble.dataset.side = candidate;
       const b = bubbleBox();
-      // 第一个目标是这一拍的主角：压住它的代价按 1000 倍算，宁可盖住次要目标
-      const area = boxes.reduce((sum, x, i) => sum + overlapArea(b, x) * (i === 0 ? 1000 : 1), 0);
+      // 第一个目标是这一拍的主角、红框是禁区：压住它们的代价按 1000 倍算，宁可盖住次要目标
+      const area = found.reduce((sum, x, i) => sum + overlapArea(b, x.box) * (i === 0 || x.tone === 'danger' ? 1000 : 1), 0);
       if (area < best) {
         best = area;
         side = candidate;
@@ -433,9 +433,9 @@ export function mountDemo(options: DemoOptions): DemoView {
     }
     bubble.dataset.side = side;
     node.dataset.side = side;
-    // 被气泡盖住的次要目标不画框（看不见，框反倒压在气泡的按钮上）；第一个目标总是画
+    // 被气泡盖住的次要目标不画框（看不见，框反倒压在气泡的按钮上）；第一个目标与红框总是画
     const shown = bubbleBox();
-    const drawn = found.filter((f, i) => i === 0 || overlapArea(shown, f.box) === 0);
+    const drawn = found.filter((f, i) => i === 0 || f.tone === 'danger' || overlapArea(shown, f.box) === 0);
     boxes = drawn.map((f) => f.box);
     while (mask.childNodes.length > 1) mask.lastChild!.remove();
     frames.replaceChildren(

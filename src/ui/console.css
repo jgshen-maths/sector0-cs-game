@@ -7365,3 +7365,10 @@ button.n4-handle:focus-visible {
     animation: none;
   }
 }
+
+/* 手机上 Demo 开着时，台面底下多留半屏：最底下的目标（译码机、电键）也能滚到气泡上方 */
+@media (max-width: 900px) {
+  .s0.n3[data-demo] {
+    padding-bottom: 60vh;
+  }
+}

@@ -797,7 +797,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
         targets: () => [
           { el: row('decoder'), tone: 'focus' },
           { el: sendBtn, tone: 'focus' },
-          { el: keyBox, tone: 'danger' },
+          { el: keyCover, tone: 'danger' }, // 只框电键本身（整块铜底座太高，手机上会和气泡抢地方）
         ],
         mini: () => demoMiniSend(),
       },
