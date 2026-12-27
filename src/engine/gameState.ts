@@ -1489,7 +1489,7 @@ const ZH_MUSEUM: Dictionary = {
   'debrief.02.tail.1': '地下三层展柜清点：1023 个。风扇都安静下来了。',
   'debrief.02.tail.2': '地下四层电报展厅：电报机自己响了 41 秒。纸带开头是 019 的号码，后面的字被弄花了。',
   'debrief.02.tail.3': '巡馆登记表 · 019 · 第 10 次：——',
-  'debrief.02.next': '第三夜《被污染的电报》 · 等你来值守',
+  'debrief.02.next': '第三夜《被弄花的电报》 · 等你来值守',
   'ending.BE-07': '#BE-07 测温夹冒烟',
   'ending.BE-08': '#BE-08 关错了灯',
   'ending.BE-09': '#BE-09 库房太热了',
@@ -1649,6 +1649,7 @@ const ZH_MUSEUM: Dictionary = {
   // 第三夜（WO-16）：地下四层电报展厅
   'n3.plate': '科技馆 · 地下四层电报展厅',
   'n3.shift': '守馆员 020 · 第三夜《被弄花的电报》',
+  'hall.title.night-3': '第三夜《被弄花的电报》',
   'n3.skin.switched': '换好啦：{name}。小筐、拼图桌和拉杆都还在。',
   'n3.archive': '探险失误记录 · 地下四层 {count}/{total}',
   'n3.stage.done': '三份都翻译好啦',
@@ -1875,7 +1876,7 @@ const ZH_MUSEUM: Dictionary = {
   'n4.notice.nothingToHear': '对讲机里没有新的话。',
   'n4.notice.notWorking': '现在动不了哦。',
   // WO-24 · 守则夹 #04、第 5 页八行、收台把手与交班
-  'rb4.handle': '手册 #04',
+  'rb4.handle': '值守手册 #04',
   'rb4.cover.title': '科技馆 · 广播站值守手册 #04',
   'rb4.cover.sub': '地下五层广播站 · 展厅用 · 看完请放回原处',
   'rb4.cover.stamp': '领取栏：（空）',
@@ -1985,7 +1986,6 @@ const ZH_MUSEUM: Dictionary = {
   // 第四夜 WO-25
   'n4.wall.title': '探险失误记录墙 · 地下五层',
   'n4.wall.channel': '其中一个台',
-  'n4.printer.take': '取出《探险复盘 #04》',
   'n4.scene.BE-19': '一条波形学着你说话',
   'n4.scene.BE-21': '一个台的灯灭了，另一个台还亮着',
   'n4.scene.BE-22.both': '四根把手一起抖',

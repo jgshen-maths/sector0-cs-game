@@ -2,7 +2,7 @@
  * WO-26 · 全流程中英双语终校：四套字典（中文 / 英文 × 深夜值班 / 科技馆）× 全部 1003 个键一张网。
  * 之前的禁词表散在各夜的测试里，每夜只扫本夜的键、本夜的禁词；这里把四夜的禁词并成一张表扫全部游玩正文，
  * 串台也连「科技馆没覆盖、沿用深夜值班字」的键一起扫。另有排版、拼写、复盘档案节号、拨号盘单位、
- * 021 不定性别，以及本单改过的 13 处逐条锁住。
+ * 021 不定性别、同一样东西各处同名，以及本单改过的字逐条锁住。
  */
 import { describe, expect, it } from 'vitest';
 
@@ -207,8 +207,40 @@ describe('第四夜的用词前后一致', () => {
   });
 });
 
+describe('同一样东西在各处叫同一个名字', () => {
+  const SHIFT: Record<number, TextKey> = { 1: 'console.shift', 2: 'n2.shift', 3: 'n3.shift', 4: 'n4.shift' };
+  const PRINTER: Record<number, TextKey> = { 1: 'printer.take', 2: 'n2.printer.take', 3: 'n3.printer.take', 4: 'n4.printer.take' };
+  const HANDLE: Record<number, TextKey> = { 1: 'rulebook.handle', 2: 'rb2.handle', 3: 'rb3.handle', 4: 'rb4.handle' };
+
+  for (const c of SETS) {
+    it(`${label(c)}：大厅里的夜名 = 台面抬头 = 复盘档案副标题 = 上一夜档案末尾的预告`, () => {
+      for (const n of [1, 2, 3, 4]) {
+        const title = text(`hall.title.night-${n}` as TextKey, c);
+        expect(text(SHIFT[n]!, c), `night ${n} shift`).toContain(title);
+        expect(text(`debrief.0${n}.sub` as TextKey, c), `night ${n} sub`).toContain(title);
+        if (n > 1) expect(text(`debrief.0${n - 1}.next` as TextKey, c), `night ${n - 1} next`).toContain(title);
+      }
+    });
+
+    it(`${label(c)}：打印纸按钮说的就是打开的那份档案`, () => {
+      for (const n of [1, 2, 3, 4]) {
+        expect(text(PRINTER[n]!, c)).toContain(text(`debrief.0${n}.title` as TextKey, c));
+      }
+    });
+  }
+
+  it('守则夹的把手四夜同一种叫法', () => {
+    for (const n of [1, 2, 3, 4]) {
+      expect(text(HANDLE[n]!, SETS[0]!)).toMatch(/^守则夹/);
+      expect(text(HANDLE[n]!, SETS[2]!)).toMatch(/^Rule binder/);
+      expect(text(HANDLE[n]!, SETS[1]!)).toMatch(/手册/);
+      expect(text(HANDLE[n]!, SETS[3]!)).toMatch(/[Hh]andbook/);
+    }
+  });
+});
+
 /** WO-26 新增的科技馆覆盖键。 */
-const WO26_MUSEUM_KEYS: TextKey[] = ['n4.notice.nothingToHear', 'n4.fin.note.count', 'debrief.04.ways.scene'];
+const WO26_MUSEUM_KEYS: TextKey[] = ['n4.notice.nothingToHear', 'n4.fin.note.count', 'debrief.04.ways.scene', 'hall.title.night-3'];
 
 describe('WO-26 改过的字逐条锁住', () => {
   const cases: Array<[TextKey, Ctx, string]> = [
@@ -238,6 +270,13 @@ describe('WO-26 改过的字逐条锁住', () => {
     ['n4.rule.stairsNoRadio', SETS[3]!, 'Take the stairs, and turn the radio switch off.'],
     ['n4.rule.noSealNoRadio', SETS[3]!, 'Leave the power switch alone, and turn the radio switch off too.'],
     ['n2.clamp.centered', SETS[2]!, 'dead centre'],
+    ['hall.title.night-3', SETS[1]!, '第三夜《被弄花的电报》'],
+    ['hall.title.night-3', SETS[2]!, 'Night 3: The Tainted Telegrams'],
+    ['hall.title.night-3', SETS[3]!, 'Night 3: The Smudged Telegrams'],
+    ['n4.printer.take', SETS[1]!, '取出《异常复盘档案 #04》'],
+    ['rb4.handle', SETS[2]!, 'Rule binder #04'],
+    ['rb4.handle', SETS[1]!, '值守手册 #04'],
+    ['rb4.handle', SETS[3]!, 'Keeper handbook #04'],
   ];
   for (const [key, c, want] of cases) {
     it(`${label(c)} ${key}`, () => {

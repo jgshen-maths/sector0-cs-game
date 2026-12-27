@@ -314,7 +314,7 @@ export const EN_NIGHT_SHIFT: Readonly<Record<TextKey, string>> = {
   'hall.floor.night-4': 'B5 · Radio Room',
   'hall.title.night-1': 'Night 1: Blackout at the Isolation Door',
   'hall.title.night-2': 'Night 2: Ghost No. 1024',
-  'hall.title.night-3': 'Night 3: The Tainted Telegram',
+  'hall.title.night-3': 'Night 3: The Tainted Telegrams',
   'hall.title.night-4': 'Night 4: The Coworker on the Radio',
   'hall.status.open': 'Ready for shift',
   'hall.status.cleared': 'Shift handed over · best {clock}',
@@ -504,7 +504,7 @@ export const EN_NIGHT_SHIFT: Readonly<Record<TextKey, string>> = {
   'debrief.02.tail.1': 'B3 cabinet count online: 1023. Load back to normal.',
   'debrief.02.tail.2': 'B4 telegraph room: the telegraph rang by itself for 41 seconds. The tape starts with 019\'s staff number. The rest is corrupted.',
   'debrief.02.tail.3': 'Patrol register · 019 · clamp 10: —',
-  'debrief.02.next': 'Night 3: The Tainted Telegram · waiting for the next shift',
+  'debrief.02.next': 'Night 3: The Tainted Telegrams · waiting for the next shift',
   // ── Night 3 (WO-16): B4 telegraph room · splicing desk ──
   'n3.plate': 'Sector 0 Underground · B4 Telegraph Room',
   'n3.shift': 'Duty officer 020 · Night 3: The Tainted Telegrams',
@@ -838,7 +838,7 @@ export const EN_NIGHT_SHIFT: Readonly<Record<TextKey, string>> = {
   'n4.notice.notWorking': "You cannot move right now.",
   'n4.notice.strikeLimit': "The red pen only has enough for two lines.",
   // WO-24 · 守则夹 #04、第 5 页八行、收台把手与交班
-  'rb4.handle': 'Rules #04',
+  'rb4.handle': 'Rule binder #04',
   'rb4.cover.title': 'Sector 0 Underground · Radio Room Rules #04',
   'rb4.cover.sub': 'B5 radio room · internal copy · put it back after reading',
   'rb4.cover.stamp': 'Received by: (blank)',
@@ -1277,7 +1277,7 @@ export const EN_MUSEUM: Dictionary = {
   'debrief.02.tail.1': 'B3 display case count: 1023. All the fans have gone quiet.',
   'debrief.02.tail.2': 'B4 telegraph hall: the telegraph rang by itself for 41 seconds. The tape starts with 019\'s number. The rest is smudged.',
   'debrief.02.tail.3': 'Round register · 019 · clip 10: —',
-  'debrief.02.next': 'Night 3: The Tainted Telegram · waiting for you',
+  'debrief.02.next': 'Night 3: The Smudged Telegrams · waiting for you',
   'ending.BE-07': '#BE-07 Smoking Clip',
   'ending.BE-08': '#BE-08 Wrong Lights Off',
   'ending.BE-09': '#BE-09 Way Too Hot',
@@ -1441,6 +1441,7 @@ export const EN_MUSEUM: Dictionary = {
   // Night 3 (WO-16): B4 telegraph hall
   'n3.plate': 'Science Museum · B4 Telegraph Hall',
   'n3.shift': 'Night keeper 020 · Night 3: The Smudged Telegrams',
+  'hall.title.night-3': 'Night 3: The Smudged Telegrams',
   'n3.skin.switched': 'All set: {name}. The basket, the puzzle table and the levers are all still here.',
   'n3.archive': 'Oops Records · B4 {count}/{total}',
   'n3.stage.done': 'All three translated!',
@@ -1676,7 +1677,7 @@ export const EN_MUSEUM: Dictionary = {
   'n4.notice.panelOff': "The home-time panel is not switched on yet.",
   'n4.notice.notWorking': "You cannot move right now.",
   // WO-24 · 守则夹 #04、第 5 页八行、收台把手与交班
-  'rb4.handle': 'Handbook #04',
+  'rb4.handle': 'Keeper handbook #04',
   'rb4.cover.title': 'Science Museum · Radio Station Handbook #04',
   'rb4.cover.sub': 'Level B5 radio station · museum copy · please put it back',
   'rb4.cover.stamp': 'Picked up by: (blank)',
@@ -1786,7 +1787,6 @@ export const EN_MUSEUM: Dictionary = {
   // Night 4 WO-25
   'n4.wall.title': 'Oops Record Wall · B5',
   'n4.wall.channel': 'one desk',
-  'n4.printer.take': 'Take out Adventure Review #04',
   'n4.scene.BE-19': 'A wave copies the way you talk',
   'n4.scene.BE-21': 'One desk light goes out, the other stays on',
   'n4.scene.BE-22.both': 'All four handles shake',
