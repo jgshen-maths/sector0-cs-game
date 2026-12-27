@@ -1,0 +1,951 @@
+{
+  "project": "mobile-390",
+  "file": "file:///home/runner/work/sector0-cs-game/sector0-cs-game/dist/offline/sector0-offline.html",
+  "consoleErrors": [],
+  "network": [],
+  "overflow": [
+    {
+      "step": "hall-new",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-boot",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p5",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p6",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p7",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-rulebook-p8",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-cleared",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-debrief",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-rulebook-p1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-rulebook-p2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-rulebook-p3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-rulebook-p4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-rulebook-p5",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-rulebook-p6",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-cleared",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-debrief",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-switched",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-boot",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-rulebook-p1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-rulebook-p2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-rulebook-p3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-rulebook-p4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-rulebook-p5",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-rulebook-p6",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-cleared",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-debrief",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-boot",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-rulebook-p1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-rulebook-p2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-rulebook-p3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-rulebook-p4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-rulebook-p5",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-rulebook-p6",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-wrapup",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-be24",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-note",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-note-written",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "fin-end",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-debrief",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-wall",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-reopened",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "small": [
+    {
+      "step": "n1-rulebook-p1",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p1",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p2",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p2",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p3",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p3",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p4",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p4",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p5",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p5",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p6",
+      "what": "button.bench-swap \"Swap the part\"",
+      "w": 93,
+      "h": 36
+    },
+    {
+      "step": "n1-rulebook-p6",
+      "what": "button.bench-switch \"Left leg · no power\"",
+      "w": 144,
+      "h": 36
+    },
+    {
+      "step": "n1-rulebook-p6",
+      "what": "button.bench-switch \"Right leg · no power\"",
+      "w": 144,
+      "h": 36
+    },
+    {
+      "step": "n1-rulebook-p6",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p6",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p7",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p7",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p8",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n1-rulebook-p8",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n1-debrief",
+      "what": "button.probe-btn \"Try it · Infrared life s\"",
+      "w": 178,
+      "h": 40
+    },
+    {
+      "step": "n1-debrief",
+      "what": "button.probe-btn \"Try it · Outside alarm\"",
+      "w": 139,
+      "h": 40
+    },
+    {
+      "step": "n1-debrief",
+      "what": "button.debrief-close \"Put the file away\"",
+      "w": 159,
+      "h": 37
+    },
+    {
+      "step": "n1-debrief",
+      "what": "button.debrief-close \"Put the file away\"",
+      "w": 159,
+      "h": 37
+    },
+    {
+      "step": "n2-rulebook-p1",
+      "what": "button.n2-tab[n2-tab-cover] \"Cover\"",
+      "w": 58,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p1",
+      "what": "button.n2-tab[n2-tab-general] \"Rules & clipping\"",
+      "w": 137,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p1",
+      "what": "button.n2-tab[n2-tab-verify] \"Echo check\"",
+      "w": 94,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p1",
+      "what": "button.n2-tab[n2-tab-patrol] \"Register\"",
+      "w": 80,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p1",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p1",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p2",
+      "what": "button.n2-tab[n2-tab-cover] \"Cover\"",
+      "w": 58,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p2",
+      "what": "button.n2-tab[n2-tab-general] \"Rules & clipping\"",
+      "w": 137,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p2",
+      "what": "button.n2-tab[n2-tab-verify] \"Echo check\"",
+      "w": 94,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p2",
+      "what": "button.n2-tab[n2-tab-patrol] \"Register\"",
+      "w": 80,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p2",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p2",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p3",
+      "what": "button.n2-tab[n2-tab-cover] \"Cover\"",
+      "w": 58,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p3",
+      "what": "button.n2-tab[n2-tab-general] \"Rules & clipping\"",
+      "w": 137,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p3",
+      "what": "button.n2-tab[n2-tab-verify] \"Echo check\"",
+      "w": 94,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p3",
+      "what": "button.n2-tab[n2-tab-patrol] \"Register\"",
+      "w": 80,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p3",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p3",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p4",
+      "what": "button.n2-tab[n2-tab-cover] \"Cover\"",
+      "w": 58,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p4",
+      "what": "button.n2-tab[n2-tab-general] \"Rules & clipping\"",
+      "w": 137,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p4",
+      "what": "button.n2-tab[n2-tab-verify] \"Echo check\"",
+      "w": 94,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p4",
+      "what": "button.n2-tab[n2-tab-patrol] \"Register\"",
+      "w": 80,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p4",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p4",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p5",
+      "what": "button.n2-tab[n2-tab-cover] \"Cover\"",
+      "w": 58,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p5",
+      "what": "button.n2-tab[n2-tab-general] \"Rules & clipping\"",
+      "w": 137,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p5",
+      "what": "button.n2-tab[n2-tab-verify] \"Echo check\"",
+      "w": 94,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p5",
+      "what": "button.n2-tab[n2-tab-patrol] \"Register\"",
+      "w": 80,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p5",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p5",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p6",
+      "what": "button.n2-tab[n2-tab-cover] \"Cover\"",
+      "w": 58,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p6",
+      "what": "button.n2-tab[n2-tab-general] \"Rules & clipping\"",
+      "w": 137,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p6",
+      "what": "button.n2-tab[n2-tab-verify] \"Echo check\"",
+      "w": 94,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p6",
+      "what": "button.n2-tab[n2-tab-patrol] \"Register\"",
+      "w": 80,
+      "h": 32
+    },
+    {
+      "step": "n2-rulebook-p6",
+      "what": "button.folder-btn \"‹ Previous\"",
+      "w": 104,
+      "h": 40
+    },
+    {
+      "step": "n2-rulebook-p6",
+      "what": "button.folder-btn \"Next ›\"",
+      "w": 73,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#1 Cases 513–1024 · from\"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#2 Cases 1–256 · from cl\"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#3 Cases 385–512 · from \"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#4 Cases 257–320 · from \"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#5 Cases 321–352 · from \"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#6 Cases 353–368 · from \"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#7 Cases 377–384 · from \"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#8 Cases 373–376 · from \"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#9 Cases 369–370 · from \"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.n2-row[n2-row] \"#10 Cases 372–372 · from\"",
+      "w": 322,
+      "h": 40
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.debrief-close \"Put the file away\"",
+      "w": 159,
+      "h": 37
+    },
+    {
+      "step": "n2-debrief",
+      "what": "button.debrief-close \"Put the file away\"",
+      "w": 159,
+      "h": 37
+    },
+    {
+      "step": "n3-rulebook-p1",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p1",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p2",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p2",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p3",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p3",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p4",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p4",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p5",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p5",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p6",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-rulebook-p6",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n3-debrief",
+      "what": "button.debrief-close \"收起档案\"",
+      "w": 78,
+      "h": 37
+    },
+    {
+      "step": "n3-debrief",
+      "what": "button.debrief-close \"收起档案\"",
+      "w": 78,
+      "h": 37
+    },
+    {
+      "step": "n4-rulebook-p1",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p1",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p2",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p2",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p3",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p3",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p4",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p4",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p5",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p5",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p6",
+      "what": "button.folder-btn \"‹ 上一页\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-rulebook-p6",
+      "what": "button.folder-btn \"下一页 ›\"",
+      "w": 81,
+      "h": 40
+    },
+    {
+      "step": "n4-debrief",
+      "what": "button.debrief-close \"收起档案\"",
+      "w": 78,
+      "h": 37
+    },
+    {
+      "step": "n4-debrief",
+      "what": "button.debrief-close \"收起档案\"",
+      "w": 78,
+      "h": 37
+    }
+  ],
+  "measured": [
+    "hall-new",
+    "n1-rulebook-p1",
+    "n1-rulebook-p2",
+    "n1-rulebook-p3",
+    "n1-rulebook-p4",
+    "n1-rulebook-p5",
+    "n1-rulebook-p6",
+    "n1-rulebook-p7",
+    "n1-rulebook-p8",
+    "n1-debrief",
+    "n2-rulebook-p1",
+    "n2-rulebook-p2",
+    "n2-rulebook-p3",
+    "n2-rulebook-p4",
+    "n2-rulebook-p5",
+    "n2-rulebook-p6",
+    "n2-debrief",
+    "hall-switched",
+    "n3-rulebook-p1",
+    "n3-rulebook-p2",
+    "n3-rulebook-p3",
+    "n3-rulebook-p4",
+    "n3-rulebook-p5",
+    "n3-rulebook-p6",
+    "n3-debrief",
+    "n4-rulebook-p1",
+    "n4-rulebook-p2",
+    "n4-rulebook-p3",
+    "n4-rulebook-p4",
+    "n4-rulebook-p5",
+    "n4-rulebook-p6",
+    "fin-note",
+    "fin-note-written",
+    "fin-end",
+    "n4-debrief",
+    "hall-wall"
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-28/390-rel-01-hall-new.png",
+    ".duet/screenshots/WO-28/390-rel-02-n1-boot.png",
+    ".duet/screenshots/WO-28/390-rel-n1-rulebook-p1.png",
+    ".duet/screenshots/WO-28/390-rel-03-n1-cleared.png",
+    ".duet/screenshots/WO-28/390-rel-n1-debrief.png",
+    ".duet/screenshots/WO-28/390-rel-n2-rulebook-p1.png",
+    ".duet/screenshots/WO-28/390-rel-04-n2-cabinet.png",
+    ".duet/screenshots/WO-28/390-rel-n2-debrief.png",
+    ".duet/screenshots/WO-28/390-rel-05-hall-switched.png",
+    ".duet/screenshots/WO-28/390-rel-06-n3-boot.png",
+    ".duet/screenshots/WO-28/390-rel-n3-rulebook-p1.png",
+    ".duet/screenshots/WO-28/390-rel-07-n3-cleared.png",
+    ".duet/screenshots/WO-28/390-rel-n3-debrief.png",
+    ".duet/screenshots/WO-28/390-rel-08-n4-boot.png",
+    ".duet/screenshots/WO-28/390-rel-n4-rulebook-p1.png",
+    ".duet/screenshots/WO-28/390-rel-09-n4-wrapup.png",
+    ".duet/screenshots/WO-28/390-rel-10-n4-be24-stairs.png",
+    ".duet/screenshots/WO-28/390-rel-11-fin-note.png",
+    ".duet/screenshots/WO-28/390-rel-12-fin-end.png",
+    ".duet/screenshots/WO-28/390-rel-n4-debrief.png",
+    ".duet/screenshots/WO-28/390-rel-13-hall-wall.png",
+    ".duet/screenshots/WO-28/390-rel-14-hall-reopened.png"
+  ],
+  "steps": [
+    "hall-new",
+    "n1-cleared",
+    "n2-cleared",
+    "hall-locale",
+    "n3-cleared",
+    "n4-cleared-stairs",
+    "hall-reopened"
+  ],
+  "endings": [
+    "BE-01",
+    "BE-11",
+    "BE-18",
+    "BE-24"
+  ]
+}
