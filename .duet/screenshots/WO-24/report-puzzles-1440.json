@@ -1,0 +1,57 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "valve-start",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-01",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "valve-stage-1",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "valve-restored",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "refuted",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "ending-BE-02",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "after-rewind",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-24/1440-01-valve-start.png",
+    ".duet/screenshots/WO-24/1440-02-ending-BE-01.png",
+    ".duet/screenshots/WO-24/1440-02b-valve-stage-1.png",
+    ".duet/screenshots/WO-24/1440-03-valve-restored-court.png",
+    ".duet/screenshots/WO-24/1440-04-evidence-circled.png",
+    ".duet/screenshots/WO-24/1440-05-refuted-glitch.png",
+    ".duet/screenshots/WO-24/1440-06-ending-BE-02.png"
+  ]
+}

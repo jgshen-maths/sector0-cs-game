@@ -19,14 +19,21 @@ import {
   isPanelPowered,
   night4Accuse,
   night4Ask,
+  night4Ending,
+  night4Execute,
+  night4Finale,
   night4Listen,
   night4Phase,
   night4Reply,
+  night4Strike,
+  night4Toggle,
   night4TurnRing,
   rewindNight4,
   type Night4Notice,
   type Night4State,
 } from '../src/engine/night4';
+import { NIGHT4_RULEBOOK, pageText, renderPage, type RenderedBlock } from '../src/engine/rulebook';
+import { HANDLES, HANDLES_START, type HandleId, type Handles } from '../src/engine/wrapUp';
 import {
   GLYPH_STROKES,
   STATIC_WAVE,
@@ -42,6 +49,12 @@ import {
   sayText,
   stripRows,
   wavePoints,
+  bookPageNumber4,
+  finaleKey,
+  handleFace,
+  noticePage4,
+  registerLive,
+  rulesLive,
   type LocalNotice,
 } from '../src/ui/night4';
 
@@ -302,7 +315,7 @@ describe('源码纪律', () => {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
   it('界面不读谁说的，也不调判对错 / 判复读 / 判回声 / 读纸条的函数', () => {
-    for (const banned of ['expectedAnswer', 'echoChannel', 'isCopy', 'readGroup', 'readGlyph', '.speaker', '.real', 'realSaid', '.turn', 'forgedLines', 'consistentStrikes', 'classifyHandles', 'trueLines']) {
+    for (const banned of ['expectedAnswer', 'echoChannel', 'isCopy', 'readGroup', 'readGlyph', '.speaker', '.real', 'realSaid', '.turn', 'forgedLines', 'consistentStrikes', 'classifyHandles', 'trueLines', 'models', 'satisfies', 'wrapUpLayout', '.layout', '.door', '.holds', 'FINALES', 'redPenFact']) {
       if (banned === '.turn') {
         // 交接本只用 boxGroup(turn) 印出五个字，别处不许读格数
         expect(code.match(/\.turn\b/g)?.length ?? 0, banned).toBe(1);
@@ -362,5 +375,188 @@ describe('第四夜字典', () => {
     expect(say('n4.line.1', 'zh-CN', 'night-shift')).toBe('是我。你对出来了。');
     expect(say('n4.line.1', 'zh-CN', 'museum')).toBe('是我！你对出暗号啦。');
     expect(say('n4.say.opening', 'zh-CN', 'night-shift')).toBe('我是 019。问我那句话。');
+  });
+});
+
+// ─────────────────────────── WO-24 · 守则第 5 页与收台把手 ───────────────────────────
+
+/**
+ * 另写一份八行的意思（只认页上印着的中文字，不调引擎的 holds）：玩家读字、自己推。
+ * 15 句全部列出——每局印哪八行随种子。
+ */
+const READ_LINE: Readonly<Record<string, (h: Handles) => boolean>> = {
+  '隔音门要打开。': (h) => h.booth,
+  '封线闸和应急梯门，不能都拉开。': (h) => !(h.seal && h.stairs),
+  '封线闸和应急梯门，至少拉开一个。': (h) => h.seal || h.stairs,
+  '封线闸拉上时，对讲机电源要关掉。': (h) => !h.seal || !h.radio,
+  '封线闸不拉时，对讲机电源要开着。': (h) => h.seal || h.radio,
+  '走应急梯时，对讲机电源要开着。': (h) => !h.stairs || h.radio,
+  '对讲机电源开着时，应急梯门要打开。': (h) => !h.radio || h.stairs,
+  '隔音门不许打开。': (h) => !h.booth,
+  '隔音门要一直锁着。': (h) => !h.booth,
+  '封线闸和应急梯门，都要拉开。': (h) => h.seal && h.stairs,
+  '封线闸和应急梯门，都不许动。': (h) => !h.seal && !h.stairs,
+  '封线闸拉上，对讲机电源也要开着。': (h) => h.seal && h.radio,
+  '走应急梯，对讲机电源要关掉。': (h) => h.stairs && !h.radio,
+  '封线闸不拉，对讲机电源也要关掉。': (h) => !h.seal && !h.radio,
+  '应急梯门关着，对讲机电源要开着。': (h) => !h.stairs && h.radio,
+};
+const EVERY_POSITION: Handles[] = Array.from({ length: 16 }, (_, m) => ({
+  seal: (m & 1) !== 0,
+  booth: (m & 2) !== 0,
+  stairs: (m & 4) !== 0,
+  radio: (m & 8) !== 0,
+}));
+/** 019 的红笔「我在隔音门后面。」：手写的，不在八行里，玩家照它读。 */
+const RED_PEN = (h: Handles) => h.booth;
+
+/** 守则第 5 页上印着的八行（文字）。 */
+function printedLines(s: Night4State): string[] {
+  const wrap = renderPage(NIGHT4_RULEBOOK.find((p) => p.id === 'wrap')!, {
+    locale: 'zh-CN',
+    skin: 'night-shift',
+    wrap: rulesLive(s),
+  }).blocks.find((b) => b.kind === 'rules') as Extract<RenderedBlock, { kind: 'rules' }>;
+  return wrap.lines.map((l) => l.text);
+}
+
+/** 玩家的推演：划掉哪两行后，剩下六行加红笔能同时成立；返回那一组与它的拉法。 */
+function reasonOut(lines: readonly string[]): { pair: [number, number]; ways: Handles[] }[] {
+  const out: { pair: [number, number]; ways: Handles[] }[] = [];
+  for (let a = 0; a < lines.length; a++) {
+    for (let b = a + 1; b < lines.length; b++) {
+      const rest = lines.filter((_, i) => i !== a && i !== b);
+      const ways = EVERY_POSITION.filter((h) => RED_PEN(h) && rest.every((t) => READ_LINE[t]!(h)));
+      if (ways.length > 0) out.push({ pair: [a, b], ways });
+    }
+  }
+  return out;
+}
+
+function pullTo(s: Night4State, target: Handles): Night4State {
+  for (const h of HANDLES) if (s.wrap.handles[h] !== target[h]) s = night4Toggle(s, h);
+  return s;
+}
+
+describe('WO-24 · 守则第 5 页与收台把手（只凭看得见的东西）', () => {
+  it('500 个种子：读第 5 页的字推出唯一一组划法，红笔划掉、照它的两种拉法都交得了班', () => {
+    const finales = new Set<string>();
+    for (const seed of SEEDS) {
+      const { s: ready } = playVisible(seed);
+      expect(isPanelPowered(ready)).toBe(true);
+      const lines = printedLines(ready);
+      expect(lines).toHaveLength(8);
+      for (const t of lines) expect(READ_LINE[t], `seed ${seed}: ${t}`).toBeDefined();
+      const found = reasonOut(lines);
+      expect(found, `seed ${seed}`).toHaveLength(1);
+      const { pair, ways } = found[0]!;
+      expect(ways, `seed ${seed}`).toHaveLength(2);
+      for (const way of ways) {
+        let s = night4Strike(night4Strike(ready, pair[0]), pair[1]);
+        expect(s.wrap.struck).toEqual(pair);
+        s = night4Execute(pullTo(s, way));
+        expect(s.status, `seed ${seed}`).toBe('cleared');
+        finales.add(night4Finale(s)!);
+        expect(registerLive(s, 14 * 60_000)).toEqual({ asks: ready.radio.rounds.length, linked: true, signOut: '23:14' });
+        expect(rulesLive(s).live).toBe(false);
+      }
+    }
+    expect([...finales].sort()).toEqual(['seal', 'stairs']);
+  });
+
+  it('划线只是红笔：不划也能交班，划错两行也照把手判', () => {
+    const { s: ready } = playVisible(21);
+    const ways = reasonOut(printedLines(ready))[0]!.ways;
+    expect(night4Execute(pullTo(ready, ways[0]!)).status).toBe('cleared');
+    const wrongPair = night4Strike(night4Strike(ready, 0), 1);
+    expect(night4Execute(pullTo(wrongPair, ways[1]!)).status).toBe('cleared');
+  });
+
+  it('三个收台结局都走得到；倒带后把手与红笔原样，排版不变', () => {
+    const { s: ready } = playVisible(5);
+    const struck = night4Strike(ready, 2);
+    const cases: Array<[Handles, string]> = [
+      [HANDLES_START, 'BE-23'], // 隔音门没开
+      [{ seal: false, booth: true, stairs: false, radio: true }, 'BE-22'], // 都不拉
+      [{ seal: true, booth: true, stairs: false, radio: true }, 'BE-24'], // 封线却开着对讲机
+    ];
+    for (const [pos, id] of cases) {
+      const s = night4Execute(pullTo(struck, pos));
+      expect(night4Ending(s)).toBe(id);
+      const back = rewindNight4(s);
+      expect(back.status).toBe('working');
+      expect(back.wrap.handles).toEqual(pos);
+      expect(back.wrap.struck).toEqual([2]);
+      expect(printedLines(back)).toEqual(printedLines(ready));
+    }
+  });
+
+  it('面板没上电时：守则第 5 页的八行不能划，把手和执行只给提示', () => {
+    const s = createNight4(9);
+    expect(rulesLive(s).live).toBe(false);
+    expect(rulesLive(s).lines).toEqual(s.wrap.lines);
+    expect(night4Toggle(s, 'booth').notice).toBe('panelOff');
+    expect(night4Strike(s, 0).notice).toBe('panelOff');
+    expect(night4Execute(s).notice).toBe('panelOff');
+    expect(night4Execute(s).status).toBe('working');
+  });
+
+  it('把手铭牌：位置字四套都有字，只随把手位置变；两种拉法的名字有字', () => {
+    for (const h of HANDLES as readonly HandleId[]) {
+      for (const on of [true, false]) {
+        const face = handleFace({ ...HANDLES_START, [h]: on }, h);
+        expect(face.on).toBe(on);
+        for (const skin of SKINS) for (const locale of ['zh-CN', 'en'] as const) expect(isTextKey(face.key) && say(face.key, locale, skin).length > 0).toBe(true);
+      }
+    }
+    expect(say(finaleKey('seal'), 'zh-CN', 'night-shift')).toBe('封线');
+    expect(say(finaleKey('stairs'), 'zh-CN', 'night-shift')).toBe('上楼');
+    expect(say(finaleKey('seal'), 'zh-CN', 'museum')).toBe('断电');
+    expect(resolveText('n4.handoff.stamp', { locale: 'en', skin: 'night-shift' }, { finale: say(finaleKey('stairs'), 'en', 'night-shift') })).toBe(
+      'Handed over · Go Upstairs',
+    );
+  });
+
+  it('提示的「翻开守则」翻到的页真实存在，而且那一页写着相关的条款', () => {
+    const pages: Array<[Night4Notice | LocalNotice, string, string]> = [
+      ['noAsksLeft', 'asks', '第五条'],
+      ['nothingToAnswer', 'asks', '第七条'],
+      ['pickLine', 'asks', '第六条'],
+      ['strikeLimit', 'wrap', '第十条'],
+      ['panelOff', 'wrap', '第十条'],
+    ];
+    for (const [n, id, clause] of pages) {
+      expect(noticePage4(n), n).toBe(id);
+      const text = pageText(renderPage(NIGHT4_RULEBOOK.find((p) => p.id === id)!, { locale: 'zh-CN', skin: 'night-shift' })).join('');
+      expect(text, n).toContain(clause);
+    }
+    for (const n of ['pickFirst', 'notListening', 'outOfRange', 'noSuchRound', 'alreadyExposed', 'nothingToHear', 'notWorking'] as const) {
+      expect(noticePage4(n), n).toBeNull();
+    }
+    expect(bookPageNumber4('wrap')).toBe(5);
+    expect(bookPageNumber4('asks')).toBe(3);
+    expect(bookPageNumber4('nope')).toBe(0);
+    for (const skin of SKINS) expect(resolveText('n4.notice.book', { locale: 'en', skin }, { page: 5 })).toMatch(/page 5$/);
+  });
+
+  it('离岗要按两次：扳过把手、动过红笔都算现场；交班后不算', () => {
+    const { s: ready } = playVisible(30);
+    expect(hasLiveNight4(night4Toggle(ready, 'booth'), 0)).toBe(true);
+    expect(hasLiveNight4(night4Strike(ready, 3), 0)).toBe(true);
+    const ways = reasonOut(printedLines(ready))[0]!.ways;
+    expect(hasLiveNight4(night4Execute(pullTo(ready, ways[0]!)), 0)).toBe(false);
+  });
+});
+
+describe('WO-24 · 源码纪律（守则夹与字形）', () => {
+  const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+
+  it('守则第 5 页的画法与页面数据不读真假：rulebook.ts / console.ts / glyphs.ts 不调判真假的函数', () => {
+    for (const file of ['src/engine/rulebook.ts', 'src/ui/console.ts', 'src/ui/glyphs.ts']) {
+      const code = strip(readFileSync(file, 'utf8'));
+      for (const banned of ['forgedLines', 'consistentStrikes', 'classifyHandles', 'trueLines', 'models(', 'wrapUpLayout', '.holds', 'FINALES', 'expectedAnswer', 'echoChannel', 'isCopy']) {
+        expect(code.includes(banned), `${file}: ${banned}`).toBe(false);
+      }
+    }
   });
 });

@@ -7,12 +7,17 @@
  * - 附页（WO-10A）：「试电练习台」沙盒与 019 的三张胶带草稿（逃生舱口分级提示）
  * - 第二夜《夜班巡检守则 #02》（WO-11）：6 页，019 的手绘示意，末页巡检登记表的本班一行随现场填写
  * - 第三夜《机房通讯守则 #03》（WO-18）：6 页，019 手绘的孔格（一横一竖交叉），末页收报登记表的本班一行随现场填写
+ * - 第四夜《对讲室守则 #04》（WO-24）：6 页，第 4 页 018 留给 019 的纸条（五个方框字），第 5 页印今晚的八行
+ *   （按 `wrap.lines` 的先后，同一种块、同一种字；红笔划线只是玩家的思考工具，这里不判真假），
+ *   末页对讲登记表的本班一行随现场填写
  */
 import { DEFAULT_FLIP_BUDGET, VALVE_STREAK } from './binaryValve';
 import { BENCH_START, GATE_LABEL, readBench, type BenchState, type BenchSwitch } from './circuit';
 import { DUTY_RULES } from './contradiction';
 import { NIGHT2_COOLING_MS, NIGHT2_PROBE_BUDGET } from './night2';
 import { POWER_CAPACITY } from './night3';
+import { ASK_LIMIT, RULEBOOK_EXAMPLE } from './radio';
+import { RULE_LINES } from './wrapUp';
 import {
   DEFAULT_OXYGEN_MS,
   resolveText,
@@ -64,6 +69,19 @@ export interface RegisterRow {
   readonly isPlayer?: boolean;
 }
 
+/** 对讲登记表的一行（第四夜，WO-24）。 */
+export interface RadioRegisterRow {
+  readonly id: string;
+  /** 问过几个数；null 时 019 一行写「——」，本班一行取现场。 */
+  readonly asks: number | null;
+  /** 认出了没有；null 同上。 */
+  readonly known: boolean | null;
+  /** null = 签退栏空白（本班取现场）；'torn' = 「——」（019 号）。 */
+  readonly signOut: string | null | 'torn';
+  readonly remark?: TextKey;
+  readonly isPlayer?: boolean;
+}
+
 export type RulebookBlock =
   | { readonly kind: 'title'; readonly key: TextKey }
   | { readonly kind: 'subtitle'; readonly key: TextKey }
@@ -84,7 +102,13 @@ export type RulebookBlock =
   /** 019 手绘的 5 × 6 孔格：一横一竖两道红线交在被污染的那个孔上（WO-18）。 */
   | { readonly kind: 'holegrid' }
   /** 019 在页边画的示意：钳子左右两只小方框，下面两行推论。 */
-  | { readonly kind: 'sketch' };
+  | { readonly kind: 'sketch' }
+  /** 第四夜第 4 页：018 交班时留给 019 的纸条（五个方框字），前后各一句 019 的红笔（WO-24）。 */
+  | { readonly kind: 'example'; readonly lead: TextKey; readonly tail: TextKey; readonly params?: TextParams }
+  /** 第四夜第 5 页：今晚打印机吐出来的八行（取现场；没有现场时这一块空着）（WO-24）。 */
+  | { readonly kind: 'rules' }
+  /** 第四夜对讲登记表：工号 / 问过几个数 / 认出 / 签退（+ 备注），本班一行随现场（WO-24）。 */
+  | { readonly kind: 'radioRegister'; readonly rows: readonly RadioRegisterRow[] };
 
 /** 胶带草稿的状态：防爆门验收通过（主门件烧毁）后才能撕，`opened` 是已撕开的张数。 */
 export interface SlipsState {
@@ -366,6 +390,102 @@ export const NIGHT3_RULEBOOK: readonly RulebookPage[] = [
   },
 ];
 
+/** 第四夜版守则全文（规格 `specs/night-04.md` §2）。第五条的数取 `ASK_LIMIT`，第 4 页示意取 `RULEBOOK_EXAMPLE`。 */
+export const NIGHT4_RULEBOOK: readonly RulebookPage[] = [
+  {
+    id: 'cover',
+    blocks: [
+      { kind: 'title', key: 'rb4.cover.title' },
+      { kind: 'subtitle', key: 'rb4.cover.sub' },
+      { kind: 'stamp', key: 'rb4.cover.stamp' },
+      { kind: 'note', key: 'rb4.note.cover' },
+    ],
+  },
+  {
+    id: 'general',
+    blocks: [
+      { kind: 'heading', key: 'rb4.h.general' },
+      { kind: 'clause', key: 'rb4.c01' },
+      { kind: 'clause', key: 'rb4.c02' },
+      { kind: 'note', key: 'rb4.note.voice' },
+      { kind: 'clause', key: 'rb4.c03' },
+      { kind: 'note', key: 'rb4.note.count' },
+    ],
+  },
+  {
+    id: 'asks',
+    blocks: [
+      { kind: 'heading', key: 'rb4.h.asks' },
+      { kind: 'clause', key: 'rb4.c04' },
+      { kind: 'note', key: 'rb4.note.recorded' },
+      { kind: 'clause', key: 'rb4.c05', params: { limit: ASK_LIMIT } },
+      { kind: 'clause', key: 'rb4.c06' },
+      { kind: 'note', key: 'rb4.note.numbers' },
+      { kind: 'clause', key: 'rb4.c07' },
+      { kind: 'note', key: 'rb4.note.first' },
+      { kind: 'clause', key: 'rb4.c08' },
+      { kind: 'note', key: 'rb4.note.me' },
+    ],
+  },
+  {
+    id: 'oldway',
+    blocks: [
+      { kind: 'heading', key: 'rb4.h.oldway' },
+      { kind: 'clause', key: 'rb4.c09' },
+      {
+        kind: 'example',
+        lead: 'rb4.example.lead',
+        tail: 'rb4.example.tail',
+        params: { turn: RULEBOOK_EXAMPLE.turn, plain: RULEBOOK_EXAMPLE.plain.join(' ') },
+      },
+      { kind: 'note', key: 'rb4.note.mine' },
+      { kind: 'note', key: 'rb4.note.yours' },
+    ],
+  },
+  {
+    id: 'wrap',
+    blocks: [
+      { kind: 'heading', key: 'rb4.h.wrap' },
+      { kind: 'clause', key: 'rb4.c10' },
+      { kind: 'rules' },
+      { kind: 'note', key: 'rb4.note.forged' },
+      { kind: 'note', key: 'rb4.note.booth' },
+      { kind: 'clause', key: 'rb4.c11' },
+      { kind: 'clause', key: 'rb4.c12' },
+    ],
+  },
+  {
+    id: 'register',
+    blocks: [
+      { kind: 'heading', key: 'rb4.h.register' },
+      {
+        kind: 'radioRegister',
+        rows: [
+          { id: '017', asks: 2, known: true, signOut: '04:20' },
+          { id: '018', asks: 3, known: true, signOut: '03:51' },
+          { id: '019', asks: null, known: null, signOut: 'torn', remark: 'rb4.register.remark' },
+          { id: '020', asks: null, known: null, signOut: null, isPlayer: true },
+        ],
+      },
+      { kind: 'note', key: 'rb4.note.margin' },
+    ],
+  },
+];
+
+/** 第 5 页八行的字典键（每局印哪八行随种子，所以 15 句全部要有字）。 */
+export function ruleLineKey(id: string): TextKey {
+  return `n4.rule.${id}` as TextKey;
+}
+export const RULE_LINE_KEYS: readonly TextKey[] = RULE_LINES.map((l) => ruleLineKey(l.id));
+
+/** 交班时刻：23:00 上岗，往后数在岗的整分钟（满 24 小时回卷），写进登记表签退栏。 */
+export function dutyClock(onDutyMs: number): string {
+  const minutes = 23 * 60 + Math.max(0, Math.floor(onDutyMs / 60000));
+  const h = Math.floor(minutes / 60) % 24;
+  const m = minutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 // ─────────────────────────── 渲染（解析成纯文本片段） ───────────────────────────
 
 export type Segment =
@@ -460,8 +580,52 @@ export interface RenderedSketch {
   readonly normal: string;
 }
 
+/** 第 4 页 018 的纸条：五个方框字（字序号 0–9，字形由界面画）与前后两句红笔。 */
+export interface RenderedExample {
+  readonly kind: 'example';
+  readonly lead: string;
+  readonly glyphs: readonly number[];
+  readonly tail: string;
+  /** 读屏用：五个方框字。 */
+  readonly label: string;
+}
+
+/** 第 5 页的一行：印的字，红笔划掉了没有。不带这一行是真是假。 */
+export interface RenderedRuleLine {
+  readonly index: number;
+  readonly text: string;
+  readonly struck: boolean;
+}
+
+export interface RenderedRules {
+  readonly kind: 'rules';
+  readonly lines: readonly RenderedRuleLine[];
+  /** 面板上电后才能拿红笔划（之前只是印着的字）。 */
+  readonly live: boolean;
+  /** 上电后印在八行下面的红笔用法；之前为 null。 */
+  readonly hint: string | null;
+}
+
+export interface RenderedRadioRegisterRow {
+  readonly id: string;
+  readonly asks: string;
+  readonly known: string;
+  readonly signOut: string;
+  readonly torn: boolean;
+  readonly remark: string | null;
+  readonly isPlayer: boolean;
+}
+
 export type RenderedBlock =
   | { readonly kind: 'title' | 'subtitle' | 'stamp' | 'heading' | 'note'; readonly text: string }
+  | RenderedExample
+  | RenderedRules
+  | {
+      readonly kind: 'radioRegister';
+      readonly columns: readonly [string, string, string, string];
+      readonly playerMark: string;
+      readonly rows: readonly RenderedRadioRegisterRow[];
+    }
   | RenderedBench
   | { readonly kind: 'slips'; readonly intro: string; readonly locked: string | null; readonly slips: readonly RenderedSlip[] }
   | { readonly kind: 'clause'; readonly segments: readonly Segment[] }
@@ -509,6 +673,20 @@ export interface RegisterLive {
   readonly cleared: boolean;
 }
 
+/** 第四夜第 5 页的现场（WO-24）：页上八行（条款 id，按页上先后）、红笔划掉的行、面板上电了没有。 */
+export interface WrapLive {
+  readonly lines: readonly string[];
+  readonly struck: readonly number[];
+  readonly live: boolean;
+}
+
+/** 本班在对讲登记表上的一行：这段对话问过几个数、认出了没有，交班后签退栏写交班时刻（WO-24）。 */
+export interface RadioRegisterLive {
+  readonly asks: number;
+  readonly linked: boolean;
+  readonly signOut: string | null;
+}
+
 export type RulebookContext = {
   readonly locale: Locale;
   readonly skin: Skin;
@@ -520,6 +698,10 @@ export type RulebookContext = {
   readonly patrol?: PatrolLive;
   /** 第三夜登记表本班一行；缺省时本班一行空着。 */
   readonly register?: RegisterLive;
+  /** 第四夜第 5 页八行；缺省时这一块空着。 */
+  readonly wrap?: WrapLive;
+  /** 第四夜对讲登记表本班一行；缺省时本班一行空着。 */
+  readonly radioRegister?: RadioRegisterLive;
 };
 
 type Ctx = RulebookContext;
@@ -708,6 +890,56 @@ export function renderBlock(block: RulebookBlock, ctx: Ctx): RenderedBlock {
         hot: resolveText('rb2.sketch.hot', ctx),
         normal: resolveText('rb2.sketch.normal', ctx),
       };
+    case 'example':
+      return {
+        kind: 'example',
+        lead: resolveText(block.lead, ctx, block.params),
+        glyphs: RULEBOOK_EXAMPLE.glyphs,
+        tail: resolveText(block.tail, ctx, block.params),
+        label: resolveText('rb4.example.label', ctx),
+      };
+    case 'rules': {
+      const wrap = ctx.wrap;
+      const live = wrap?.live === true;
+      return {
+        kind: 'rules',
+        lines: (wrap?.lines ?? []).map((id, index) => ({
+          index,
+          text: resolveText(ruleLineKey(id), ctx),
+          struck: wrap!.struck.includes(index),
+        })),
+        live,
+        hint: live ? resolveText('rb4.rules.hint', ctx) : null,
+      };
+    }
+    case 'radioRegister': {
+      const dash = '——';
+      return {
+        kind: 'radioRegister',
+        columns: [
+          resolveText('rb4.register.id', ctx),
+          resolveText('rb4.register.asks', ctx),
+          resolveText('rb4.register.known', ctx),
+          resolveText('rb4.register.out', ctx),
+        ],
+        playerMark: resolveText('rb4.register.you', ctx),
+        rows: block.rows.map((r) => {
+          const live = r.isPlayer ? ctx.radioRegister : undefined;
+          const torn = r.signOut === 'torn';
+          const asks = r.asks ?? live?.asks;
+          const known = r.known ?? live?.linked;
+          return {
+            id: r.id,
+            asks: asks === undefined ? (torn ? dash : '') : String(asks),
+            known: known === undefined ? (torn ? dash : '') : known ? resolveText('rb4.register.check', ctx) : '',
+            signOut: torn ? dash : typeof r.signOut === 'string' ? r.signOut : (live?.signOut ?? ''),
+            torn,
+            remark: r.remark ? resolveText(r.remark, ctx) : null,
+            isPlayer: r.isPlayer === true,
+          };
+        }),
+      };
+    }
     case 'bench':
       return renderBench(ctx.bench ?? BENCH_START, ctx);
     case 'slips':
@@ -739,6 +971,14 @@ export function pageText(page: RenderedPage): string[] {
     } else if (b.kind === 'register') {
       out.push(...b.columns, b.playerMark);
       for (const r of b.rows) out.push(r.id, r.received, r.resends, r.signOut, ...(r.remark ? [r.remark] : []));
+    } else if (b.kind === 'radioRegister') {
+      out.push(...b.columns, b.playerMark);
+      for (const r of b.rows) out.push(r.id, r.asks, r.known, r.signOut, ...(r.remark ? [r.remark] : []));
+    } else if (b.kind === 'example') {
+      out.push(b.lead, b.tail, b.label);
+    } else if (b.kind === 'rules') {
+      for (const l of b.lines) out.push(l.text);
+      if (b.hint) out.push(b.hint);
     } else if (b.kind === 'holegrid') {
       out.push(b.label, b.caption);
     } else if (b.kind === 'sketch') {
@@ -807,6 +1047,15 @@ export const REGISTER_KEYS: readonly TextKey[] = [
 
 export const HOLEGRID_KEYS: readonly TextKey[] = ['rb3.grid.label', 'rb3.note.cross'];
 
+export const RADIO_REGISTER_KEYS: readonly TextKey[] = [
+  'rb4.register.id',
+  'rb4.register.asks',
+  'rb4.register.known',
+  'rb4.register.out',
+  'rb4.register.you',
+  'rb4.register.check',
+];
+
 /** 本守则用到的全部文本键。 */
 export function rulebookKeys(pages: readonly RulebookPage[] = NIGHT1_RULEBOOK): TextKey[] {
   const keys = new Set<TextKey>();
@@ -825,6 +1074,14 @@ export function rulebookKeys(pages: readonly RulebookPage[] = NIGHT1_RULEBOOK): 
         for (const r of b.rows) if (r.remark) keys.add(r.remark);
       } else if (b.kind === 'holegrid') {
         HOLEGRID_KEYS.forEach((k) => keys.add(k));
+      } else if (b.kind === 'radioRegister') {
+        RADIO_REGISTER_KEYS.forEach((k) => keys.add(k));
+        for (const r of b.rows) if (r.remark) keys.add(r.remark);
+      } else if (b.kind === 'example') {
+        [b.lead, b.tail, 'rb4.example.label' as TextKey].forEach((k) => keys.add(k));
+      } else if (b.kind === 'rules') {
+        RULE_LINE_KEYS.forEach((k) => keys.add(k));
+        keys.add('rb4.rules.hint');
       } else if (b.kind === 'bench') {
         BENCH_KEYS.forEach((k) => keys.add(k));
       } else if (b.kind === 'slips') {
