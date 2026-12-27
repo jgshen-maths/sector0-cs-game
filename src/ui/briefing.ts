@@ -423,7 +423,8 @@ export function mountDemo(options: DemoOptions): DemoView {
     for (const candidate of [preferred, preferred === 'top' ? 'bottom' : 'top'] as const) {
       bubble.dataset.side = candidate;
       const b = bubbleBox();
-      const area = boxes.reduce((sum, x) => sum + overlapArea(b, x), 0);
+      // 第一个目标是这一拍的主角：压住它的代价按 1000 倍算，宁可盖住次要目标
+      const area = boxes.reduce((sum, x, i) => sum + overlapArea(b, x) * (i === 0 ? 1000 : 1), 0);
       if (area < best) {
         best = area;
         side = candidate;
@@ -501,6 +502,7 @@ export function mountDemo(options: DemoOptions): DemoView {
   }
 
   function show(): void {
+    if (node.hidden || state.status === 'done') return; // 开演前那一帧里就被关掉（Esc / 跳过）：别再把字写回隐藏层
     paintBeat();
     bringIntoView();
     layout();
