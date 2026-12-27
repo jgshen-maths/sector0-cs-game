@@ -1,0 +1,44 @@
+{
+  "project": "desktop-1440",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "en-museum-hall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-1",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-2",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-3",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-4",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-24A/1440-brief-20-en-museum-hall.png",
+    ".duet/screenshots/WO-24A/1440-brief-21-en-museum-night1-page3.png",
+    ".duet/screenshots/WO-24A/1440-brief-22-en-museum-night2-page3.png",
+    ".duet/screenshots/WO-24A/1440-brief-23-en-museum-night3-page3.png",
+    ".duet/screenshots/WO-24A/1440-brief-24-en-museum-night4-page3.png"
+  ],
+  "demoOverlap": []
+}
