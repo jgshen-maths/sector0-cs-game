@@ -11,6 +11,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-10';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -92,6 +94,7 @@ async function openB3(page: Page, query: string): Promise<void> {
 }
 
 async function waitBooted(page: Page): Promise<void> {
+  await passBriefing(page);
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
   await skipSelfTest(page); // WO-14：这些用例都从 1024 台正式巡检开始
@@ -176,7 +179,7 @@ test('B3 直链：开机 → 三种出事入柜 → 推平钳子、举证驳回�
   await expect(page.getByTestId('floor-2')).toHaveAttribute('data-enter', 'false');
 
   await openB3(page, 'seed=wo10-e2e');
-  await expect(page.locator('.boot')).toBeVisible();
+  await expect(page.getByTestId('briefing')).toBeVisible();
   await page.waitForTimeout(900);
   await shot(page, width, '01-boot');
   await waitBooted(page);
@@ -324,6 +327,7 @@ test('冷却过半：第三排有人敲柜门，按「过去看看」离岗（BE
   await page.clock.install();
   await openB3(page, 'seed=wo10-knock');
   await page.clock.runFor(2500);
+  await passBriefing(page);
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await skipSelfTest(page);
   await expect(page.getByTestId('n2-knock')).toBeHidden();

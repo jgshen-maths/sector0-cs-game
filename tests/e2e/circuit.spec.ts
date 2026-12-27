@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-04';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -73,6 +75,7 @@ async function waitRewind(page: Page): Promise<void> {
 /** 开机 → 拨对通风阀 → 圈出破绽驳回助手 → 配电板上电。 */
 async function powerBoard(page: Page, seed: string): Promise<void> {
   await page.goto(`/?seed=${seed}`);
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(400);
   // WO-10B 三段加压：每段到位后开关弹回 0，照指令从全 0 拨起即可

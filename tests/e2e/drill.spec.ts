@@ -6,6 +6,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-10A';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -79,6 +81,7 @@ test('试电练习台：换件、拨钮、并脚、串接，灯实时变化；�
   const width = testInfo.project.use.viewport!.width;
   const errors = watchErrors(page);
   await page.goto('/?night=1');
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(500);
 

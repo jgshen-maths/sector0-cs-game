@@ -1,0 +1,187 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-story",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-1-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-1-3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-2-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-2-3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-3-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-3-3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-4-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "brief-4-3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "demo-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "demo-2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "demo-3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "demo-4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "step-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "step-2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-demo-3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-step",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-hall",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-1",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-2",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-3",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "en-museum-brief-4",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-24A/390-brief-01-hall-story.png",
+    ".duet/screenshots/WO-24A/390-brief-02-night1-page1.png",
+    ".duet/screenshots/WO-24A/390-brief-03-night2-page1.png",
+    ".duet/screenshots/WO-24A/390-brief-04-night3-page1.png",
+    ".duet/screenshots/WO-24A/390-brief-05-night4-page1.png",
+    ".duet/screenshots/WO-24A/390-brief-10-demo-beat1.png",
+    ".duet/screenshots/WO-24A/390-brief-10-demo-beat2.png",
+    ".duet/screenshots/WO-24A/390-brief-10-demo-beat3.png",
+    ".duet/screenshots/WO-24A/390-brief-10-demo-beat4.png",
+    ".duet/screenshots/WO-24A/390-brief-11-demo-end.png",
+    ".duet/screenshots/WO-24A/390-brief-12-step-1.png",
+    ".duet/screenshots/WO-24A/390-brief-13-book-paused.png",
+    ".duet/screenshots/WO-24A/390-brief-14-en-museum-demo-beat3.png",
+    ".duet/screenshots/WO-24A/390-brief-15-en-museum-demo-beat4.png",
+    ".duet/screenshots/WO-24A/390-brief-16-en-museum-step.png",
+    ".duet/screenshots/WO-24A/390-brief-20-en-museum-hall.png",
+    ".duet/screenshots/WO-24A/390-brief-21-en-museum-night1-page3.png",
+    ".duet/screenshots/WO-24A/390-brief-22-en-museum-night2-page3.png",
+    ".duet/screenshots/WO-24A/390-brief-23-en-museum-night3-page3.png",
+    ".duet/screenshots/WO-24A/390-brief-24-en-museum-night4-page3.png",
+    ".duet/screenshots/WO-24A/390-brief-25-museum-hall.png"
+  ],
+  "demoOverlap": [
+    {
+      "step": "demo-1",
+      "overlaps": 0
+    },
+    {
+      "step": "demo-2",
+      "overlaps": 0
+    },
+    {
+      "step": "demo-3",
+      "overlaps": 0
+    },
+    {
+      "step": "demo-4",
+      "overlaps": 0
+    },
+    {
+      "step": "en-museum-demo-3",
+      "overlaps": 0
+    },
+    {
+      "step": "en-museum-demo-4",
+      "overlaps": 0
+    }
+  ]
+}

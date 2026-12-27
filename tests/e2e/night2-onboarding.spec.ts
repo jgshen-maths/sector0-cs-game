@@ -13,6 +13,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-14';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -84,6 +86,7 @@ async function expectClean(page: Page, skin: 'night-shift' | 'museum'): Promise<
 
 async function boot(page: Page, query: string): Promise<void> {
   await page.goto(`/?night=2&${query}`);
+  await passBriefing(page);
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
 }

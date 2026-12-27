@@ -7,6 +7,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-06';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -90,6 +92,7 @@ async function expectCleanPlayText(page: Page, skin: 'night-shift' | 'museum'): 
 
 async function boot(page: Page, query: string): Promise<void> {
   await page.goto(`/?${query}`);
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(400);
 }
@@ -337,6 +340,7 @@ test('深夜值班中途一键拨到科技馆再拨回：进度原样、地址�
   await expectNoOverflow(page, 'museum-cleared');
   await shot(page, width, '08-museum-cleared');
   await page.reload();
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await expect(page.locator('.s0')).toHaveAttribute('data-skin', 'museum');
   await expect(page.getByTestId('skin-switch')).toHaveAttribute('aria-checked', 'true');

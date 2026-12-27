@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-05';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -76,6 +78,7 @@ async function expectNoTermsOutsideDebrief(page: Page): Promise<void> {
 
 async function boot(page: Page, seed: string): Promise<void> {
   await page.goto(`/?seed=${seed}`);
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(400);
 }
@@ -129,8 +132,7 @@ test('音效解锁与扬声器开关 → 拉错阀盖章注明新档案入柜 �
   await boot(page, 'wo05-a');
   const root = page.locator('.s0');
 
-  // 第一次点击解锁声音
-  await expect(root).toHaveAttribute('data-audio', 'locked');
+  // 第一次点击解锁声音（WO-24A 起：点「跳过简报」就是第一次点击，开机后声音已解锁）
   await page.locator('.plate').click();
   await expect(root).toHaveAttribute('data-audio', 'on');
   await expect(page.getByTestId('speaker')).toHaveText('扬声器：开');

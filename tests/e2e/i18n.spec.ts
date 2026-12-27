@@ -8,6 +8,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-10C';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -101,6 +103,7 @@ async function readSave(page: Page): Promise<Record<string, unknown>> {
 
 async function bootNight1(page: Page, query: string): Promise<void> {
   await page.goto(`/?${query}`);
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(500);
 }
@@ -333,6 +336,7 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
   const errors = watchErrors(page);
   await page.goto('/?night=2&seed=wo10c-n2&lang=en');
   const root = page.locator('.s0.n2');
+  await passBriefing(page);
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
   // WO-14：英文态的 8 台试手校准
@@ -379,6 +383,7 @@ test('第二夜英文：两种皮肤 0 汉字、0 溢出；中途切回中文', 
   await expectNoOverflow(page, 'night2-back-zh');
 
   await page.goto('/?night=2&seed=wo10c-n2m&lang=en&skin=museum');
+  await passBriefing(page);
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
   await expectEnglish(page, 'museum'); // 科技馆英文态的试手校准也 0 汉字、不串台
@@ -422,6 +427,7 @@ test('第二夜英文交班：柜门、工牌、打印机、复盘档案 #02、�
   for (const skin of ['night-shift', 'museum'] as const) {
     await page.goto(`/?night=2&seed=wo12-en-${skin}&lang=en&skin=${skin}`);
     const root = page.locator('.s0.n2');
+    await passBriefing(page);
     await page.locator('.s0.n2[data-booted="true"]').waitFor();
     await page.waitForTimeout(450);
     await skipSelfTest(page);
