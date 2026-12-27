@@ -103,7 +103,7 @@ async function expectClean(page: Page, locale: 'zh-CN' | 'en', skin: 'night-shif
   }
   expect(text.match(BANNED_ZH)?.[0] ?? null, `出现术语：${text.slice(0, 400)}`).toBeNull();
   if (skin === 'museum') {
-    const scrubbed = text.replaceAll('深夜值班', '');
+    const scrubbed = text.replaceAll('深夜值班', '').replaceAll('《断电与隔离门》', ''); // 第一夜章节名两种皮肤同名
     expect(scrubbed.match(NIGHT_ONLY)?.[0] ?? null, `科技馆串台：${scrubbed.slice(0, 400)}`).toBeNull();
   }
 }

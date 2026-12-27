@@ -132,8 +132,7 @@ test('音效解锁与扬声器开关 → 拉错阀盖章注明新档案入柜 �
   await boot(page, 'wo05-a');
   const root = page.locator('.s0');
 
-  // 第一次点击解锁声音
-  await expect(root).toHaveAttribute('data-audio', 'locked');
+  // 第一次点击解锁声音（WO-24A 起：点「跳过简报」就是第一次点击，开机后声音已解锁）
   await page.locator('.plate').click();
   await expect(root).toHaveAttribute('data-audio', 'on');
   await expect(page.getByTestId('speaker')).toHaveText('扬声器：开');

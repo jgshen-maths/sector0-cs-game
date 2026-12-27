@@ -415,9 +415,30 @@ export function mountDemo(options: DemoOptions): DemoView {
     if (state.status === 'done') return;
     const found = measure();
     boxes = found.map((f) => f.box);
+    const narrow = narrowViewport();
+    const preferred = pickBubbleSide(boxes[0] ?? null, window.innerHeight, narrow);
+    // 两边都量一下：和所有高亮框相交面积小的那一边（先试首选边，不相交就不再换）
+    let side = preferred;
+    let best = Infinity;
+    for (const candidate of [preferred, preferred === 'top' ? 'bottom' : 'top'] as const) {
+      bubble.dataset.side = candidate;
+      const b = bubbleBox();
+      const area = boxes.reduce((sum, x) => sum + overlapArea(b, x), 0);
+      if (area < best) {
+        best = area;
+        side = candidate;
+      }
+      if (area === 0) break;
+    }
+    bubble.dataset.side = side;
+    node.dataset.side = side;
+    // 被气泡盖住的次要目标不画框（看不见，框反倒压在气泡的按钮上）；第一个目标总是画
+    const shown = bubbleBox();
+    const drawn = found.filter((f, i) => i === 0 || overlapArea(shown, f.box) === 0);
+    boxes = drawn.map((f) => f.box);
     while (mask.childNodes.length > 1) mask.lastChild!.remove();
     frames.replaceChildren(
-      ...found.map((f, i) => {
+      ...drawn.map((f, i) => {
         const hole = document.createElementNS(SVG_NS, 'rect');
         hole.setAttribute('x', String(f.box.left));
         hole.setAttribute('y', String(f.box.top));
@@ -437,23 +458,6 @@ export function mountDemo(options: DemoOptions): DemoView {
         return frame;
       }),
     );
-    const narrow = narrowViewport();
-    const preferred = pickBubbleSide(boxes[0] ?? null, window.innerHeight, narrow);
-    // 两边都量一下：和所有高亮框相交面积小的那一边（先试首选边，不相交就不再换）
-    let side = preferred;
-    let best = Infinity;
-    for (const candidate of [preferred, preferred === 'top' ? 'bottom' : 'top'] as const) {
-      bubble.dataset.side = candidate;
-      const b = bubbleBox();
-      const area = boxes.reduce((sum, x) => sum + overlapArea(b, x), 0);
-      if (area < best) {
-        best = area;
-        side = candidate;
-      }
-      if (area === 0) break;
-    }
-    bubble.dataset.side = side;
-    node.dataset.side = side;
   }
 
   /** 每拍开始：把第一个目标滚到气泡的另一侧，再画框。 */
