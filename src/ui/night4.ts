@@ -62,6 +62,7 @@ import {
 } from '../engine/night4';
 import type { BgmMood } from '../engine/bgm';
 import type { BgmPlayer } from './bgm';
+import { mountBriefing } from './briefing';
 import { mountFolder } from './folder';
 import { GLYPH_STROKES, glyphId, glyphNode } from './glyphs';
 import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
@@ -271,8 +272,6 @@ export type Held = { readonly round: number; readonly channel: ChannelId } | nul
 
 // ─────────────────────────── 挂载 ───────────────────────────
 
-const BOOT_MS = 1800;
-const BOOT_MS_REDUCED = 700;
 const TICK_MS = 200;
 const EXIT_CONFIRM_MS = 3000;
 const RETUNE_MS = 320;
@@ -609,16 +608,8 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   desk.classList.add('has-folder');
   desk.append(folder.scrim, folder.node);
 
-  // ── 开机层与盖章层 ──
-  const boot = el('div', 'boot');
-  boot.dataset.testid = 'boot';
-  const bootLines = (['n4.boot.1', 'n4.boot.2', 'n4.boot.3'] as const).map((k, i) => {
-    const p = el('p', 'boot-line', t(k));
-    p.style.animationDelay = `${i * 0.45}s`;
-    return p;
-  });
-  const bootSkip = el('p', 'boot-skip', t('console.boot.skip'));
-  boot.append(...bootLines, bootSkip);
+  // ── 进场简报（WO-24A：手动翻页三页，翻完才开表）与盖章层 ──
+  const briefing = mountBriefing({ night: 4, t: (key, params) => t(key, params), onDone: () => endBoot() });
 
   const endingLayer = el('div', 'ending');
   endingLayer.setAttribute('role', 'alert');
@@ -629,7 +620,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   const endingRewind = el('p', 'ending-rewind');
   endingLayer.append(endingStamp, endingCaption, endingFiled, endingRewind);
 
-  root.append(bar, skinNote, desk, endingLayer, boot);
+  root.append(bar, skinNote, desk, endingLayer, briefing.node);
   host.replaceChildren(root);
 
   // ── 画 ──
@@ -906,8 +897,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
     exit.dataset.confirm = String(exitConfirm);
     exit.setAttribute('aria-disabled', String(ending !== null));
-    bootLines.forEach((line, i) => (line.textContent = t(`n4.boot.${i + 1}` as TextKey)));
-    bootSkip.textContent = t('console.boot.skip');
+    briefing.paint();
     paintChannels();
     paintDial();
     paintKeys();
@@ -1148,17 +1138,13 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   function endBoot(): void {
     if (booted) return;
     booted = true;
-    boot.classList.add('gone');
-    window.setTimeout(() => boot.remove(), 400);
     lastTick = performance.now();
     window.setInterval(tick, TICK_MS);
     paint();
   }
-  boot.addEventListener('click', endBoot);
-  window.setTimeout(endBoot, reducedMotion() ? BOOT_MS_REDUCED : BOOT_MS);
   document.addEventListener('keydown', (e) => {
     if (!booted) {
-      endBoot();
+      briefing.key(e);
       return;
     }
     if (e.key === 'Escape' && folder.isOpen() && narrow()) {

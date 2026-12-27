@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-05';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -76,6 +78,7 @@ async function expectNoTermsOutsideDebrief(page: Page): Promise<void> {
 
 async function boot(page: Page, seed: string): Promise<void> {
   await page.goto(`/?seed=${seed}`);
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(400);
 }

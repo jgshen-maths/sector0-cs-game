@@ -14,6 +14,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-13';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -115,6 +117,7 @@ async function readSave(page: Page): Promise<Record<string, any>> {
 }
 
 async function waitBooted(page: Page): Promise<void> {
+  await passBriefing(page);
   await page.locator('.s0.n2[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
   await skipSelfTest(page); // WO-14：整夜回归从 1024 台正式巡检开始

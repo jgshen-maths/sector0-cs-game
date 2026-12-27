@@ -111,6 +111,14 @@ export function mountHall(host: HTMLElement, initial: SaveData, opts: HallOption
 
   // ── 值班电梯面板 ──
   const desk = el('main', 'hall-desk');
+  // WO-24A：电梯面板上方两行置顶背景卡（主线直白版）
+  const story = el('section', 'hall-story');
+  story.dataset.testid = 'hall-story';
+  const storyTitle = el('h2', 'hall-story-title', t('hall.story.title'));
+  storyTitle.id = 's0-hall-story-title';
+  story.setAttribute('aria-labelledby', storyTitle.id);
+  story.append(storyTitle, el('p', 'hall-story-line', t('hall.story.1')), el('p', 'hall-story-line', t('hall.story.2')));
+  desk.append(story);
   const lift = el('section', 'lift');
   lift.dataset.testid = 'lift';
   const liftTitle = el('h2', 'lift-title', t('hall.panel'));

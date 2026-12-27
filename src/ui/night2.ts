@@ -84,6 +84,7 @@ import { NIGHT2_RULEBOOK } from '../engine/rulebook';
 import type { CueId } from '../engine/feedback';
 import { deriveNight2Cues, fanLevel, night2Wall, renderDebrief02 } from '../engine/night2Feedback';
 import { createSoundDeck } from './audio';
+import { mountBriefing } from './briefing';
 import { renderDebriefSheet } from './console';
 import { mountFolder } from './folder';
 import { night2Mood } from '../engine/bgm';
@@ -311,8 +312,6 @@ export const NIGHT2_TABS: readonly { readonly key: TextKey; readonly page: strin
 
 // ─────────────────────────── 控制台 ───────────────────────────
 
-const BOOT_MS = 1600;
-const BOOT_MS_REDUCED = 700;
 const TICK_MS = 250;
 const MAX_STEP_MS = 1000;
 /** 巡检车摸一台的间隔（WO-14：放慢一点，留出按「叫停巡检车」的时间）。 */
@@ -747,15 +746,8 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   desk.classList.add('has-folder');
   desk.append(bays, folder.scrim, folder.node);
 
-  // ── 开机字幕 ──
-  const boot = el('div', 'boot');
-  boot.setAttribute('aria-hidden', 'true');
-  const bootLines = (['n2.boot.1', 'n2.boot.2', 'n2.boot.3'] as const).map((k, i) => {
-    const line = el('p', 'boot-line', t(k));
-    line.style.setProperty('--i', String(i));
-    return line;
-  });
-  boot.append(...bootLines, el('p', 'boot-skip', t('console.boot.skip')));
+  // ── 进场简报（WO-24A：手动翻页三页，翻完才开表；8 台试手校准照旧在简报之后） ──
+  const briefing = mountBriefing({ night: 2, t: (key, params) => t(key, params), onDone: () => endBoot() });
 
   // ── 盖章层 ──
   const endingLayer = el('div', 'ending');
@@ -801,7 +793,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   debrief.setAttribute('role', 'dialog');
   debrief.setAttribute('aria-modal', 'true');
 
-  root.append(bar, skinNote, desk, endingLayer, wall, debrief, boot);
+  root.append(bar, skinNote, desk, endingLayer, wall, debrief, briefing.node);
   host.replaceChildren(root);
 
   // ── 声音（WO-12）──
@@ -921,7 +913,7 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
     root.dataset.locale = ctx.locale;
     root.lang = ctx.locale;
     paintTools();
-    bootLines.forEach((line, i) => (line.textContent = t(`n2.boot.${i + 1}` as TextKey)));
+    briefing.paint();
     plateName.textContent = t('n2.plate');
     plateShift.textContent = t('n2.shift');
     archiveText.textContent = t('n2.archive', { count: collected.length, total: NIGHT2_ENDING_IDS.length });
@@ -1654,17 +1646,13 @@ export function mountNight2(host: HTMLElement, initial: Night2State, options: Ni
   function endBoot(): void {
     if (booted) return;
     booted = true;
-    boot.classList.add('gone');
-    window.setTimeout(() => boot.remove(), 400);
     lastTick = performance.now();
     window.setInterval(tick, TICK_MS);
     paint();
   }
-  boot.addEventListener('click', endBoot);
-  window.setTimeout(endBoot, reducedMotion() ? BOOT_MS_REDUCED : BOOT_MS);
   document.addEventListener('keydown', (e) => {
     if (!booted) {
-      endBoot();
+      briefing.key(e);
       return;
     }
     if (e.key === 'Escape') {

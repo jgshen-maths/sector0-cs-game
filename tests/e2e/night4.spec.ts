@@ -15,6 +15,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-23';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -114,7 +116,7 @@ const root = (page: Page) => page.locator('.s0.n4');
 async function openB5(page: Page, query: string): Promise<void> {
   await page.goto(`/?night=4&${query}`);
   await root(page).waitFor();
-  await page.getByTestId('boot').click();
+  await passBriefing(page);
   await page.locator('.s0.n4[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
 }

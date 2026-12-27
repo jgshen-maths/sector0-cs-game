@@ -8,6 +8,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-07';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -94,6 +96,7 @@ async function openHall(page: Page, query = ''): Promise<void> {
 }
 
 async function waitConsole(page: Page): Promise<void> {
+  await passBriefing(page);
   await page.locator('.s0[data-booted="true"]').waitFor();
   await page.waitForTimeout(400);
 }

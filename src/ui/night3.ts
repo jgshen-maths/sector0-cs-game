@@ -74,6 +74,7 @@ import {
 } from '../engine/telegraph';
 import { NIGHT3_RULEBOOK } from '../engine/rulebook';
 import { mountFolder } from './folder';
+import { mountBriefing, mountDemo, type DemoBeat } from './briefing';
 import type { BgmMood } from '../engine/bgm';
 import type { CueId } from '../engine/feedback';
 import type { BgmPlayer } from './bgm';
@@ -314,10 +315,63 @@ export function fileNight3Ending(
   return { collected: NIGHT3_ENDING_IDS.filter((e) => e === id || collected.includes(e)), filing: 'new' };
 }
 
+// ── WO-24A：常驻步骤条、翻阅停表、Demo 的固定示意孔格 ──
+
+export type Night3Step = 1 | 2 | 3 | 4;
+
+/**
+ * 顶部步骤条走到第几步：**只看桌面上看得见的东西**（电报机响没响、托盘里有没有纸带、拼接台夹满没有、
+ * 玩家自己修过的孔、译码机那排杆子拉没拉），不看哪段错孔、谁在等谁。交班后不显示（null）。
+ * - 拼接台夹满：玩家修过孔或已经去拉译码机 → 4，否则 → 3（核对完去拉译码机就进 4，系统不判孔对不对）；
+ * - 托盘里有纸带 → 2；电报机在响、托盘空 → 1；都没有（缺段等补发）→ 2。
+ */
+export function night3Step(s: Night3State): Night3Step | null {
+  if (s.status === 'cleared') return null;
+  const board = s.tape.board;
+  if (board.length > 0 && board.every((id) => id !== null)) {
+    const patched = board.some((id) => id !== null && stripFace(s.tape.strips[id]!).patch !== null);
+    return patched || s.levers.decoder.some(Boolean) ? 4 : 3;
+  }
+  if (s.tape.tray.length > 0) return 2;
+  if (s.tape.incoming.length > 0) return 1;
+  return 2;
+}
+
+/** 台面停不停表：开工前 / 演示中 → idle；手机抽屉拉开、桌面点了守则夹里的东西 → book（同第二夜）；在走 → null。 */
+export function night3Pause(v: {
+  readonly booted: boolean;
+  readonly demo: boolean;
+  readonly narrow: boolean;
+  readonly folderOpen: boolean;
+  readonly bookHold: boolean;
+}): 'idle' | 'book' | null {
+  if (!v.booted || v.demo) return 'idle';
+  if (v.narrow ? v.folderOpen : v.bookHold) return 'book';
+  return null;
+}
+
+/**
+ * Demo 第 3 拍的固定示意孔格（5 × 6，与今晚任何一张纸带无关）：第 3 横行与第 6 竖列各是单数，
+ * 交在多打的那一个孔上；点掉它，横竖全成双数。
+ */
+export const DEMO_HOLES: readonly (readonly boolean[])[] = [
+  [true, true, false, false, false, false],
+  [false, true, true, false, false, false],
+  [true, false, true, false, false, true],
+  [false, false, false, true, true, false],
+  [false, false, false, true, true, false],
+];
+export const DEMO_CROSS: readonly [number, number] = [2, 5];
+
+/** 示意孔格每一横行、每一竖列的孔数（Demo 气泡里写在格子边上）。 */
+export function demoCounts(holes: readonly (readonly boolean[])[]): { rows: number[]; cols: number[] } {
+  const rows = holes.map((row) => row.filter(Boolean).length);
+  const cols = (holes[0] ?? []).map((_, c) => holes.filter((row) => row[c]).length);
+  return { rows, cols };
+}
+
 // ─────────────────────────── 挂载 ───────────────────────────
 
-const BOOT_MS = 1800;
-const BOOT_MS_REDUCED = 700;
 const TICK_MS = 250;
 const MAX_STEP_MS = 1000;
 const EXIT_CONFIRM_MS = 3000;
@@ -391,6 +445,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   let showTimers: number[] = [];
   let ending: { id: Night3EndingId; at: number; filing: 'new' | 'again'; print: readonly PrintLine[] | null } | null = null;
   let booted = false;
+  /** WO-24A：演示开着（开局自动一次；守则夹首页可以重看），开着时台面冻结。 */
+  let demoOn = false;
+  /** 桌面：点了守则夹里的东西、还没回到控制台（同第二夜，台面停表）。 */
+  let bookHold = false;
   let coverOpen = false;
   let coverTimer = 0;
   let beckon = false;
@@ -451,6 +509,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   skinNote.dataset.testid = 'skin-note';
   skinNote.setAttribute('role', 'status');
   skinNote.hidden = true;
+  // WO-24A：常驻步骤条（对齐 B3 的 n2.step.*，只看桌面可见状态）
+  const stepBar = el('p', 'n3-stepbar');
+  stepBar.dataset.testid = 'n3-step';
+  stepBar.setAttribute('aria-live', 'polite');
 
   // ── 台面 ──
   const desk = el('main', 'n3-desk');
@@ -660,6 +722,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     pages: NIGHT3_RULEBOOK,
     testid: 'rulebook',
     handleKey: 'rb3.handle',
+    onTurn: () => queueMicrotask(paintDemoReplay), // 首页才露出「重看操作 Demo」
     context: () => ({
       locale: ctx.locale,
       skin: ctx.skin,
@@ -671,16 +734,190 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   desk.classList.add('has-folder');
   trayCard.after(folder.scrim, folder.node);
 
-  // ── 开机字幕与盖章层 ──
-  const boot = el('div', 'boot');
-  boot.dataset.testid = 'boot';
-  const bootLines = (['n3.boot.1', 'n3.boot.2', 'n3.boot.3'] as const).map((k, i) => {
-    const p = el('p', 'boot-line', t(k));
-    p.style.animationDelay = `${i * 0.45}s`;
-    return p;
+  // ── 进场简报（WO-24A：手动翻页三页）→ 4 拍过场 Demo → 开表 ──
+  const briefing = mountBriefing({ night: 3, t: (key, params) => t(key, params), onDone: () => openDemo() });
+  const demo = mountDemo({
+    beats: demoBeats(),
+    t: (key, params) => t(key, params),
+    keys: {
+      title: 'n3.demo.title',
+      tag: 'n3.demo.tag',
+      beat: 'n3.demo.beat',
+      next: 'n3.demo.next',
+      again: 'n3.demo.again',
+      start: 'n3.demo.start',
+      skip: 'n3.demo.skip',
+    },
+    onBeat: (d) => {
+      root.dataset.demo = String(d.beat + 1);
+      root.dataset.demoStatus = d.status;
+    },
+    onClose: () => closeDemo(),
   });
-  const bootSkip = el('p', 'boot-skip', t('console.boot.skip'));
-  boot.append(...bootLines, bootSkip);
+  // 守则夹 #03 首页：「重看操作 Demo」（安全态可按：没在盖章、没开档案柜、没交班）
+  const demoReplay = button('n3-btn n3-demo-replay', 'n3-demo-replay');
+  folder.node.querySelector<HTMLElement>('.folder-body')?.prepend(demoReplay);
+
+  /** 四拍：每一拍框住真面板上的几个控件；气泡里的示意图是固定的一张，与今晚的现场无关。 */
+  function demoBeats(): DemoBeat[] {
+    const row = (m: MachineId) => machinesBox.querySelector<HTMLElement>(`.n3-machine[data-machine="${m}"]`);
+    return [
+      {
+        line: 'n3.demo.1',
+        note: 'n3.demo.1.note',
+        targets: () => [
+          { el: row('receiver'), tone: 'focus' },
+          { el: breaker, tone: 'focus' },
+          { el: tray, tone: 'focus' },
+        ],
+        mini: () => demoMiniPower(),
+      },
+      {
+        line: 'n3.demo.2',
+        note: 'n3.demo.2.note',
+        targets: () => [
+          { el: board, tone: 'focus' },
+          { el: tray, tone: 'focus' },
+          { el: bell, tone: 'focus' },
+        ],
+        mini: () => demoMiniSplice(),
+      },
+      {
+        line: 'n3.demo.3',
+        note: 'n3.demo.3.note',
+        targets: () => [
+          { el: lightbox, tone: 'focus' },
+          { el: row('patcher'), tone: 'focus' },
+        ],
+        mini: () => demoMiniHoles(),
+      },
+      {
+        line: 'n3.demo.4',
+        note: 'n3.demo.4.note',
+        targets: () => [
+          { el: row('decoder'), tone: 'focus' },
+          { el: sendBtn, tone: 'focus' },
+          { el: keyBox, tone: 'danger' },
+        ],
+        mini: () => demoMiniSend(),
+      },
+    ];
+  }
+
+  function chip(text: string, kind = ''): HTMLElement {
+    const c = el('span', `demo-chip${kind ? ` ${kind}` : ''}`, text);
+    return c;
+  }
+
+  function demoLever(lane: string, up: boolean): HTMLElement {
+    const l = el('span', 'demo-lever', t(`n3.lane.${lane}` as TextKey));
+    l.dataset.up = String(up);
+    return l;
+  }
+
+  /** 第 1 拍：收报机那一排拉齐（电 + 通讯），总闸 3 格里用了 1 格，纸带落进托盘。 */
+  function demoMiniPower(): HTMLElement {
+    const box = el('div', 'demo-mini-power');
+    const machine = el('p', 'demo-mini-row');
+    machine.append(el('b', 'demo-mini-name', t('n3.machine.receiver')), ...MACHINE_NEEDS.receiver.map((lane) => demoLever(lane, true)));
+    const cells = el('p', 'demo-mini-row');
+    const meter = el('span', 'demo-cells');
+    for (let i = 0; i < POWER_CAPACITY; i++) meter.append(el('i', i < 1 ? 'on' : ''));
+    cells.append(el('b', 'demo-mini-name', t('n3.breaker', { used: 1, capacity: POWER_CAPACITY })), meter);
+    const drop = el('p', 'demo-mini-row demo-drop');
+    drop.append(chip(t('n3.demo.mini.seg', { seq: 2 }), 'falling'), el('span', 'demo-arrow', '↓'), el('b', 'demo-mini-name', t('n3.tray.title')));
+    box.append(machine, cells, drop);
+    return box;
+  }
+
+  /** 第 2 拍：托盘里乱序的一把（附言、重复、缺段）→ 拼接台按段号排好。 */
+  function demoMiniSplice(): HTMLElement {
+    const box = el('div', 'demo-mini-splice');
+    const from = el('p', 'demo-mini-row');
+    from.append(
+      el('b', 'demo-mini-name', t('n3.tray.title')),
+      chip(t('n3.demo.mini.seg', { seq: 2 })),
+      chip(`${t('n3.strip.note')} · ${t('n3.demo.mini.tear')}`, 'torn'),
+      chip(t('n3.demo.mini.seg', { seq: 1 })),
+      chip(`${t('n3.demo.mini.seg', { seq: 1 })} · ${t('n3.demo.mini.dup')}`, 'torn'),
+    );
+    const to = el('p', 'demo-mini-row');
+    to.append(
+      el('b', 'demo-mini-name', t('n3.demo.mini.order')),
+      chip(t('n3.demo.mini.seg', { seq: 1 }), 'placed'),
+      chip(t('n3.demo.mini.seg', { seq: 2 }), 'placed'),
+      chip(t('n3.demo.mini.missing', { seq: 3 }), 'gap'),
+      el('span', 'demo-arrow', '→'),
+      el('b', 'demo-mini-name', t('n3.machine.bell')),
+    );
+    box.append(from, to);
+    return box;
+  }
+
+  /** 第 3 拍：固定示意孔格，单数的那一横行与那一竖列描红，交叉的孔圈出来。 */
+  function demoMiniHoles(): HTMLElement {
+    const box = el('div', 'demo-mini-holes');
+    const counts = demoCounts(DEMO_HOLES);
+    const grid = el('div', 'demo-grid');
+    grid.style.setProperty('--cols', String(TAPE_COLS + 1));
+    for (let r = 0; r < TAPE_ROWS; r++) {
+      for (let c = 0; c < TAPE_COLS; c++) {
+        const cell = el('i');
+        cell.dataset.hole = String(DEMO_HOLES[r]![c] === true);
+        if (counts.rows[r]! % 2 === 1) cell.dataset.oddRow = 'true';
+        if (counts.cols[c]! % 2 === 1) cell.dataset.oddCol = 'true';
+        if (r === DEMO_CROSS[0] && c === DEMO_CROSS[1]) cell.dataset.cross = 'true';
+        grid.append(cell);
+      }
+      const n = el('span', 'demo-count', String(counts.rows[r]));
+      n.dataset.odd = String(counts.rows[r]! % 2 === 1);
+      grid.append(n);
+    }
+    for (let c = 0; c < TAPE_COLS; c++) {
+      const n = el('span', 'demo-count', String(counts.cols[c]));
+      n.dataset.odd = String(counts.cols[c]! % 2 === 1);
+      grid.append(n);
+    }
+    grid.append(el('span', 'demo-count'));
+    const legend = el('p', 'demo-mini-row');
+    legend.append(chip(t('n3.demo.mini.odd'), 'odd'), el('span', 'demo-arrow', '→'), chip(t('n3.demo.mini.fix'), 'fix'), el('span', 'demo-arrow', '→'), chip(t('n3.demo.mini.even'), 'placed'));
+    box.append(grid, legend);
+    return box;
+  }
+
+  /** 第 4 拍：收报机那排放下，译码机那排拉齐（电 2 + 冷却），电键红框。 */
+  function demoMiniSend(): HTMLElement {
+    const box = el('div', 'demo-mini-send');
+    const off = el('p', 'demo-mini-row');
+    off.append(el('b', 'demo-mini-name', t('n3.machine.receiver')), ...MACHINE_NEEDS.receiver.map((lane) => demoLever(lane, false)), chip(t('n3.demo.mini.down')));
+    const on = el('p', 'demo-mini-row');
+    on.append(el('b', 'demo-mini-name', t('n3.machine.decoder')), ...MACHINE_NEEDS.decoder.map((lane) => demoLever(lane, true)));
+    const key = el('p', 'demo-mini-row');
+    key.append(el('b', 'demo-mini-name', t('n3.key.title')), chip(t('n3.demo.mini.never'), 'danger'));
+    box.append(off, on, key);
+    return box;
+  }
+
+  function openDemo(): void {
+    if (demo.isOpen()) return;
+    demoOn = true;
+    if (narrow()) folder.setOpen(false);
+    root.dataset.demo = '1';
+    paint();
+    demo.open();
+  }
+
+  function closeDemo(): void {
+    demoOn = false;
+    delete root.dataset.demo;
+    delete root.dataset.demoStatus;
+    if (!booted) {
+      endBoot();
+      return;
+    }
+    lastTick = performance.now(); // 演示期间冻结的时间不补
+    paint();
+  }
 
   const endingLayer = el('div', 'ending');
   endingLayer.setAttribute('role', 'alert');
@@ -726,7 +963,7 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   debrief.setAttribute('role', 'dialog');
   debrief.setAttribute('aria-modal', 'true');
 
-  root.append(bar, skinNote, desk, endingLayer, wall, debrief, boot);
+  root.append(bar, skinNote, stepBar, desk, endingLayer, wall, debrief, briefing.node, demo.node);
   host.replaceChildren(root);
 
   // ── 绘制 ──
@@ -745,7 +982,24 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   }
 
   function locked(): boolean {
-    return !booted || ending !== null || layerOpen() || s.status !== 'working';
+    return !booted || demoOn || ending !== null || layerOpen() || s.status !== 'working';
+  }
+
+  function pause(): 'idle' | 'book' | null {
+    return night3Pause({ booted, demo: demoOn, narrow: narrow(), folderOpen: folder.isOpen(), bookHold });
+  }
+
+  function paintStep(): void {
+    const n = night3Step(s);
+    stepBar.hidden = n === null;
+    stepBar.dataset.step = String(n ?? 0);
+    stepBar.textContent = n === null ? '' : t(`n3.step.${n}` as TextKey);
+  }
+
+  function paintDemoReplay(): void {
+    demoReplay.hidden = folder.pageId() !== 'cover';
+    demoReplay.textContent = t('n3.demo.replay');
+    demoReplay.disabled = locked();
   }
 
   function faceOf(id: string): StripFace {
@@ -1038,7 +1292,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     gridlock.dataset.stage = stageNow;
     beacon.dataset.stage = stageNow;
     mirror.dataset.stage = stageNow;
-    gridlockText.textContent = t('n3.gridlock');
+    const paused = pause() === 'book' && s.status === 'working';
+    gridlock.dataset.paused = String(paused);
+    root.dataset.paused = pause() ?? '';
+    gridlockText.textContent = paused ? t('n3.gridlock.book') : t('n3.gridlock');
     const width = `${Math.round(ratio * 100)}%`;
     gridlockFill.style.width = width;
     mirrorFill.style.width = width;
@@ -1234,8 +1491,10 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
     exit.dataset.confirm = String(exitConfirm);
     exit.setAttribute('aria-disabled', String(ending !== null || layerOpen()));
-    bootLines.forEach((line, i) => (line.textContent = t(`n3.boot.${i + 1}` as TextKey)));
-    bootSkip.textContent = t('console.boot.skip');
+    briefing.paint();
+    demo.paint();
+    paintStep();
+    paintDemoReplay();
     paintTray();
     paintBoard();
     paintLightbox();
@@ -1673,7 +1932,12 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       }
       return;
     }
+    if (root.dataset.paused !== (pause() ?? '')) paintGridlock(); // 手机抽屉拉开 / 合上
     if (document.hidden || s.status !== 'working') return;
+    if (pause() !== null) {
+      paintGridlock(); // 预警条上写「翻阅守则中 · 台面停表」
+      return; // WO-24A：演示中、翻阅守则时台面停表（收报与互等预警条都等你）
+    }
     onDutyMs += step;
     const next = tickNight3(s, step);
     if (next === s) return;
@@ -1691,17 +1955,41 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
   function endBoot(): void {
     if (booted) return;
     booted = true;
-    boot.classList.add('gone');
-    window.setTimeout(() => boot.remove(), 400);
     lastTick = performance.now();
     window.setInterval(tick, TICK_MS);
     paint();
   }
-  boot.addEventListener('click', endBoot);
-  window.setTimeout(endBoot, reducedMotion() ? BOOT_MS_REDUCED : BOOT_MS);
+  // 翻阅守则停表（WO-24A，同第二夜）：桌面点守则夹里的东西 → 停；点台面任何地方 → 走
+  folder.node.addEventListener(
+    'click',
+    () => {
+      if (narrow() || !booted || demoOn) return;
+      bookHold = true;
+      paintGridlock();
+    },
+    true,
+  );
+  desk.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!bookHold || folder.node.contains(e.target as Node)) return;
+      bookHold = false;
+      paintGridlock();
+    },
+    true,
+  );
+  demoReplay.addEventListener('click', () => {
+    if (locked()) return;
+    bookHold = false;
+    openDemo();
+  });
   document.addEventListener('keydown', (e) => {
+    if (demoOn) {
+      demo.key(e);
+      return;
+    }
     if (!booted) {
-      endBoot();
+      briefing.key(e);
       return;
     }
     if (e.key === 'Escape') {
@@ -1726,7 +2014,9 @@ export function mountNight3(host: HTMLElement, initial: Night3State, options: Ni
       if (!free) return;
       if (narrow() && !folder.isOpen()) return;
       e.preventDefault();
+      if (!narrow()) bookHold = true; // 翻守则也算翻阅
       folder.turn(e.key === 'ArrowRight' ? 1 : -1);
+      paintGridlock();
     }
   });
 

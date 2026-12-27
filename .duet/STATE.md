@@ -32,8 +32,10 @@
 - 2026-12-25 09:00（NZDT）运行认领 `WO-23` 并完成（第四夜 B5 外间对讲台：两路频道灯与波形窗、拨号盘与交接本、外圈 → 内圈对照条、「问」「回」键、录音条点住一格再「拆穿」、接通后按「听」听完 019 四句、收台面板上电外观；大厅 B5 施工预览，直链 `?night=4`）。
 - 2026-12-26 05:00（NZDT）运行认领 `WO-24` 并完成（第四夜《对讲室守则 #04》守则夹六页四套、第 4 页 018 的纸条、第 5 页今晚的八行与红笔、收台面板四只把手与带护盖的「执行」、`#BE-22`～`#BE-24` 盖章倒带、交班金章「已交班 · 封线 / 上楼」与登记表签退，PR #30）。
 
+- 2026-12-27 15:05（NZDT）用户亲自下发插队单 `WO-24A`（不占 ROADMAP 编号，分支 `wo/24a-story-briefing-and-b4-demo`）：全层手动翻页剧情简报、B1 背景卡、B4 4 拍过场 Demo、B4 常驻步骤条与翻阅停表。PR 开着，合并等用户说。
+
 ## 进度
-- **当前工单**：无（等待下一次定时唤醒）
+- **当前工单**：`WO-24A`（插队单，REVIEW：PR 已开，等用户合并；合并前定时唤醒不开 WO-25）
 - **已完成工单**：WO-01 · DONE（PR #1）；WO-02 · DONE（PR #2）；WO-03 · DONE（PR #3）；WO-04 · DONE（PR #4）；WO-05 · DONE（PR #6）；WO-06 · DONE（PR #7）；WO-07 · DONE（PR #8）；WO-08 · DONE（PR #9）；WO-09 · DONE（PR #10）；WO-10 · DONE（PR #11）；WO-10A · DONE（PR #12）；WO-10B · DONE（PR #13）；WO-10C · DONE（PR #14）；WO-11 · DONE（PR #16）；WO-12 · DONE（PR #17）；WO-13 · DONE（PR #18）；WO-14 · DONE（PR #19）；WO-15 · DONE（PR #20）；WO-16 · DONE（PR #22）；WO-17 · DONE（PR #23）；WO-18 · DONE（PR #24）；WO-19 · DONE（PR #25）；WO-20 · DONE（PR #26）；WO-21 · DONE（PR #27）；WO-22 · DONE（PR #28）；WO-23 · DONE（PR #29）；WO-24 · DONE（PR #30）
 - **下一张待领工单**：**WO-25**（TODO，第四夜氛围音效 + 6 结局盖章演出 + 双结局终章演出 + 《异常复盘档案 #04》：本层接扬声器与 `createSoundDeck`（拨号盘棘轮声拨到哪一格都一样响、被拆穿那一路沙沙声里偶尔一声很轻的「好」、接通那一刻的「咔」、把手与护盖的声响，红笔划对 / 把手拉对时声音不变）；`#BE-22` 用 `wrap.detail` 区分都拉 / 都不拉的演出（盖章短句不改）；档案柜 · B5 覆盖层；「执行」通过后接在 WO-24 的金章之后演终章（规格 §7：隔音门开、019 剪影；「封线」整栋楼一条线一条线暗下去、收音机报时；「上楼」019 递红笔、玩家定格数把 0 2 0 2 1 写成方框字存进存档）；复盘档案 #04 照规格 §5（第八、九节可以用 `forgedLines` / `wrap.finale`）。大厅 B5 开放与终章存档的 `finale` 字段视需要改 `hub.ts`。新文案同步四套，1440 / 390 覆盖中英）。
 - **BLOCKED 工单**：无
@@ -54,6 +56,7 @@
 - **上上次门禁（WO-11）**：`npx tsc --noEmit` ✅ · `npx vitest run` 296/296 ✅（新增 `tests/rulebook-02.test.ts` 15 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50487833566 起；18 份报告 0 控制台报错、0 横向溢出；`report-night2-*` 新增守则 6 页、提示翻页、红笔圈与中途切英文检查点，`report-i18n-*` 新增英文第二夜守则两皮肤）
 - **更早门禁（WO-10C）**：`npx tsc --noEmit` ✅ · `npx vitest run` 266/266 ✅（新增 `tests/i18n.test.ts` 17 条、`tests/bgm.test.ts` 9 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（run 50443400218 起；18 份报告 0 控制台报错、0 横向溢出；新增 `report-i18n-*` 覆盖英文两皮肤的大厅、第一夜、守则 8 页、盖章、第二夜与中途切换）
 - **上一次门禁（WO-10B）**：`npx tsc --noEmit` ✅ · `npx vitest run` 240/240 ✅（新增 `tests/valve-streak.test.ts` 8 条）· `npm run build` ✅ · GitHub Actions `gate` 全部成功（16 份报告 0 控制台报错、0 横向溢出；puzzles 新增 `valve-stage-1` 检查点，console 新增守则阀门页截图 `04b-rulebook-valve`）
+- **浏览器用例注意（WO-24A 起）**：四层进场都有手动翻页简报（B4 后面还有 4 拍 Demo），本层在 `data-booted="true"` 之前不开表；端到端用例开局一律先 `await passBriefing(page)`（`tests/e2e/brief.ts`：点「跳过简报」，B4 再点「跳过 Demo」）再等 `data-booted`。B4 顶部常驻步骤条 `[data-testid="n3-step"]`（`data-step` 1～4），翻阅守则时根元素 `data-paused="book"`、台面停表。
 - **浏览器用例注意**：能按、但按了只给提示的按钮不要写 `aria-disabled="true"`，Playwright 会当成禁用按钮而点不下去；真正不响应的按钮（如盖章演出中的拨杆、离岗）才用它
 
 ## 引擎接口速查（给 WO-02 起的 UI 工单）

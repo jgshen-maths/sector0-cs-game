@@ -58,6 +58,7 @@ import {
   type ShiftState,
 } from '../engine/shift';
 import { createSoundDeck } from './audio';
+import { mountBriefing } from './briefing';
 import { glyphNode } from './glyphs';
 import { night1Mood } from '../engine/bgm';
 import type { BgmPlayer } from './bgm';
@@ -80,8 +81,6 @@ import {
   type SlipsState,
 } from '../engine/rulebook';
 
-const BOOT_MS = 1600;
-const BOOT_MS_REDUCED = 700;
 const SWIPE_PX = 48;
 /** 计时循环步长；单步最多扣 1 秒，防止后台节流后一次扣掉一大截。 */
 const TICK_MS = 250;
@@ -438,6 +437,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   const t = (key: TextKey, params?: Record<string, string | number>) => resolveText(key, state, params);
 
   const root = el('div', 's0');
+  root.dataset.booted = 'false';
   root.dataset.skin = state.skin;
   root.append(el('div', 'crt-layer crt-scan'), el('div', 'crt-layer crt-vignette'));
 
@@ -568,17 +568,8 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
 
   desk.append(bays, scrim, folder);
 
-  // ── 开机字幕 ──
-  const boot = el('div', 'boot');
-  boot.setAttribute('aria-hidden', 'true');
-  const bootLines = (['console.boot.1', 'console.boot.2', 'console.boot.3'] as const).map((k, i) => {
-    const line = el('p', 'boot-line');
-    line.style.setProperty('--i', String(i));
-    line.dataset.key = k;
-    return line;
-  });
-  const bootSkip = el('p', 'boot-skip');
-  boot.append(...bootLines, bootSkip);
+  // ── 进场简报（WO-24A：手动翻页三页，翻完才开表） ──
+  const briefing = mountBriefing({ night: 1, t: (key, params) => t(key, params), onDone: () => endBoot() });
 
   // ── 坏结局盖章层 ──
   const ending = el('div', 'ending');
@@ -626,7 +617,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   debrief.setAttribute('role', 'dialog');
   debrief.setAttribute('aria-modal', 'true');
 
-  root.append(bar, skinNote, desk, ending, wall, debrief, boot);
+  root.append(bar, skinNote, desk, ending, wall, debrief, briefing.node);
   host.replaceChildren(root);
 
   // ── 谜题工位 ──
@@ -715,8 +706,7 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
     paintPrinter();
     if (!wall.hidden) paintWall();
     deck.setHum(humLevel(state, running));
-    bootLines.forEach((line) => (line.textContent = t(line.dataset.key as TextKey)));
-    bootSkip.textContent = t('console.boot.skip');
+    briefing.paint();
     paintBook(0);
   }
 
@@ -1100,18 +1090,14 @@ export function mountConsole(host: HTMLElement, initial: GameState, options: Con
   function endBoot(): void {
     if (root.dataset.booted === 'true') return;
     root.dataset.booted = 'true';
-    boot.classList.add('gone');
-    window.setTimeout(() => boot.remove(), 400);
     lastTick = performance.now();
     window.setInterval(tick, TICK_MS);
     paint();
   }
-  boot.addEventListener('click', endBoot);
-  window.setTimeout(endBoot, reducedMotion() ? BOOT_MS_REDUCED : BOOT_MS);
 
   document.addEventListener('keydown', (e) => {
     if (root.dataset.booted !== 'true') {
-      endBoot();
+      briefing.key(e);
       return;
     }
     if (e.key === 'Escape') {

@@ -14,6 +14,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { passBriefing } from './brief';
+
 const WO_ID = process.env.WO_ID ?? 'WO-20';
 const OUT = join('.duet', 'screenshots', WO_ID);
 mkdirSync(OUT, { recursive: true });
@@ -301,7 +303,7 @@ async function hallWithB3Cleared(page: Page, query: string): Promise<void> {
 
 async function bootB4(page: Page): Promise<void> {
   await page.locator('.s0.n3').waitFor();
-  await page.getByTestId('boot').click();
+  await passBriefing(page);
   await page.locator('.s0.n3[data-booted="true"]').waitFor();
   await page.waitForTimeout(450);
 }
