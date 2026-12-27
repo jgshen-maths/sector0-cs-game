@@ -121,6 +121,7 @@ async function measureTargets(page: Page, step: string): Promise<Small[]> {
   }, step);
   report.small.push(...found);
   report.measured.push(step);
+  expect(found, `${step}: 触控热区不足 44 × 44`).toEqual([]);
   return found;
 }
 
@@ -152,6 +153,7 @@ async function measureSplits(page: Page, step: string): Promise<Split[]> {
     return out;
   }, step);
   report.splits.push(...found);
+  expect(found, `${step}: 英文词被拆到两行`).toEqual([]);
   return found;
 }
 
@@ -195,4 +197,115 @@ for (const locale of ['zh-CN', 'en'] as Locale[]) {
       expect(errors).toEqual([]);
     });
   }
+}
+
+// ─────────────────────────── 总图鉴墙 ───────────────────────────
+
+const SAVE_KEY = 'sector0.save.v1';
+const range = (from: number) => Array.from({ length: 6 }, (_, i) => `BE-${String(from + i).padStart(2, '0')}`);
+
+function fullSave(finales: string[], skip: string[] = []): string {
+  const night = (from: number) => ({ cleared: true, bestMs: 600000, collected: range(from).filter((id) => !skip.includes(id)) });
+  return JSON.stringify({
+    version: 1,
+    skin: null,
+    muted: true,
+    locale: null,
+    music: false,
+    nights: { 'night-1': night(1), 'night-2': night(7), 'night-3': night(13), 'night-4': night(19) },
+    epilogue: { finales, note: null },
+  });
+}
+
+async function withSave(page: Page, raw: string): Promise<void> {
+  await page.addInitScript(
+    ([key, value]) => {
+      if (!sessionStorage.getItem('wo27-seeded')) {
+        localStorage.setItem(key!, value!);
+        sessionStorage.setItem('wo27-seeded', '1');
+      }
+    },
+    [SAVE_KEY, raw],
+  );
+}
+
+test('总图鉴墙 · 新档：24 格都未归档，没有相框、没有第 1024 台；Esc 合上、焦点回到把手', async ({ page }, testInfo) => {
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const open = page.getByTestId('hall-wall-open');
+  await expect(open).toHaveText('拉开总档案柜');
+  await open.click();
+  const wall = page.getByTestId('hall-wall');
+  await expect(wall).toBeVisible();
+  await expect(wall.locator('.wall-title')).toHaveText('异常死亡档案总柜 · 四层合计 0/24');
+  await expect(wall.locator('.hall-drawer-grid .wall-card')).toHaveCount(24);
+  await expect(wall.locator('.hall-drawer-grid .wall-card[data-filed="false"]')).toHaveCount(24);
+  await expect(page.getByTestId('hall-drawer-2').locator('.hall-drawer-title')).toHaveText('B3 · 第二夜《1024 号幽灵节点》 · 0/6');
+  await expect(page.getByTestId('hall-photo')).toBeHidden();
+  await expect(page.getByTestId('hall-egg')).toBeHidden();
+  await expect(page.getByTestId('hall-wall-close')).toBeFocused();
+  await expectNoOverflow(page, 'gallery-empty');
+  await shot(page, width, 'po-gallery-empty');
+  await page.keyboard.press('Escape');
+  await expect(wall).toBeHidden();
+  await expect(open).toBeFocused();
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
+
+test('总图鉴墙 · 差一格：23/24，走过一种拉法只挂空相框，第 1024 台不出现', async ({ page }, testInfo) => {
+  const width = testInfo.project.use.viewport!.width;
+  const errors = watchErrors(page);
+  await withSave(page, fullSave(['stairs'], ['BE-10']));
+  await page.goto('/');
+  await page.getByTestId('hall-wall-open').click();
+  const wall = page.getByTestId('hall-wall');
+  await expect(wall.locator('.wall-title')).toHaveText('异常死亡档案总柜 · 四层合计 23/24');
+  await expect(wall.locator('.wall-card[data-ending="BE-10"]')).toHaveAttribute('data-filed', 'false');
+  await expect(wall.locator('.wall-card[data-ending="BE-07"] .wall-caption')).toContainText('第 12 钳');
+  await expect(page.getByTestId('hall-photo')).toHaveAttribute('data-state', 'empty');
+  await expect(page.getByTestId('hall-photo')).toContainText('相框里还空着');
+  await expect(page.getByTestId('hall-egg')).toBeHidden();
+  await page.getByTestId('hall-photo').scrollIntoViewIfNeeded();
+  await expectNoOverflow(page, 'gallery-23');
+  await shot(page, width, 'po-gallery-23');
+  report.consoleErrors.push(...errors);
+  expect(errors).toEqual([]);
+});
+
+for (const combo of [
+  { locale: 'zh-CN', skin: 'night-shift', tag: 'zh-night', title: '异常死亡档案总柜 · 四层合计 24/24', egg: '第 1024 台 · 空柜', photo: '019 · 020 · 签退' },
+  { locale: 'zh-CN', skin: 'museum', tag: 'zh-museum', title: '探险失误总记录墙 · 四层合计 24/24', egg: '第 1024 个展柜 · 空的', photo: '019 · 020 · 下班啦' },
+  { locale: 'en', skin: 'night-shift', tag: 'en-night', title: 'Master Incident Death Files · all four floors 24/24', egg: 'No. 1024 · Empty cabinet', photo: '019 · 020 · signed out' },
+  { locale: 'en', skin: 'museum', tag: 'en-museum', title: 'The Big Oops Wall · all four floors 24/24', egg: 'No. 1024 · Empty display case', photo: '019 · 020 · home time' },
+] as const) {
+  test(`总图鉴墙 · 收齐 24 格 + 两种拉法 · ${combo.tag}：签退合影与第 1024 台`, async ({ page }, testInfo) => {
+    const width = testInfo.project.use.viewport!.width;
+    const errors = watchErrors(page);
+    await withSave(page, fullSave(['seal', 'stairs']));
+    await page.goto(`/?lang=${combo.locale}&skin=${combo.skin}`);
+    await page.getByTestId('hall-wall-open').click();
+    const wall = page.getByTestId('hall-wall');
+    await expect(wall.locator('.wall-title')).toHaveText(combo.title);
+    await expect(wall.locator('.hall-drawer-grid .wall-card[data-filed="true"]')).toHaveCount(24);
+    await expect(wall.locator('.wall-card[data-ending="BE-21"] .wall-caption')).not.toContainText('{');
+    await expectNoOverflow(page, `gallery-full-${combo.tag}`);
+    await shot(page, width, `po-gallery-full-${combo.tag}`);
+    const photo = page.getByTestId('hall-photo');
+    await expect(photo).toHaveAttribute('data-state', 'taken');
+    await expect(photo.locator('svg')).toHaveCount(1);
+    await expect(photo).toContainText(combo.photo);
+    const egg = page.getByTestId('hall-egg');
+    await expect(egg).toBeVisible();
+    await expect(egg.locator('.hall-egg-title')).toHaveText(combo.egg);
+    await egg.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    if (combo.locale === 'en') await measureSplits(page, `gallery-${combo.tag}`);
+    if (width < 500) await measureTargets(page, `gallery-${combo.tag}`);
+    await expectNoOverflow(page, `gallery-egg-${combo.tag}`);
+    await shot(page, width, `po-gallery-egg-${combo.tag}`);
+    report.consoleErrors.push(...errors);
+    expect(errors).toEqual([]);
+  });
 }

@@ -7,13 +7,13 @@
   --panel-edge: #1f2a2c;
   --rivet: #2c393b;
   --phosphor: #9fe8b0;
-  --phosphor-dim: #4f7d5a;
+  --phosphor-dim: #5a9067; /* WO-27：深底上文字对比度 ≥ 4.5（原 #4f7d5a 只有 3.9） */
   --amber: #ffb547;
   --danger: #ff4d3a;
   --paper: #d9c29a;
   --paper-dark: #b99c6c;
   --paper-ink: #2b2014;
-  --red-ink: #b3261e;
+  --red-ink: #821812; /* WO-27：牛皮纸上红笔字 ≥ 4.5（原 #b3261e 只有 3.8） */
   --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   --serif: 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
   --hand: 'Kaiti SC', 'STKaiti', 'KaiTi', 'BiauKai', 'AR PL UKai CN', 'Klee', cursive;
@@ -322,7 +322,7 @@ button:focus-visible {
   padding: 0 12px;
   text-align: center;
   font-size: 13px;
-  color: #355241;
+  color: var(--phosphor-dim);
   overflow-wrap: anywhere;
 }
 
@@ -1980,7 +1980,7 @@ button:focus-visible {
   background: linear-gradient(180deg, #2a2420, #1c1816);
   border-style: dashed;
   border-color: #4a3c30;
-  color: #6f6052;
+  color: #9a8a76;
   box-shadow: none;
 }
 
@@ -2005,7 +2005,7 @@ button:focus-visible {
 
 .wall-card[data-filed='false'] .wall-stamp {
   border: 2px dashed #4a3c30;
-  color: #6f6052;
+  color: #9a8a76;
   font-weight: 400;
   transform: none;
 }
@@ -2452,7 +2452,7 @@ button:focus-visible {
   --panel-edge: #2b3b62;
   --rivet: #3d5080;
   --phosphor: #a9e4f7;
-  --phosphor-dim: #5f8ba6;
+  --phosphor-dim: #6e9ab5; /* WO-27：≥ 4.5（原 #5f8ba6 在展板上 4.4） */
   --amber: #ffcf5c;
   --danger: #ff8a3d;
   --paper: #e9d6aa;
@@ -2724,7 +2724,7 @@ button:focus-visible {
 .floor[data-status='locked'] .floor-no,
 .floor[data-status='building'] .floor-no {
   border-color: #283234;
-  color: #3e4c4f;
+  color: #7d9093;
   box-shadow: none;
 }
 
@@ -2732,7 +2732,7 @@ button:focus-visible {
 .floor[data-status='building'] .floor-name,
 .floor[data-status='locked'] .floor-state,
 .floor[data-status='building'] .floor-state {
-  color: #56686b;
+  color: #7d9093;
 }
 
 /* 检修胶带：只在线路检修中的楼层 */
@@ -3199,7 +3199,7 @@ button:focus-visible {
 
 .n2-meter-title {
   font-size: 12px;
-  color: #8a7a4a;
+  color: #a8955c;
 }
 
 .n2-reading {
@@ -3341,7 +3341,7 @@ button:focus-visible {
 
 .n2-log-empty {
   font-size: 13px;
-  color: #355241;
+  color: var(--phosphor-dim);
 }
 
 .n2-rows {
@@ -4102,7 +4102,7 @@ button:focus-visible {
   grid-template-rows: repeat(var(--rows, 32), minmax(0, 1fr));
   row-gap: 2px;
   padding: 7px 0;
-  color: #4f7a5d;
+  color: var(--phosphor-dim);
   font-size: 9px;
   line-height: 1;
   text-align: right;
@@ -4584,7 +4584,7 @@ button:focus-visible {
   flex: 1;
   min-height: 108px;
   font-size: 11px;
-  color: #3f5a49;
+  color: var(--phosphor-dim);
   border: 1px dashed #2a3c31;
 }
 
@@ -6162,7 +6162,7 @@ button:focus-visible {
 }
 
 .n4-legend-cell[data-on='true'] {
-  outline: 2px solid var(--red-ink);
+  outline: 2px solid #d8473a; /* WO-27：深色台面上用亮一点的红（--red-ink 加深后只给纸面用） */
   outline-offset: -1px;
 }
 
@@ -6938,7 +6938,7 @@ button.n4-handle:focus-visible {
 .brief-keys {
   flex: 1;
   font-size: 11px;
-  color: #3e5f48;
+  color: var(--phosphor-dim);
 }
 
 .brief-next {
@@ -7780,7 +7780,7 @@ button.n4-handle:focus-visible {
 }
 
 .n4-fin-pen {
-  stroke: var(--red-ink, #c8302a);
+  stroke: #d8473a;
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -8084,5 +8084,232 @@ button.n4-handle:focus-visible {
 .hall-note-mark {
   width: 28px;
   height: 28px;
-  color: #b3261e;
+  color: var(--red-ink);
+}
+
+/* ───────────── WO-27 · 大厅总图鉴墙、签退合影、第 1024 台 ───────────── */
+.hall-wall-open {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #5a2a22;
+  background: #170c0a;
+  color: #f3c9c0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-align: left;
+}
+
+.hall-wall-open:hover {
+  border-color: var(--danger);
+}
+
+.hall-wall-panel {
+  width: min(960px, 100%);
+}
+
+.hall-drawer {
+  margin: 0 0 18px;
+  padding: 12px 12px 14px;
+  border: 1px solid #3a1d18;
+  background: linear-gradient(180deg, rgba(40, 20, 16, 0.6), rgba(14, 8, 7, 0.6));
+}
+
+.hall-drawer[hidden],
+.hall-photo[hidden] {
+  display: none;
+}
+
+.hall-drawer-title {
+  margin: 0 0 10px;
+  color: #f3c9c0;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  overflow-wrap: break-word;
+}
+
+.hall-drawer-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hall-photo {
+  margin: 0 0 18px;
+  padding: 12px;
+  border: 1px solid #3a1d18;
+  background: rgba(14, 8, 7, 0.6);
+}
+
+.hall-photo-frame {
+  width: min(320px, 100%);
+  aspect-ratio: 16 / 10;
+  margin: 0 auto 10px;
+  border: 8px solid #d4bd92;
+  outline: 1px solid #3a2a1c;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 6px, transparent 6px 12px), #120c0a;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  transform: rotate(-1.5deg);
+}
+
+.hall-photo-frame[data-taken='false'] {
+  border-style: dashed;
+  border-color: #4a3c30;
+  outline: none;
+  box-shadow: none;
+}
+
+.hall-photo-frame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: sepia(0.6);
+}
+
+.hall-photo-glow {
+  fill: #2a1a12;
+}
+
+.hall-photo-stairs {
+  fill: #140d0a;
+}
+
+.hall-photo-lamp {
+  fill: #ffd59a;
+  filter: drop-shadow(0 0 6px #ffb547);
+}
+
+.hall-photo-man {
+  fill: #050303;
+}
+
+.hall-photo-badge {
+  fill: #d4bd92;
+}
+
+.hall-photo-pen {
+  fill: #b3261e;
+}
+
+.hall-photo-caption {
+  margin: 0;
+  color: #f3c9c0;
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.hall-egg-card {
+  min-height: 0;
+  border-color: #6a5a3a;
+  background: linear-gradient(180deg, #1d1712, #0f0b08);
+  color: #e9d6aa;
+}
+
+.hall-egg-card .wall-stamp {
+  border-color: #e9d6aa;
+  color: #e9d6aa;
+  transform: rotate(-2deg);
+}
+
+.hall-egg-card .wall-caption {
+  color: #e9d6aa;
+}
+
+.s0[data-skin='museum'] .hall-drawer,
+.s0[data-skin='museum'] .hall-photo {
+  border-radius: 10px;
+  border-color: #2b3b62;
+  background: rgba(15, 24, 44, 0.7);
+}
+
+.s0[data-skin='museum'] .hall-drawer-title,
+.s0[data-skin='museum'] .hall-photo-caption {
+  color: #ffe3a8;
+}
+
+.s0[data-skin='museum'] .hall-wall-open {
+  border-radius: 10px;
+  border-color: #3d5080;
+  background: #0e1629;
+  color: #ffe3a8;
+}
+
+@media (max-width: 900px) {
+  .hall-drawer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* WO-27 · #BE-24 楼梯灯小场景在手机上放大一圈 */
+@media (max-width: 600px) {
+  .n4-scene-stairs {
+    height: 104px;
+    gap: 8px;
+  }
+
+  .n4-scene-step {
+    width: 40px;
+    height: calc(20px + var(--k) * 18px);
+  }
+}
+
+/* WO-27 · 终章纸条：五个字写满后可以「擦掉重写」 */
+.n4-fin-note-rewrite[hidden] {
+  display: none;
+}
+
+/* ───────────── WO-27 · 手机触控热区：触屏上每个能按的东西至少 44 × 44 ─────────────
+ * 量法见 tests/e2e/polish.spec.ts。成排的工具条与台面按钮直接加高（只长高、不变宽，不会横向溢出）；
+ * 简报卡片要整张留在屏内，按钮不加高，只给一圈透明外延；拨号盘外圈、补发铃、通风阀开关
+ * 这种排得紧、不能变大的，也只加透明外延（外延不越过相邻按钮之间的空隙）。灯阵、孔格、接线端子不加。 */
+@media (pointer: coarse) {
+  .speaker,
+  .exit,
+  .skin-switch,
+  .archive,
+  .hall-reset,
+  .wall-close,
+  .n2-cal-skip,
+  .n2-nudge,
+  .n3-btn,
+  .n4-btn,
+  .n2-slider {
+    min-height: 44px;
+  }
+
+  .brief-next,
+  .toggle,
+  .n3-bell-key {
+    position: relative;
+  }
+
+  .brief-skip::before,
+  .brief-next::before,
+  .toggle::before,
+  .n3-bell-key::before,
+  .n4-outer::before {
+    content: '';
+    position: absolute;
+  }
+
+  .brief-skip::before {
+    inset: -8px 0;
+  }
+
+  .brief-next::before {
+    inset: -5px 0;
+  }
+
+  .toggle::before {
+    inset: 0 -1px;
+  }
+
+  .n3-bell-key::before {
+    inset: -2px;
+  }
+
+  .n4-outer::before {
+    inset: -4px;
+    border-radius: 50%;
+  }
 }

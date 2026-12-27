@@ -371,6 +371,17 @@ test('终章「上楼」：#BE-22 两种演出、档案柜 · B5、写给 021 �
   const marks = await page.locator('[data-testid="n4-note-glyphs"] .n4-fin-note-mark').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.glyph));
   expect(marks).toEqual([await legend(0), await legend(2), await legend(0), await legend(2), await legend(1)]);
   expect(marks).toEqual(['g4', 'g6', 'g4', 'g6', 'g5']);
+  // WO-27：写满之后、贴上之前可以「擦掉重写」，不用再去改格数
+  await expect(page.getByTestId('n4-note-rewrite')).toHaveText('擦掉重写');
+  await page.getByTestId('n4-note-rewrite').click();
+  await expect(page.getByTestId('n4-note-glyphs')).toHaveAttribute('data-written', '0');
+  await expect(page.getByTestId('n4-note-pin')).toBeHidden();
+  await expect(page.getByTestId('n4-note-rewrite')).toBeHidden();
+  await expect(page.getByTestId('n4-note')).toHaveAttribute('data-count', '4'); // 格数不变
+  await page.getByTestId('n4-note-write').click();
+  await expect(page.getByTestId('n4-note-glyphs')).toHaveAttribute('data-written', '5');
+  const again = await page.locator('[data-testid="n4-note-glyphs"] .n4-fin-note-mark').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.glyph));
+  expect(again).toEqual(marks);
   await page.getByTestId('n4-note').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await expectClean(page, 'zh-CN', 'night-shift');

@@ -1094,6 +1094,19 @@ export const EN_NIGHT_SHIFT: Readonly<Record<TextKey, string>> = {
   'debrief.04.tail.stairs.2': 'Note for 021 · count {count} · written by 020.',
   'debrief.04.next.seal': 'The end · Sector 0 lines sealed · 017, 018, 019 and 020 all signed out',
   'debrief.04.next.stairs': 'The end · handed to 021 · waiting for the next shift',
+  // ── WO-27 · lobby master wall, sign-out photo and hidden extra; "rub out and rewrite" on the 021 note ──
+  'hall.wall.open': 'Open the master file cabinet',
+  'hall.wall.title': 'Master Incident Death Files · all four floors {count}/{total}',
+  'hall.wall.sub': 'Every floor has a drawer here, pulled out of its own file cabinet.',
+  'hall.wall.close': 'Push the master cabinet shut',
+  'hall.wall.drawer': '{floor} · {title} · {count}/{total}',
+  'hall.photo.title': 'Sign-out photo',
+  'hall.photo.empty': 'The frame is still empty. You have not tried the other way to pull the handles yet.',
+  'hall.photo.taken': '019 · 020 · signed out. You have walked both ways.',
+  'hall.photo.label': 'A photo: two silhouettes standing side by side under the stair light.',
+  'hall.egg.title': 'No. 1024 · Empty cabinet',
+  'hall.egg.caption': 'The moment all twenty-four files were in, one more drawer slid out at the bottom of the master cabinet. It is empty, except for one carved line: it learned every mistake you made, but it cannot learn how to hand over a shift.',
+  'n4.fin.note.rewrite': 'Rub out and rewrite',
 };
 
 /** 科技馆断电夜：与中文科技馆覆盖逐键对应，其余回落到英文深夜值班。 */
@@ -1840,4 +1853,14 @@ export const EN_MUSEUM: Dictionary = {
   'debrief.04.tail.stairs.2': 'Little note for 021 · count {count} · written by 020.',
   'debrief.04.next.seal': 'The end · the underground museum powered down · 017, 018, 019 and 020 all signed out',
   'debrief.04.next.stairs': 'The end · handed to 021 · waiting for you',
+  // WO-27
+  'hall.wall.open': 'Open the big record wall',
+  'hall.wall.title': 'The Big Oops Wall · all four floors {count}/{total}',
+  'hall.wall.sub': 'Every floor has a row here, copied from its own record wall.',
+  'hall.wall.close': 'Fold up the big record wall',
+  'hall.photo.title': 'Home-time photo',
+  'hall.photo.empty': 'The frame is still empty. You have not tried the other way to pull the handles yet.',
+  'hall.photo.taken': '019 · 020 · home time. You have tried both ways.',
+  'hall.egg.title': 'No. 1024 · Empty display case',
+  'hall.egg.caption': 'The moment all twenty-four oops records were in, one more slot appeared at the bottom of the record wall. It is empty, except for one carved line: the copycat echo copied every oops you made, but it cannot learn how to bring the museum back.',
 };

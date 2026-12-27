@@ -1303,6 +1303,19 @@ const ZH_NIGHT_SHIFT = {
   'debrief.04.tail.stairs.2': '给 021 的纸条 · 格数 {count} · 写纸条的人：020。',
   'debrief.04.next.seal': '全文完 · 0 号机房封线 · 017、018、019、020 全部签退',
   'debrief.04.next.stairs': '全文完 · 交给 021 · 待接班',
+  // ── WO-27 · 大厅总图鉴墙、签退合影与隐藏彩蛋；终章纸条「擦掉重写」 ──
+  'hall.wall.open': '拉开总档案柜',
+  'hall.wall.title': '异常死亡档案总柜 · 四层合计 {count}/{total}',
+  'hall.wall.sub': '四层的档案柜，一层一屉，都抽到了这里。',
+  'hall.wall.close': '推回总档案柜',
+  'hall.wall.drawer': '{floor} · {title} · {count}/{total}',
+  'hall.photo.title': '签退合影',
+  'hall.photo.empty': '相框里还空着。收台的另一种拉法，你还没走过。',
+  'hall.photo.taken': '019 · 020 · 签退。两种拉法，你都走过了。',
+  'hall.photo.label': '一张合影：两个人的剪影，并排站在楼梯口那盏灯下。',
+  'hall.egg.title': '第 1024 台 · 空柜',
+  'hall.egg.caption': '二十四份档案收齐的那一刻，总柜最底下多出一屉。里面空着，只刻着一行字：它把你出过的事都学会了，可它学不会交班。',
+  'n4.fin.note.rewrite': '擦掉重写',
 } as const;
 
 export type TextKey = keyof typeof ZH_NIGHT_SHIFT;
@@ -2039,6 +2052,16 @@ const ZH_MUSEUM: Dictionary = {
   'debrief.04.tail.stairs.2': '给 021 的小纸条 · 格数 {count} · 写纸条的人：020。',
   'debrief.04.next.seal': '全文完 · 地下博物馆断电 · 017、018、019、020 全部签退',
   'debrief.04.next.stairs': '全文完 · 交给 021 · 等你来接班',
+  // WO-27
+  'hall.wall.open': '翻开总记录墙',
+  'hall.wall.title': '探险失误总记录墙 · 四层合计 {count}/{total}',
+  'hall.wall.sub': '四层的记录墙，一层一排，都抄到了这里。',
+  'hall.wall.close': '收起总记录墙',
+  'hall.photo.title': '下班合影',
+  'hall.photo.empty': '相框里还空着。收工的另一种拉法，你还没试过。',
+  'hall.photo.taken': '019 · 020 · 下班啦。两种拉法，你都试过了。',
+  'hall.egg.title': '第 1024 个展柜 · 空的',
+  'hall.egg.caption': '二十四条失误记录收齐的那一刻，记录墙最下面多出一格。里面空空的，只刻着一行字：回音把你的失误都学了一遍，可它学不会把展馆修好。',
 };
 
 export const DICTIONARY: Readonly<Record<Locale, Partial<Record<Skin, Dictionary>>>> = {
