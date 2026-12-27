@@ -351,7 +351,7 @@ describe('WO-25 · 终章（规格 §7）', () => {
     }
     expect(resolveText('n4.fin.seal.six', { locale: 'zh-CN', skin: 'night-shift' })).toContain('「六点整。」');
     expect(resolveText('n4.fin.stairs.pen', { locale: 'zh-CN', skin: 'night-shift' })).toBe(
-      '019 把红笔递给你：「下一班是 021。用老办法给他留一张纸条。」',
+      '019 把红笔递给你：「下一班是 021。用老办法给接班的人留一张纸条。」',
     );
     expect(resolveText('n4.fin.seal.end', { locale: 'zh-CN', skin: 'museum' })).toBe('地下博物馆从此不用夜里值守啦。');
   });

@@ -5866,9 +5866,17 @@ button:focus-visible {
 
 .n4-ch-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   font-size: 13px;
+}
+
+/* WO-26：英文「Channel 1」「Talking」在手机上会从词中间折行；整词换到下一行 */
+.n4-ch-name,
+.n4-ch-state {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .n4-ch-lamp {
@@ -6732,6 +6740,13 @@ button.n4-handle:focus-visible {
   font-size: 11px;
   line-height: 1.25;
   text-align: center;
+}
+
+/* WO-26：英文「Execute」在 104 / 92 像素的圆键里会从词中间折成「Execut / e」 */
+.n4-exec-key:lang(en) .n4-key-name {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .n4-panel-notice {

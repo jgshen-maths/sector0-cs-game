@@ -472,7 +472,7 @@ test('第二夜英文交班：柜门、工牌、打印机、复盘档案 #02、�
     await expect(debrief).toBeVisible();
     await expect(debrief.locator('.debrief-title')).toHaveText('Incident Review File #02');
     await expect(debrief).toContainText('binary search');
-    await expect(debrief).toContainText('Night 3: The Tainted Telegram');
+    await expect(debrief).toContainText(skin === 'museum' ? 'Night 3: The Smudged Telegrams' : 'Night 3: The Tainted Telegrams');
     const docText = await debrief.innerText();
     expect(docText.match(CJK)?.[0] ?? null, `复盘档案漏了中文：${docText.slice(0, 400)}`).toBeNull();
     await page.waitForTimeout(600);
