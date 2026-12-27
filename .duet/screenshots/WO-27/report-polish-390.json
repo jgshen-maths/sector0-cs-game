@@ -1,0 +1,1563 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "small": [
+    {
+      "step": "hall-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "hall-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "hall-zh",
+      "what": "button.hall-reset[hall-reset] \"撕掉交接记录\"",
+      "w": 94,
+      "h": 31
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.archive[archive-badge] \"已归档 0 份，共 6 份\"",
+      "w": 238,
+      "h": 32
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.toggle \"从左数第 1 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.toggle \"从左数第 2 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.toggle \"从左数第 3 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.toggle \"从左数第 4 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.toggle \"从左数第 5 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.brief-skip[briefing-skip] \"跳过简报\"",
+      "w": 77,
+      "h": 31
+    },
+    {
+      "step": "n1-brief-zh",
+      "what": "button.brief-next[briefing-next] \"下一句\"",
+      "w": 83,
+      "h": 38
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.archive[archive-badge] \"已归档 0 份，共 6 份\"",
+      "w": 238,
+      "h": 32
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.toggle \"从左数第 1 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.toggle \"从左数第 2 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.toggle \"从左数第 3 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.toggle \"从左数第 4 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-zh",
+      "what": "button.toggle \"从左数第 5 只开关，现在是 0\"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.archive n2-archive[n2-archive] \"打开异常死亡档案柜 · 异常死亡档案柜 · B3\"",
+      "w": 298,
+      "h": 32
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.n2-cal-skip[n2-cal-skip] \"老值班员跳过自检\"",
+      "w": 118,
+      "h": 35
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "input.n2-slider[n2-clamp] \"拖动分段钳\"",
+      "w": 300,
+      "h": 16
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.n2-nudge \"钳子挪 -100 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.n2-nudge \"钳子挪 -10 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.n2-nudge \"钳子挪 -1 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.n2-nudge \"钳子挪 1 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.n2-nudge \"钳子挪 10 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.n2-nudge \"钳子挪 100 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.brief-skip[briefing-skip] \"跳过简报\"",
+      "w": 77,
+      "h": 31
+    },
+    {
+      "step": "n2-brief-zh",
+      "what": "button.brief-next[briefing-next] \"下一句\"",
+      "w": 83,
+      "h": 38
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.archive n2-archive[n2-archive] \"打开异常死亡档案柜 · 异常死亡档案柜 · B3\"",
+      "w": 298,
+      "h": 32
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.n2-cal-skip[n2-cal-skip] \"老值班员跳过自检\"",
+      "w": 118,
+      "h": 35
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "input.n2-slider[n2-clamp] \"拖动分段钳\"",
+      "w": 300,
+      "h": 16
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.n2-nudge \"钳子挪 -100 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.n2-nudge \"钳子挪 -10 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.n2-nudge \"钳子挪 -1 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.n2-nudge \"钳子挪 1 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.n2-nudge \"钳子挪 10 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-zh",
+      "what": "button.n2-nudge \"钳子挪 100 台\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.archive n3-archive[n3-archive] \"异常死亡档案柜 · B4 0/6\"",
+      "w": 298,
+      "h": 32
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.n3-btn n3-jump[n3-to-panel] \"看墙上面板\"",
+      "w": 86,
+      "h": 34
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.n3-btn n3-pencil-btn[n3-pencil-toggle] \"拿铅笔对账\"",
+      "w": 86,
+      "h": 34
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 1\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 2\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 3\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 4\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.n3-btn n3-jump[n3-to-board] \"回拼接台\"",
+      "w": 74,
+      "h": 34
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.brief-skip[briefing-skip] \"跳过简报\"",
+      "w": 77,
+      "h": 31
+    },
+    {
+      "step": "n3-brief-zh",
+      "what": "button.brief-next[briefing-next] \"下一句\"",
+      "w": 83,
+      "h": 38
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.archive n3-archive[n3-archive] \"异常死亡档案柜 · B4 0/6\"",
+      "w": 298,
+      "h": 32
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.n3-btn n3-jump[n3-to-panel] \"看墙上面板\"",
+      "w": 86,
+      "h": 34
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.n3-btn n3-pencil-btn[n3-pencil-toggle] \"拿铅笔对账\"",
+      "w": 86,
+      "h": 34
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 1\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 2\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 3\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.n3-bell-key[n3-bell-key] \"补发铃 · 4\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-zh",
+      "what": "button.n3-btn n3-jump[n3-to-board] \"回拼接台\"",
+      "w": 74,
+      "h": 34
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.archive n4-archive[n4-archive] \"打开异常死亡档案柜\"",
+      "w": 298,
+      "h": 32
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 0\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 1\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 2\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 3\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 4\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 5\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 6\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 7\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 8\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 9\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-btn n4-turn[n4-turn-back] \"内圈往回拨一格\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-btn n4-turn[n4-turn-forward] \"内圈往前拨一格\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.n4-btn n4-book-btn[n4-panel-book] \"翻开守则 · 第 5 页\"",
+      "w": 155,
+      "h": 34
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.brief-skip[briefing-skip] \"跳过简报\"",
+      "w": 77,
+      "h": 31
+    },
+    {
+      "step": "n4-brief-zh",
+      "what": "button.brief-next[briefing-next] \"下一句\"",
+      "w": 83,
+      "h": 38
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.archive n4-archive[n4-archive] \"打开异常死亡档案柜\"",
+      "w": 298,
+      "h": 32
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.skin-switch[skin-switch] \"一键切换氛围（当前：深夜值班）\"",
+      "w": 236,
+      "h": 37
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.skin-switch lang-switch[lang-switch] \"切换语言（当前：中文）\"",
+      "w": 136,
+      "h": 37
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.speaker music[music] \"收音机：开\"",
+      "w": 96,
+      "h": 31
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.speaker[speaker] \"扬声器：开\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.exit[exit] \"回主控大厅\"",
+      "w": 84,
+      "h": 31
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 0\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 1\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 2\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 3\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 4\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 5\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 6\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 7\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 8\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-outer[n4-outer] \"外圈 9\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-btn n4-turn[n4-turn-back] \"内圈往回拨一格\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-btn n4-turn[n4-turn-forward] \"内圈往前拨一格\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-desk-zh",
+      "what": "button.n4-btn n4-book-btn[n4-panel-book] \"翻开守则 · 第 5 页\"",
+      "w": 155,
+      "h": 34
+    },
+    {
+      "step": "hall-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "hall-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "hall-en",
+      "what": "button.hall-reset[hall-reset] \"Tear up the shift record\"",
+      "w": 202,
+      "h": 28
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.archive[archive-badge] \"0 of 6 files filed\"",
+      "w": 330,
+      "h": 30
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.toggle \"Switch 1 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.toggle \"Switch 2 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.toggle \"Switch 3 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.toggle \"Switch 4 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.toggle \"Switch 5 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.brief-skip[briefing-skip] \"Skip briefing\"",
+      "w": 129,
+      "h": 28
+    },
+    {
+      "step": "n1-brief-en",
+      "what": "button.brief-next[briefing-next] \"Next\"",
+      "w": 75,
+      "h": 36
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.archive[archive-badge] \"0 of 6 files filed\"",
+      "w": 330,
+      "h": 30
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.toggle \"Switch 1 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.toggle \"Switch 2 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.toggle \"Switch 3 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.toggle \"Switch 4 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n1-desk-en",
+      "what": "button.toggle \"Switch 5 from the left, \"",
+      "w": 42,
+      "h": 94
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.n2-cal-skip[n2-cal-skip] \"Skip self-test\"",
+      "w": 123,
+      "h": 35
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "input.n2-slider[n2-clamp] \"Drag the split clamp\"",
+      "w": 300,
+      "h": 16
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.n2-nudge \"Move the clamp by -100\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.n2-nudge \"Move the clamp by -10\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.n2-nudge \"Move the clamp by -1\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.n2-nudge \"Move the clamp by 1\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.n2-nudge \"Move the clamp by 10\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.n2-nudge \"Move the clamp by 100\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.brief-skip[briefing-skip] \"Skip briefing\"",
+      "w": 129,
+      "h": 28
+    },
+    {
+      "step": "n2-brief-en",
+      "what": "button.brief-next[briefing-next] \"Next\"",
+      "w": 75,
+      "h": 36
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.n2-cal-skip[n2-cal-skip] \"Skip self-test\"",
+      "w": 123,
+      "h": 35
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "input.n2-slider[n2-clamp] \"Drag the split clamp\"",
+      "w": 300,
+      "h": 16
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.n2-nudge \"Move the clamp by -100\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.n2-nudge \"Move the clamp by -10\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.n2-nudge \"Move the clamp by -1\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.n2-nudge \"Move the clamp by 1\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.n2-nudge \"Move the clamp by 10\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n2-desk-en",
+      "what": "button.n2-nudge \"Move the clamp by 100\"",
+      "w": 96,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.n3-btn n3-jump[n3-to-panel] \"To the wall panel\"",
+      "w": 148,
+      "h": 34
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.n3-btn n3-pencil-btn[n3-pencil-toggle] \"Pencil tally\"",
+      "w": 112,
+      "h": 34
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 1\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 2\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 3\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 4\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.n3-btn n3-jump[n3-to-board] \"Back to the splicing boa\"",
+      "w": 213,
+      "h": 34
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.brief-skip[briefing-skip] \"Skip briefing\"",
+      "w": 129,
+      "h": 28
+    },
+    {
+      "step": "n3-brief-en",
+      "what": "button.brief-next[briefing-next] \"Next\"",
+      "w": 75,
+      "h": 36
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.n3-btn n3-jump[n3-to-panel] \"To the wall panel\"",
+      "w": 148,
+      "h": 34
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.n3-btn n3-pencil-btn[n3-pencil-toggle] \"Pencil tally\"",
+      "w": 112,
+      "h": 34
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 1\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 2\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 3\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.n3-bell-key[n3-bell-key] \"Resend bell · 4\"",
+      "w": 40,
+      "h": 40
+    },
+    {
+      "step": "n3-desk-en",
+      "what": "button.n3-btn n3-jump[n3-to-board] \"Back to the splicing boa\"",
+      "w": 213,
+      "h": 34
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 0\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 1\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 2\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 3\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 4\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 5\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 6\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 7\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 8\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 9\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-btn n4-turn[n4-turn-back] \"Turn the inner ring back\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-btn n4-turn[n4-turn-forward] \"Turn the inner ring forw\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.n4-btn n4-book-btn[n4-panel-book] \"Open the rules · page 5\"",
+      "w": 209,
+      "h": 34
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.brief-skip[briefing-skip] \"Skip briefing\"",
+      "w": 129,
+      "h": 28
+    },
+    {
+      "step": "n4-brief-en",
+      "what": "button.brief-next[briefing-next] \"Next\"",
+      "w": 75,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.skin-switch[skin-switch] \"Switch the mood (now: Ni\"",
+      "w": 324,
+      "h": 34
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.skin-switch lang-switch[lang-switch] \"Switch language (now: EN\"",
+      "w": 177,
+      "h": 37
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.speaker music[music] \"Radio: on\"",
+      "w": 103,
+      "h": 28
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.speaker[speaker] \"Speaker: on\"",
+      "w": 107,
+      "h": 28
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.exit[exit] \"Back to the lobby\"",
+      "w": 153,
+      "h": 28
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 0\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 1\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 2\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 3\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 4\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 5\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 6\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 7\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 8\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-outer[n4-outer] \"Outer ring 9\"",
+      "w": 36,
+      "h": 36
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-btn n4-turn[n4-turn-back] \"Turn the inner ring back\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-btn n4-turn[n4-turn-forward] \"Turn the inner ring forw\"",
+      "w": 56,
+      "h": 40
+    },
+    {
+      "step": "n4-desk-en",
+      "what": "button.n4-btn n4-book-btn[n4-panel-book] \"Open the rules · page 5\"",
+      "w": 209,
+      "h": 34
+    }
+  ],
+  "splits": [],
+  "measured": [
+    "hall-zh",
+    "n1-brief-zh",
+    "n1-desk-zh",
+    "n2-brief-zh",
+    "n2-desk-zh",
+    "n3-brief-zh",
+    "n3-desk-zh",
+    "n4-brief-zh",
+    "n4-desk-zh",
+    "hall-en",
+    "n1-brief-en",
+    "n1-desk-en",
+    "n2-brief-en",
+    "n2-desk-en",
+    "n3-brief-en",
+    "n3-desk-en",
+    "n4-brief-en",
+    "n4-desk-en"
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-27/390-po-n1-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n2-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n3-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n4-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n1-desk-en.png",
+    ".duet/screenshots/WO-27/390-po-n2-desk-en.png",
+    ".duet/screenshots/WO-27/390-po-n3-desk-en.png",
+    ".duet/screenshots/WO-27/390-po-n4-desk-en.png"
+  ]
+}
