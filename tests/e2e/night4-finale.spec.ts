@@ -355,7 +355,7 @@ test('终章「上楼」：#BE-22 两种演出、档案柜 · B5、写给 021 �
   // 便签被撕下翻到背面，019 递红笔
   await expect(page.getByTestId('n4-fin-memo')).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('n4-note')).toBeVisible({ timeout: 6000 });
-  await expect(page.getByTestId('n4-fin-caption')).toHaveText('019 把红笔递给你：「下一班是 021。用老办法给他留一张纸条。」');
+  await expect(page.getByTestId('n4-fin-caption')).toHaveText('019 把红笔递给你：「下一班是 021。用老办法给接班的人留一张纸条。」');
   await expect(page.getByTestId('n4-finale-close')).toBeHidden(); // 纸条没贴好之前不收场
 
   // 拨自己的格数：◀ 从 1 回到 9（0 不算），再往前到 4

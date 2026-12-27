@@ -470,7 +470,7 @@ test('B5 英文 + 科技馆开机：点住听不清的那一格揭穿 #BE-21，�
   await openB5(page, 'seed=wo23-b&lang=en&skin=museum');
   await expect(root(page)).toHaveAttribute('data-locale', 'en');
   await expect(root(page)).toHaveAttribute('data-skin', 'museum');
-  await expect(page.getByTestId('n4-ch-ch1').locator('.n4-ch-say')).toHaveText('This is 019. Ask me our secret game.');
+  await expect(page.getByTestId('n4-ch-ch1').locator('.n4-ch-say')).toHaveText('This is 019. Play our secret game with me.');
   await expectClean(page, 'en', 'museum');
   await expectNoOverflow(page, 'open-en-museum');
   await shot(page, width, '09-open-en-museum', true);
