@@ -848,8 +848,10 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   });
   const noteWrite = button('n4-key n4-fin-note-write', 'n4-note-write');
   const notePin = button('n4-key n4-fin-note-pin', 'n4-note-pin');
+  // WO-27：五个字写满、还没贴之前，可以擦掉重写（不必再去改格数）
+  const noteRewrite = button('n4-btn n4-fin-note-rewrite', 'n4-note-rewrite');
   const notePinned = el('p', 'n4-fin-note-pinned');
-  noteBox.append(noteTitle, notePlain, noteCountRow, noteLegend, noteHint, noteSlots, noteWrite, notePin, notePinned);
+  noteBox.append(noteTitle, notePlain, noteCountRow, noteLegend, noteHint, noteSlots, noteWrite, notePin, noteRewrite, notePinned);
 
   const finFoot = el('div', 'n4-fin-foot');
   const finPrinter = el('div', 'printer n4-fin-printer');
@@ -1483,6 +1485,8 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     noteWrite.setAttribute('aria-disabled', String(writing));
     notePin.textContent = t('n4.fin.note.pin');
     notePin.hidden = pinned || noteWritten < NOTE_021.length;
+    noteRewrite.textContent = t('n4.fin.note.rewrite');
+    noteRewrite.hidden = pinned || noteWritten < NOTE_021.length;
     notePinned.textContent = pinned ? t('n4.fin.note.pinned') : '';
     notePinned.hidden = !pinned;
     // 最后一拍：打印纸与「回到对讲台」
@@ -1511,6 +1515,15 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
         paint();
       }, 120 + i * 280),
     );
+  });
+  noteRewrite.addEventListener('click', () => {
+    if (!fin || notePinnedNote || noteWritten < NOTE_021.length) return;
+    noteTimers.forEach((id) => window.clearTimeout(id));
+    noteTimers = [];
+    noteWritten = 0;
+    sound('n4.paper');
+    paint();
+    noteWrite.focus({ preventScroll: true });
   });
   notePin.addEventListener('click', () => {
     if (!fin || notePinnedNote || noteWritten < NOTE_021.length) return;

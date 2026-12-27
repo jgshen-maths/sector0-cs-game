@@ -322,6 +322,44 @@ export function hallTally(save: SaveData): HallTally {
   return { count: NIGHT_IDS.reduce((sum, id) => sum + perNight[id], 0), total: TOTAL_ENDINGS, perNight };
 }
 
+// ─────────────────────────── 总图鉴墙（WO-27） ───────────────────────────
+
+export interface GallerySlot {
+  readonly id: string;
+  readonly filed: boolean;
+}
+
+export interface GalleryDrawer {
+  readonly night: NightId;
+  readonly slots: readonly GallerySlot[];
+  readonly count: number;
+}
+
+/** 签退合影：一种拉法都没走过不挂相框；走过一种挂空相框；两种都走过才有照片（规格 night-04 §7）。 */
+export type GalleryPhoto = 'hidden' | 'empty' | 'taken';
+
+export interface Gallery {
+  readonly drawers: readonly GalleryDrawer[];
+  readonly count: number;
+  readonly total: number;
+  readonly photo: GalleryPhoto;
+  /** 隐藏彩蛋：24 份档案全部收齐，总柜最底下多出第 1024 台那一格。 */
+  readonly egg: boolean;
+}
+
+/** 大厅总图鉴墙：四层档案柜按楼层抽出来排成一面墙，只读存档、不改存档。 */
+export function galleryWall(save: SaveData): Gallery {
+  const drawers = NIGHT_IDS.map((night) => {
+    const have = new Set(save.nights[night].collected);
+    const slots = NIGHT_ENDINGS[night].map((id) => ({ id, filed: have.has(id) }));
+    return { night, slots, count: slots.filter((x) => x.filed).length };
+  });
+  const count = drawers.reduce((sum, d) => sum + d.count, 0);
+  const walked = save.epilogue.finales.length;
+  const photo: GalleryPhoto = walked >= FINALE_ORDER.length ? 'taken' : walked > 0 ? 'empty' : 'hidden';
+  return { drawers, count, total: TOTAL_ENDINGS, photo, egg: count === TOTAL_ENDINGS };
+}
+
 // ─────────────────────────── 路由与开局 ───────────────────────────
 
 export type Route = { readonly view: 'hall' } | { readonly view: 'night'; readonly night: NightId };

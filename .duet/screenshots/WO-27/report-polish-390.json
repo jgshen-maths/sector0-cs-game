@@ -1,0 +1,172 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-zh",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-en",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-empty",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-23",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-full-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-egg-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-full-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-egg-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-full-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-egg-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-full-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "gallery-egg-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "small": [],
+  "splits": [],
+  "measured": [
+    "hall-zh",
+    "n1-brief-zh",
+    "n1-desk-zh",
+    "n2-brief-zh",
+    "n2-desk-zh",
+    "n3-brief-zh",
+    "n3-desk-zh",
+    "n4-brief-zh",
+    "n4-desk-zh",
+    "hall-en",
+    "n1-brief-en",
+    "n1-desk-en",
+    "n2-brief-en",
+    "n2-desk-en",
+    "n3-brief-en",
+    "n3-desk-en",
+    "n4-brief-en",
+    "n4-desk-en",
+    "gallery-zh-night",
+    "gallery-zh-museum",
+    "gallery-en-night",
+    "gallery-en-museum"
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-27/390-po-n1-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n2-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n3-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n4-desk-zh.png",
+    ".duet/screenshots/WO-27/390-po-n1-desk-en.png",
+    ".duet/screenshots/WO-27/390-po-n2-desk-en.png",
+    ".duet/screenshots/WO-27/390-po-n3-desk-en.png",
+    ".duet/screenshots/WO-27/390-po-n4-desk-en.png",
+    ".duet/screenshots/WO-27/390-po-gallery-empty.png",
+    ".duet/screenshots/WO-27/390-po-gallery-23.png",
+    ".duet/screenshots/WO-27/390-po-gallery-full-zh-night.png",
+    ".duet/screenshots/WO-27/390-po-gallery-egg-zh-night.png",
+    ".duet/screenshots/WO-27/390-po-gallery-full-zh-museum.png",
+    ".duet/screenshots/WO-27/390-po-gallery-egg-zh-museum.png",
+    ".duet/screenshots/WO-27/390-po-gallery-full-en-night.png",
+    ".duet/screenshots/WO-27/390-po-gallery-egg-en-night.png",
+    ".duet/screenshots/WO-27/390-po-gallery-full-en-museum.png",
+    ".duet/screenshots/WO-27/390-po-gallery-egg-en-museum.png"
+  ]
+}
