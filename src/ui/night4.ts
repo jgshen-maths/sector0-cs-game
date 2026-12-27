@@ -40,6 +40,27 @@ import {
   type UtteranceKind,
 } from '../engine/radio';
 import { HANDLES, HANDLES_START, type Finale, type HandleId, type Handles } from '../engine/wrapUp';
+import type { CueId } from '../engine/feedback';
+import type { Note021 } from '../engine/hub';
+import {
+  FINALE_BEATS,
+  FINALE_END,
+  HISS_EVERY_MS,
+  NOTE_021,
+  NOTE_BEAT,
+  deriveNight4Cues,
+  endingScene,
+  finaleBeat,
+  finaleCaption,
+  floorsDark,
+  hissCue,
+  linesDark,
+  night4Wall,
+  noteGlyphs,
+  renderDebrief04,
+  stepCount,
+  type EndingScene,
+} from '../engine/night4Feedback';
 import { NIGHT4_RULEBOOK, dutyClock, type RadioRegisterLive, type WrapLive } from '../engine/rulebook';
 import {
   NIGHT4_ENDING_IDS,
@@ -62,7 +83,9 @@ import {
 } from '../engine/night4';
 import type { BgmMood } from '../engine/bgm';
 import type { BgmPlayer } from './bgm';
+import { createSoundDeck } from './audio';
 import { mountBriefing } from './briefing';
+import { renderDebriefSheet } from './console';
 import { mountFolder } from './folder';
 import { GLYPH_STROKES, glyphId, glyphNode } from './glyphs';
 import { applyDocumentLocale, createLangSwitch, createMusicButton, syncSearchParam } from './toolbar';
@@ -251,9 +274,12 @@ export function noticePage4(n: Night4Notice | LocalNotice): string | null {
 /** 「执行」护盖掀开后多久自己合上。 */
 export const EXECUTE_COVER_MS = 4000;
 
-/** 第四夜的收音机情绪：盖章时静音；有人问着你数时紧一点。 */
-export function night4Mood(s: Night4State, booted: boolean, endingShown: boolean): BgmMood {
-  if (endingShown || s.status === 'fault') return 'hush';
+/**
+ * 第四夜的收音机情绪：盖章时静音；有人问着你数时紧一点。`hush`：终章「上楼」走到楼梯口，
+ * 旧收音机的声音从楼下一路跟上来，到这里才听不见（规格 §7）。
+ */
+export function night4Mood(s: Night4State, booted: boolean, endingShown: boolean, hush = false): BgmMood {
+  if (endingShown || s.status === 'fault' || hush) return 'hush';
   if (s.status === 'cleared') return 'cleared';
   if (!booted) return 'calm';
   return s.radio.pending !== null ? 'tense' : 'calm';
@@ -283,8 +309,10 @@ export interface Night4Options {
   readonly locale?: Locale;
   readonly bgm?: BgmPlayer;
   readonly collected?: readonly Night4EndingId[];
-  onPrefs?(prefs: { readonly locale: Locale; readonly skin: Skin; readonly music: boolean }): void;
-  /** 出事入柜时回调：`main.ts` 经 `hub.night4Result` 写进存档。 */
+  /** 扬声器静音偏好（四夜共用 `save.muted`，WO-25 起第四夜也有扬声器）。 */
+  readonly muted?: boolean;
+  onPrefs?(prefs: { readonly locale: Locale; readonly skin: Skin; readonly music: boolean; readonly muted: boolean }): void;
+  /** 出事入柜、交班与贴好纸条时回调：`main.ts` 经 `hub.night4Result` / `recordFinale` / `recordNote` 写进存档。 */
   onSave?(report: Night4Report): void;
   onExit?(): void;
 }
@@ -293,6 +321,10 @@ export interface Night4Report {
   readonly collected: readonly Night4EndingId[];
   readonly cleared: boolean;
   readonly usedMs: number;
+  /** 交班走的拉法（没交班为 null）。 */
+  readonly finale: Finale | null;
+  /** 「上楼」时贴到电梯厅的那张纸条（没写为 null）。 */
+  readonly note: Note021 | null;
 }
 
 export interface Night4Handle {
@@ -333,6 +365,82 @@ function waveNode(points: readonly number[], className = 'n4-wave'): SVGSVGEleme
   return node;
 }
 
+/** 终章里 019 的剪影：只画轮廓，不画脸；手里一支红笔（规格 §7）。 */
+function silhouette(): SVGSVGElement {
+  const node = svg('svg', { viewBox: '0 0 80 160', class: 'n4-fin-person', 'aria-hidden': 'true' });
+  node.append(
+    svg('circle', { cx: 40, cy: 24, r: 14, class: 'n4-fin-body' }),
+    svg('path', { d: 'M20 156V78c0-22 8-36 20-36s20 14 20 36v78z', class: 'n4-fin-body' }),
+    svg('path', { d: 'M58 70l12 38-6 2-12-34z', class: 'n4-fin-body' }),
+    svg('path', { d: 'M66 98l8 30', class: 'n4-fin-pen' }),
+  );
+  return node;
+}
+
+const SCENE_WAVE: readonly number[] = [0.3, 0.6, 0.85, 0.5, 0.95, 0.4, 0.7, 0.55, 0.9, 0.35, 0.65, 0.45, 0.8, 0.3];
+
+/** 盖章层里的小场景：只照出事那一刻的把手位置与结局编号画，不读哪两行被改。 */
+function sceneNodes(scene: EndingScene, t: (key: TextKey) => string): HTMLElement[] {
+  const lamp = (on: boolean, label: string) => {
+    const box = el('span', 'n4-scene-lamp');
+    box.dataset.on = String(on);
+    const dot = el('i');
+    dot.setAttribute('aria-hidden', 'true');
+    box.append(dot, el('span', undefined, label));
+    return box;
+  };
+  switch (scene.id) {
+    case 'BE-19':
+    case 'BE-20': {
+      const box = el('div', 'n4-scene-waves');
+      box.append(waveNode(SCENE_WAVE, 'n4-wave n4-scene-wave'));
+      if (scene.id === 'BE-20') box.append(waveNode(SCENE_WAVE, 'n4-wave n4-scene-wave n4-scene-wave-2'));
+      return [box];
+    }
+    case 'BE-21': {
+      const box = el('div', 'n4-scene-lamps');
+      box.append(lamp(false, t('n4.ch.ch1')), lamp(true, t('n4.ch.ch2')));
+      return [box];
+    }
+    case 'BE-22': {
+      const row = el('div', 'n4-scene-handles');
+      for (const h of HANDLES) {
+        const face = handleFace(scene.handles, h);
+        const mini = el('span', 'n4-scene-handle');
+        mini.dataset.handle = h;
+        mini.dataset.on = String(face.on);
+        // 都不拉：封线闸与应急梯门纹丝不动；都拉：四只一起抖
+        mini.dataset.still = String(scene.variant === 'neither' && (h === 'seal' || h === 'stairs'));
+        const lever = el('i', 'n4-handle-lever');
+        lever.setAttribute('aria-hidden', 'true');
+        mini.append(lever, el('span', 'n4-scene-handle-name', t(`n4.handle.${h}` as TextKey)), el('span', 'n4-scene-handle-state', t(face.key)));
+        row.append(mini);
+      }
+      const out: HTMLElement[] = [row];
+      if (scene.variant === 'neither') {
+        const rules = el('div', 'n4-scene-rules');
+        rules.append(el('span', 'n4-scene-rule'), el('span', 'n4-scene-rule'));
+        out.push(rules);
+      }
+      return out;
+    }
+    case 'BE-23': {
+      const door = el('div', 'n4-scene-door');
+      for (let i = 0; i < 3; i++) door.append(el('i', 'n4-scene-ring'));
+      return [door];
+    }
+    case 'BE-24': {
+      const stairs = el('div', 'n4-scene-stairs');
+      for (let i = 0; i < 5; i++) {
+        const step = el('i', 'n4-scene-step');
+        step.style.setProperty('--k', String(i));
+        stairs.append(step);
+      }
+      return [stairs];
+    }
+  }
+}
+
 function narrow(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px)').matches;
 }
@@ -359,7 +467,23 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   /** 「执行」的护盖掀开了没有。 */
   let armed = false;
   let armTimer = 0;
-  let ending: { id: Night4EndingId; at: number; filing: 'new' | 'again'; channel: ChannelId | null } | null = null;
+  let ending: { id: Night4EndingId; at: number; filing: 'new' | 'again'; channel: ChannelId | null; scene: EndingScene | null } | null = null;
+  /** 本局出过的事（按先后，可重复）：复盘档案 #04 的倒带次数与「问了两遍」。 */
+  const fell: Night4EndingId[] = [];
+  /** 被拆穿那一路的沙沙声：攒够 HISS_EVERY_MS 响一阵。 */
+  let hissMs = 0;
+  let hissN = 0;
+  /** 终章：交班后走了多久、走到第几拍、层开着没有。 */
+  let fin: { finale: Finale; ms: number; beat: number } | null = null;
+  let finOpen = false;
+  /** 「上楼」的纸条：格数（1～9）、写了几个字、贴好没有。 */
+  let noteCount = 1;
+  let noteWritten = 0;
+  let notePinnedNote: Note021 | null = null;
+  let noteTimers: number[] = [];
+  // 扬声器（WO-25）：声音只经 deriveNight4Cues（看得见的变化）与终章节拍表发出
+  const deck = createSoundDeck();
+  if (options.muted) deck.setMuted(true);
 
   const root = el('div', 's0 n4');
   root.dataset.skin = ctx.skin;
@@ -372,8 +496,9 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   const plateName = el('strong', 'plate-name');
   const plateShift = el('span', 'plate-shift');
   plate.append(plateName, plateShift);
-  const archive = el('div', 'archive n4-archive');
-  archive.dataset.testid = 'n4-archive';
+  const archive = button('archive n4-archive', 'n4-archive');
+  archive.setAttribute('aria-haspopup', 'dialog');
+  archive.setAttribute('aria-controls', 'n4-wall');
   const archiveText = el('span', 'archive-text');
   archiveText.setAttribute('aria-live', 'polite');
   const lamps = el('span', 'archive-lamps');
@@ -386,6 +511,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   const lang = createLangSwitch();
   const music = createMusicButton();
   music.node.hidden = !bgm;
+  const speaker = button('speaker', 'speaker');
   const skinSwitch = button('skin-switch', 'skin-switch');
   skinSwitch.setAttribute('role', 'switch');
   const skinLabel = el('span', 'skin-label');
@@ -400,7 +526,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   skinTrack.append(...skinOpts, skinKnob);
   skinSwitch.append(skinLabel, skinTrack);
   const tools = el('div', 'bar-tools');
-  tools.append(skinSwitch, lang.node, music.node, exit);
+  tools.append(skinSwitch, lang.node, music.node, speaker, exit);
   bar.append(plate, archive, tools);
   const skinNote = el('p', 'skin-note');
   skinNote.dataset.testid = 'skin-note';
@@ -587,7 +713,9 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   handoff.hidden = true;
   const handoffStamp = el('p', 'n4-handoff-stamp');
   const handoffLine = el('p', 'n4-handoff-line');
-  handoff.append(handoffStamp, handoffLine);
+  const handoffAgain = button('n4-btn n4-handoff-again', 'n4-finale-again');
+  handoffAgain.hidden = true;
+  handoff.append(handoffStamp, handoffLine, handoffAgain);
   panel.append(panelLamp, handleRow, execBox, panelNotice, panelBook, handoff);
   panelInner.append(panel);
 
@@ -618,9 +746,121 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   const endingCaption = el('p', 'ending-caption');
   const endingFiled = el('p', 'ending-filed');
   const endingRewind = el('p', 'ending-rewind');
-  endingLayer.append(endingStamp, endingCaption, endingFiled, endingRewind);
+  // WO-25：盖章层里一块小场景（#BE-22 按都拉 / 都不拉分两种演出），只照出事那一刻的把手位置画
+  const sceneBox = el('div', 'n4-scene');
+  sceneBox.dataset.testid = 'n4-scene';
+  sceneBox.setAttribute('role', 'img');
+  endingLayer.append(endingStamp, sceneBox, endingCaption, endingFiled, endingRewind);
 
-  root.append(bar, skinNote, desk, endingLayer, briefing.node);
+  // ── 档案柜 · B5 与《异常复盘档案 #04》（WO-25） ──
+  const wall = el('div', 'wall');
+  wall.hidden = true;
+  wall.id = 'n4-wall';
+  wall.dataset.testid = 'wall';
+  wall.setAttribute('role', 'dialog');
+  wall.setAttribute('aria-modal', 'true');
+  const wallPanel = el('div', 'wall-panel');
+  const wallHead = el('header', 'wall-head');
+  const wallTitle = el('h2', 'wall-title');
+  wallTitle.id = 'n4-wall-title';
+  wall.setAttribute('aria-labelledby', wallTitle.id);
+  const wallSub = el('p', 'wall-sub');
+  const wallClose = button('wall-close', 'wall-close');
+  wallHead.append(wallTitle, wallSub, wallClose);
+  const wallGrid = el('ol', 'wall-grid');
+  const wallCards = NIGHT4_ENDING_IDS.map((id) => {
+    const card = el('li', 'wall-card');
+    card.dataset.ending = id;
+    card.append(el('span', 'wall-no', `#${id}`), el('p', 'wall-stamp'), el('p', 'wall-caption'));
+    wallGrid.append(card);
+    return card;
+  });
+  wallPanel.append(wallHead, wallGrid);
+  wall.append(wallPanel);
+  const debrief = el('div', 'debrief');
+  debrief.hidden = true;
+  debrief.dataset.testid = 'debrief';
+  debrief.setAttribute('role', 'dialog');
+  debrief.setAttribute('aria-modal', 'true');
+
+  // ── 终章（WO-25，规格 §7）：金章落定后全屏升起；两种拉法各走一条 ──
+  const finLayer = el('div', 'n4-finale');
+  finLayer.dataset.testid = 'n4-finale';
+  finLayer.hidden = true;
+  finLayer.setAttribute('role', 'dialog');
+  finLayer.setAttribute('aria-modal', 'true');
+  const finPanel = el('div', 'n4-fin-panel');
+  finPanel.tabIndex = -1;
+  const finTitle = el('h2', 'n4-fin-title');
+  finTitle.id = 'n4-fin-title';
+  finLayer.setAttribute('aria-labelledby', finTitle.id);
+  const finStage = el('div', 'n4-fin-stage');
+  const finRows = el('ol', 'n4-fin-rows');
+  finRows.dataset.testid = 'n4-fin-rows';
+  const finFigure = el('div', 'n4-fin-figure');
+  finFigure.dataset.testid = 'n4-fin-figure';
+  finFigure.setAttribute('role', 'img');
+  finFigure.append(silhouette());
+  const finMemo = el('figure', 'n4-fin-memo');
+  finMemo.dataset.testid = 'n4-fin-memo';
+  const finMemoText = el('blockquote', 'n4-fin-memo-text');
+  const finMemoBy = el('figcaption', 'n4-fin-memo-by');
+  finMemo.append(finMemoText, finMemoBy);
+  finStage.append(finRows, finFigure, finMemo);
+  const finCaption = el('p', 'n4-fin-caption');
+  finCaption.dataset.testid = 'n4-fin-caption';
+  finCaption.setAttribute('aria-live', 'polite');
+  const finSignout = el('p', 'n4-fin-signout');
+  finSignout.dataset.testid = 'n4-fin-signout';
+
+  // 「上楼」：给 021 的纸条（格数 1～9，0 不算；字由老办法算，不由玩家乱填）
+  const noteBox = el('section', 'n4-fin-note');
+  noteBox.dataset.testid = 'n4-note';
+  const noteTitle = el('h3', 'n4-fin-note-title');
+  const notePlain = el('p', 'n4-fin-note-plain');
+  const noteCountRow = el('div', 'n4-fin-note-count');
+  const noteBack = button('n4-btn n4-turn', 'n4-note-back');
+  noteBack.textContent = '◀';
+  const noteCountText = el('span', 'n4-fin-note-n');
+  noteCountText.dataset.testid = 'n4-note-count';
+  const noteFwd = button('n4-btn n4-turn', 'n4-note-forward');
+  noteFwd.textContent = '▶';
+  noteCountRow.append(noteBack, noteCountText, noteFwd);
+  const noteLegend = el('div', 'n4-legend-row n4-fin-note-legend');
+  noteLegend.dataset.testid = 'n4-note-legend';
+  const noteLegendCells = Array.from({ length: DIAL_SIZE }, (_, d) => {
+    const cell = el('span', 'n4-legend-cell');
+    cell.dataset.digit = String(d);
+    noteLegend.append(cell);
+    return cell;
+  });
+  const noteHint = el('p', 'n4-fin-note-hint');
+  const noteSlots = el('div', 'n4-fin-note-slots');
+  noteSlots.dataset.testid = 'n4-note-glyphs';
+  const noteSlotEls = NOTE_021.map((d) => {
+    const slot = el('span', 'n4-fin-note-slot');
+    slot.dataset.digit = String(d);
+    slot.append(el('small', 'n4-fin-note-digit', String(d)), el('span', 'n4-fin-note-mark'));
+    noteSlots.append(slot);
+    return slot;
+  });
+  const noteWrite = button('n4-key n4-fin-note-write', 'n4-note-write');
+  const notePin = button('n4-key n4-fin-note-pin', 'n4-note-pin');
+  const notePinned = el('p', 'n4-fin-note-pinned');
+  noteBox.append(noteTitle, notePlain, noteCountRow, noteLegend, noteHint, noteSlots, noteWrite, notePin, notePinned);
+
+  const finFoot = el('div', 'n4-fin-foot');
+  const finPrinter = el('div', 'printer n4-fin-printer');
+  const finSlipNote = el('p', 'printer-note');
+  const finSlip = button('printer-slip', 'printer-slip');
+  finSlip.setAttribute('aria-haspopup', 'dialog');
+  finPrinter.append(finSlipNote, finSlip);
+  const finClose = button('n4-btn n4-fin-close', 'n4-finale-close');
+  finFoot.append(finPrinter, finClose);
+  finPanel.append(finTitle, finStage, finCaption, finSignout, noteBox, finFoot);
+  finLayer.append(finPanel);
+
+  root.append(bar, skinNote, desk, endingLayer, finLayer, wall, debrief, briefing.node);
   host.replaceChildren(root);
 
   // ── 画 ──
@@ -807,6 +1047,8 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     panel.dataset.finale = finale ?? '';
     handoffStamp.textContent = finale ? t('n4.handoff.stamp', { finale: t(finaleKey(finale)) }) : '';
     handoffLine.textContent = finale ? t('n4.handoff.line') : '';
+    handoffAgain.hidden = !fin || fin.beat < FINALE_END || finOpen;
+    handoffAgain.textContent = finale ? t('n4.fin.title', { finale: t(finaleKey(finale)) }) : '';
     root.dataset.powered = String(powered);
     root.dataset.finale = finale ?? '';
     root.dataset.struck = s.wrap.struck.join(',');
@@ -831,7 +1073,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     lang.paint(ctx.locale, t, locked());
     if (bgm) {
       bgm.setSkin(ctx.skin);
-      bgm.setMood(night4Mood(s, booted, ending !== null));
+      bgm.setMood(night4Mood(s, booted, ending !== null, finaleHush()));
       music.paint(bgm, t);
       root.dataset.music = bgm.status;
       root.dataset.bgm = bgm.mood;
@@ -849,6 +1091,12 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
       endingCaption.textContent = t(keys4.caption, ending.channel ? { channel: channelName(ending.channel) } : {});
       endingRewind.textContent = t('ending.rewind');
       endingFiled.dataset.filed = ending.filing;
+      const scene = ending.scene;
+      sceneBox.dataset.scene = scene?.id ?? '';
+      sceneBox.dataset.variant = scene?.variant ?? '';
+      endingLayer.dataset.variant = scene?.variant ?? '';
+      sceneBox.setAttribute('aria-label', scene ? t(`n4.scene.${scene.id}${scene.variant ? `.${scene.variant}` : ''}` as TextKey) : '');
+      sceneBox.replaceChildren(...(scene ? sceneNodes(scene, t) : []));
       endingFiled.textContent =
         ending.filing === 'new'
           ? t('ending.filed.new', { count: collected.length, total: NIGHT4_ENDING_IDS.length })
@@ -860,12 +1108,23 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
         delete endingLayer.dataset.phase;
         // 收起后清空：隐藏层的字仍算在 textContent 里，切语言后会留下旧语言的字（WO-19 教训）
         for (const node of [endingStamp, endingCaption, endingFiled, endingRewind]) node.textContent = '';
+        sceneBox.replaceChildren();
+        sceneBox.removeAttribute('aria-label');
+        delete endingLayer.dataset.variant;
       }, REWIND_DURATION_MS);
     }
   }
 
+  function layerOpen(): boolean {
+    return !wall.hidden || !debrief.hidden || finOpen;
+  }
+
   function locked(): boolean {
-    return ending !== null || !booted;
+    return ending !== null || !booted || layerOpen();
+  }
+
+  function finaleHush(): boolean {
+    return !!fin && fin.finale === 'stairs' && fin.beat >= 7;
   }
 
   function paint(): void {
@@ -880,6 +1139,8 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     plateName.textContent = t('n4.plate');
     plateShift.textContent = t('n4.shift');
     archiveText.textContent = t('n4.archive', { count: collected.length, total: NIGHT4_ENDING_IDS.length });
+    archive.setAttribute('aria-label', t('wall.open'));
+    archive.setAttribute('aria-disabled', String(!booted || ending !== null));
     Array.from(lamps.children).forEach((c, i) => c.classList.toggle('lit', collected.includes(NIGHT4_ENDING_IDS[i]!)));
     radioTitle.textContent = t('n4.bay.radio');
     dialTitle.textContent = t('n4.bay.dial');
@@ -896,7 +1157,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     bookNote.textContent = t('n4.book.note');
     exit.textContent = t(exitConfirm ? 'console.exit.confirm' : 'console.exit');
     exit.dataset.confirm = String(exitConfirm);
-    exit.setAttribute('aria-disabled', String(ending !== null));
+    exit.setAttribute('aria-disabled', String(ending !== null || layerOpen()));
     briefing.paint();
     paintChannels();
     paintDial();
@@ -905,6 +1166,9 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     paintBrief();
     paintPanel();
     paintTools();
+    paintSpeaker();
+    paintWall(); // 合着也照当前语言重画：隐藏层的字仍算在 textContent 里（WO-19 教训）
+    paintFinale();
   }
 
   // ── 状态推进 ──
@@ -912,22 +1176,26 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     const prev = s;
     s = next;
     held = heldAfter(s.radio, held);
+    for (const cue of deriveNight4Cues(prev, next)) sound(cue);
     if (next.status === 'fault' && prev.status !== 'fault') {
       const id = night4Ending(next)!;
       const filed = fileNight4Ending(collected, id);
       collected = filed.collected;
       deaths += 1;
+      fell.push(id);
+      closeLayers(true); // 盖章不盖在档案柜底下
       // #BE-21 的短句要说被掐断的是哪一路（科技馆「你把一号台关掉了」）：就是玩家点住的那一路
       const channel = id === 'BE-21' && lastAccused ? lastAccused : null;
-      ending = { id, at: performance.now(), filing: filed.filing, channel };
+      ending = { id, at: performance.now(), filing: filed.filing, channel, scene: endingScene(next) };
       held = null;
       disarm();
       paintEnding();
       persist();
     }
     if (next.status === 'cleared' && prev.status !== 'cleared') {
-      // 交班：金章落在面板上，登记表本班一行签退；存档记交班（终章演出留给 WO-25）
+      // 交班：金章落在面板上，登记表本班一行签退；存档记交班与走的拉法；1.6 秒后升起终章（WO-25）
       disarm();
+      fin = { finale: night4Finale(next) ?? 'seal', ms: 0, beat: 0 };
       persist();
     }
     paint();
@@ -1004,6 +1272,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     // 两段式护盖：第一下掀开（护盖本身不判断任何东西），第二下才按下；没上电时照引擎给提示
     if (!armed && isPanelPowered(s) && s.status === 'working') {
       armed = true;
+      sound('n4.cover');
       area = 'panel';
       local = null;
       window.clearTimeout(armTimer);
@@ -1028,6 +1297,245 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     const line = Number(b.dataset.line);
     act((cur) => night4Strike(cur, line), 'panel');
     folder.node.querySelector<HTMLElement>(`[data-focus="strike-${line}"]`)?.focus();
+  });
+
+  // ── 扬声器、档案柜 · B5、终章与复盘档案 #04（WO-25） ──
+  function sound(cue: CueId): void {
+    root.dataset.cue = cue;
+    deck.play(cue);
+  }
+  function paintSpeaker(): void {
+    root.dataset.audio = deck.status;
+    speaker.hidden = deck.status === 'none';
+    speaker.textContent = t(deck.muted ? 'sound.off' : 'sound.on');
+    speaker.setAttribute('aria-pressed', String(!deck.muted));
+  }
+  speaker.addEventListener('click', () => {
+    deck.unlock();
+    deck.setMuted(!deck.muted);
+    paintSpeaker();
+    prefs();
+  });
+
+  /** 被拆穿那一路：每隔一阵沙沙一下，每第三阵夹一声很轻的「好」。封线之后线路里只剩寂静。 */
+  function tickHiss(step: number): void {
+    const sealed = s.status === 'cleared' && fin?.finale === 'seal';
+    if (s.radio.exposed === null || sealed) return;
+    hissMs += step;
+    if (hissMs < HISS_EVERY_MS) return;
+    hissMs = 0;
+    sound(hissCue(hissN));
+    hissN += 1;
+  }
+
+  function paintWall(): void {
+    wallTitle.textContent = t('n4.wall.title');
+    wallSub.textContent = t('wall.sub');
+    wallClose.textContent = t('wall.close');
+    night4Wall(collected).forEach((slot, i) => {
+      const card = wallCards[i]!;
+      card.dataset.filed = String(slot.filed);
+      const [, stampEl, captionEl] = card.children as unknown as [HTMLElement, HTMLElement, HTMLElement];
+      stampEl.textContent = slot.filed ? t(slot.title) : t('wall.empty');
+      captionEl.textContent = slot.filed ? t(slot.caption, { channel: t('n4.wall.channel') }) : '';
+      captionEl.hidden = !slot.filed;
+    });
+  }
+
+  let opener: HTMLElement | null = null;
+  function openLayer(layer: HTMLElement, from: HTMLElement, focus: HTMLElement): void {
+    opener = from;
+    layer.hidden = false;
+    root.dataset.layer = layer === wall ? 'wall' : 'debrief';
+    folder.setOpen(false);
+    paint();
+    focus.focus({ preventScroll: true });
+  }
+  /** 合上档案柜与复盘档案（合上就收走纸页）；`quiet` = 出事时顺手合上，不响抽屉声、不还焦点。 */
+  function closeLayers(quiet = false): boolean {
+    if (wall.hidden && debrief.hidden) return false;
+    if (!wall.hidden && !quiet) sound('drawer');
+    wall.hidden = true;
+    debrief.hidden = true;
+    debrief.replaceChildren();
+    if (finOpen) root.dataset.layer = 'finale';
+    else delete root.dataset.layer;
+    if (!quiet) opener?.focus({ preventScroll: true });
+    opener = null;
+    paint();
+    return true;
+  }
+  archive.addEventListener('click', () => {
+    if (!booted || ending !== null || layerOpen()) return;
+    sound('drawer');
+    paintWall();
+    openLayer(wall, archive, wallClose);
+  });
+  wallClose.addEventListener('click', () => closeLayers());
+  wall.addEventListener('click', (e) => {
+    if (e.target === wall) closeLayers();
+  });
+  finSlip.addEventListener('click', () => {
+    if (s.status !== 'cleared' || !debrief.hidden) return;
+    sound('printer');
+    const doc = renderDebrief04(s, { locale: ctx.locale, skin: ctx.skin, fell, collected, noteCount: notePinnedNote?.count ?? null });
+    const focus = renderDebriefSheet(debrief, doc, () => closeLayers(), 'n4-debrief-title');
+    openLayer(debrief, finSlip, focus);
+  });
+
+  /** 终章往前走：金章落定后升起，一拍一拍按节拍表走；「上楼」停在 019 递红笔那一拍，等纸条贴好。 */
+  function tickFinale(step: number): void {
+    if (!fin || fin.beat >= FINALE_END) return;
+    fin.ms += step;
+    const target = finaleBeat(fin.finale, fin.ms);
+    if (target <= fin.beat) return;
+    while (fin.beat < target) {
+      fin.beat += 1;
+      const cue = FINALE_BEATS[fin.finale][fin.beat - 1]?.cue;
+      if (cue) sound(cue);
+    }
+    if (!finOpen && fin.beat >= 1) {
+      finOpen = true;
+      finLayer.hidden = false;
+      root.dataset.layer = 'finale';
+      folder.setOpen(false);
+      paint();
+      finPanel.focus({ preventScroll: true });
+      return;
+    }
+    paint();
+  }
+
+  let finRowsSig = '';
+  function paintFinale(): void {
+    root.dataset.fin = fin ? String(fin.beat) : '';
+    if (!fin) return;
+    const { finale, beat } = fin;
+    finLayer.dataset.finale = finale;
+    finLayer.dataset.beat = String(beat);
+    finTitle.textContent = t('n4.fin.title', { finale: t(finaleKey(finale)) });
+    const rowKeys: TextKey[] =
+      finale === 'seal'
+        ? ['n4.fin.line.vent', 'n4.fin.line.lamps', 'n4.fin.line.telegraph', 'n4.fin.line.radio']
+        : ['hall.floor.night-4', 'hall.floor.night-3', 'hall.floor.night-2', 'hall.floor.night-1'];
+    const dark = finale === 'seal' ? linesDark(beat) : floorsDark(beat);
+    const sig = `${ctx.locale}|${ctx.skin}|${finale}`;
+    if (sig !== finRowsSig) {
+      finRowsSig = sig;
+      finRows.replaceChildren(
+        ...rowKeys.map((k) => {
+          const li = el('li', 'n4-fin-row');
+          const dot = el('i', 'n4-fin-lamp');
+          dot.setAttribute('aria-hidden', 'true');
+          li.append(dot, el('span', 'n4-fin-row-name', t(k)));
+          return li;
+        }),
+      );
+    }
+    Array.from(finRows.children).forEach((li, i) => ((li as HTMLElement).dataset.dark = String(i < dark)));
+    finRows.dataset.dark = String(dark);
+    finFigure.dataset.shown = String(beat >= 2);
+    finFigure.setAttribute('aria-label', t('n4.fin.figure'));
+    finMemo.hidden = finale !== 'stairs' || beat < 8;
+    finMemo.dataset.flipped = String(beat >= 8);
+    finMemoText.textContent = t('hall.note');
+    finMemoBy.textContent = t('hall.note.by');
+    finCaption.textContent = beat > 0 ? t(finaleCaption(finale, beat)) : '';
+    const end = beat >= FINALE_END;
+    finSignout.hidden = !(finale === 'seal' && end);
+    const clock = dutyClock(onDutyMs);
+    finSignout.textContent = t('n4.fin.seal.signout', { clock });
+    // 纸条
+    noteBox.hidden = finale !== 'stairs' || beat < NOTE_BEAT;
+    noteTitle.textContent = t('n4.fin.note.title');
+    notePlain.textContent = t('n4.fin.note.plain', { digits: NOTE_021.join(' ') });
+    noteCountText.textContent = t('n4.fin.note.count', { n: noteCount });
+    noteBox.dataset.count = String(noteCount);
+    const pinned = notePinnedNote !== null;
+    const writing = noteWritten > 0 && noteWritten < NOTE_021.length;
+    for (const b of [noteBack, noteFwd]) b.setAttribute('aria-disabled', String(pinned || writing));
+    noteBack.setAttribute('aria-label', t('n4.fin.note.back'));
+    noteFwd.setAttribute('aria-label', t('n4.fin.note.forward'));
+    const face = dialFace(noteCount);
+    noteLegendCells.forEach((cell, d) => {
+      const g = face[d]!;
+      if (cell.dataset.glyph !== glyphId(g)) {
+        cell.dataset.glyph = glyphId(g);
+        cell.replaceChildren(el('span', 'n4-legend-num', String(d)), glyphNode(g));
+      }
+    });
+    noteHint.textContent = t('n4.fin.note.hint', { n: noteCount });
+    const marks = noteGlyphs(noteCount);
+    noteSlotEls.forEach((slot, i) => {
+      const mark = slot.querySelector<HTMLElement>('.n4-fin-note-mark')!;
+      const want = i < noteWritten ? glyphId(marks[i]!) : '';
+      if (mark.dataset.glyph !== want) {
+        mark.dataset.glyph = want;
+        mark.replaceChildren(...(i < noteWritten ? [glyphNode(marks[i]!)] : []));
+      }
+      slot.dataset.written = String(i < noteWritten);
+    });
+    noteSlots.dataset.written = String(noteWritten);
+    noteWrite.textContent = t('n4.fin.note.write');
+    noteWrite.hidden = pinned || noteWritten >= NOTE_021.length;
+    noteWrite.setAttribute('aria-disabled', String(writing));
+    notePin.textContent = t('n4.fin.note.pin');
+    notePin.hidden = pinned || noteWritten < NOTE_021.length;
+    notePinned.textContent = pinned ? t('n4.fin.note.pinned') : '';
+    notePinned.hidden = !pinned;
+    // 最后一拍：打印纸与「回到对讲台」
+    finFoot.hidden = !end;
+    finSlipNote.textContent = t('printer.slip');
+    finSlip.textContent = t('n4.printer.take');
+    finClose.textContent = t('n4.fin.close');
+  }
+
+  noteBack.addEventListener('click', () => turnNote(-1));
+  noteFwd.addEventListener('click', () => turnNote(1));
+  function turnNote(delta: number): void {
+    if (!fin || notePinnedNote || (noteWritten > 0 && noteWritten < NOTE_021.length)) return;
+    noteCount = stepCount(noteCount, delta);
+    noteWritten = 0; // 换了格数要重写
+    sound('n4.ratchet');
+    paint();
+  }
+  noteWrite.addEventListener('click', () => {
+    if (!fin || notePinnedNote || noteWritten > 0) return;
+    noteTimers.forEach((id) => window.clearTimeout(id));
+    noteTimers = NOTE_021.map((_, i) =>
+      window.setTimeout(() => {
+        noteWritten = i + 1;
+        sound('n4.write');
+        paint();
+      }, 120 + i * 280),
+    );
+  });
+  notePin.addEventListener('click', () => {
+    if (!fin || notePinnedNote || noteWritten < NOTE_021.length) return;
+    notePinnedNote = { count: noteCount, glyphs: noteGlyphs(noteCount) };
+    fin.beat = FINALE_END;
+    sound('n4.paper');
+    sound('printer');
+    persist();
+    paint();
+    finClose.focus({ preventScroll: true });
+  });
+  finClose.addEventListener('click', () => {
+    if (!fin || fin.beat < FINALE_END) return;
+    closeLayers(true);
+    finOpen = false;
+    finLayer.hidden = true;
+    delete root.dataset.layer;
+    paint();
+    handoffAgain.focus({ preventScroll: true });
+  });
+  handoffAgain.addEventListener('click', () => {
+    if (!fin || fin.beat < FINALE_END || finOpen) return;
+    finOpen = true;
+    finLayer.hidden = false;
+    root.dataset.layer = 'finale';
+    paint();
+    finClose.focus({ preventScroll: true });
   });
 
   // ── 工具条 ──
@@ -1055,10 +1563,10 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     if (noteKey) skinNote.textContent = t(noteKey, { name: t(`ui.skin.${ctx.skin}`) });
   }
   function prefs(): void {
-    options.onPrefs?.({ locale: ctx.locale, skin: ctx.skin, music: bgm?.enabled ?? true });
+    options.onPrefs?.({ locale: ctx.locale, skin: ctx.skin, music: bgm?.enabled ?? true, muted: deck.muted });
   }
   function persist(): void {
-    options.onSave?.({ collected, cleared: s.status === 'cleared', usedMs: onDutyMs });
+    options.onSave?.({ collected, cleared: s.status === 'cleared', usedMs: onDutyMs, finale: night4Finale(s), note: notePinnedNote });
   }
   skinSwitch.addEventListener('click', () => {
     if (locked()) return;
@@ -1088,6 +1596,9 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
     prefs();
   });
   const unlockAudio = (): void => {
+    const deckBefore = deck.status;
+    deck.unlock();
+    if (deck.status !== deckBefore) paintSpeaker();
     if (!bgm) return;
     const before = bgm.status;
     bgm.unlock();
@@ -1100,7 +1611,7 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   let exitConfirm = false;
   let exitTimer = 0;
   exit.addEventListener('click', () => {
-    if (!options.onExit || ending !== null) return;
+    if (!options.onExit || ending !== null || layerOpen()) return;
     if (hasLiveNight4(s, deaths) && !exitConfirm) {
       exitConfirm = true;
       paint();
@@ -1132,7 +1643,10 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
       }
       return;
     }
-    if (!document.hidden && s.status === 'working') onDutyMs += step;
+    if (document.hidden) return;
+    if (s.status === 'working') onDutyMs += step;
+    tickHiss(step);
+    tickFinale(step);
   }
 
   function endBoot(): void {
@@ -1145,6 +1659,12 @@ export function mountNight4(host: HTMLElement, initial: Night4State, options: Ni
   document.addEventListener('keydown', (e) => {
     if (!booted) {
       briefing.key(e);
+      return;
+    }
+    if (e.key === 'Escape' && closeLayers()) return;
+    if (finOpen) {
+      // 终章演出中不翻守则、不点拨号盘；最后一拍才能用 Esc 回到对讲台
+      if (e.key === 'Escape' && fin && fin.beat >= FINALE_END) finClose.click();
       return;
     }
     if (e.key === 'Escape' && folder.isOpen() && narrow()) {

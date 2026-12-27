@@ -180,9 +180,9 @@ describe('第三夜文本：两种皮肤 × 中英', () => {
 });
 
 describe('第三夜封版：存档结算与大厅 B4', () => {
-  it('前三夜施工完成，只有第四夜是施工预览（WO-23）；?night=3 照常直达，?night=4 是施工直链', () => {
-    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3']);
-    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual(['night-4']);
+  it('四夜全部施工完成（WO-25）；?night=3、?night=4 照常直达', () => {
+    expect(NIGHTS.filter((n) => n.built).map((n) => n.id)).toEqual(['night-1', 'night-2', 'night-3', 'night-4']);
+    expect(NIGHTS.filter((n) => n.preview).map((n) => n.id)).toEqual([]);
     expect(parseRoute('?night=3')).toEqual({ view: 'night', night: 'night-3' });
     expect(parseRoute('?night=4')).toEqual({ view: 'night', night: 'night-4' });
   });
@@ -213,7 +213,7 @@ describe('第三夜封版：存档结算与大厅 B4', () => {
     expect(save.nights['night-3']).toEqual({ cleared: true, bestMs: 250_000, collected: ['BE-16', 'BE-18'] });
   });
 
-  it('一层一层下：交过 B3 → B4 可接班；交过 B4 → 已交班、B5 线路检修中', () => {
+  it('一层一层下：交过 B3 → B4 可接班；交过 B4 → 已交班、B5 可接班（WO-25）', () => {
     const b2 = recordNight(emptySave(), 'night-1', { collected: [], cleared: true, usedMs: 1000 });
     expect(floorStatus(b2, 'night-3')).toBe('locked');
     const b3 = recordNight(b2, 'night-2', { collected: [], cleared: true, usedMs: 2000 });
@@ -222,7 +222,7 @@ describe('第三夜封版：存档结算与大厅 B4', () => {
     const b4 = recordNight(b3, 'night-3', night3Result(['BE-18'], true, 3000));
     expect(floorStatus(b4, 'night-3')).toBe('cleared');
     expect(canEnter(b4, 'night-3')).toBe(true); // 交过班的楼层可以重玩
-    expect(floorStatus(b4, 'night-4')).toBe('building');
-    expect(canEnter(b4, 'night-4')).toBe(false);
+    expect(floorStatus(b4, 'night-4')).toBe('open');
+    expect(canEnter(b4, 'night-4')).toBe(true);
   });
 });

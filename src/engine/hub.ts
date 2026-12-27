@@ -12,6 +12,7 @@ import { ENDING_IDS, parseLocale, parseSkin, type EndingId, type GameState, type
 import { NIGHT2_ENDING_IDS, type Night2EndingId } from './night2';
 import { NIGHT3_ENDING_IDS, type Night3EndingId } from './night3';
 import { NIGHT4_ENDING_IDS, type Night4EndingId } from './night4';
+import type { Finale } from './wrapUp';
 
 // ─────────────────────────── 楼层表 ───────────────────────────
 
@@ -32,7 +33,7 @@ export const NIGHTS: readonly NightFloor[] = [
   { id: 'night-1', number: 1, built: true },
   { id: 'night-2', number: 2, built: true }, // WO-13 第二夜封版：B3 从大厅开放
   { id: 'night-3', number: 3, built: true }, // WO-20 第三夜封版：交完 B3 即可坐电梯下 B4
-  { id: 'night-4', number: 4, built: false, preview: true }, // WO-23 施工预览：大厅仍线路检修中，直链 ?night=4 可下 B5
+  { id: 'night-4', number: 4, built: true }, // WO-25 第四夜施工完成：交完 B4 即可坐电梯下 B5
 ];
 
 export const NIGHT_IDS: readonly NightId[] = NIGHTS.map((n) => n.id);
@@ -77,7 +78,24 @@ export interface SaveData {
   /** 收音机（BGM）开关，默认开（WO-10C）。 */
   readonly music: boolean;
   readonly nights: Readonly<Record<NightId, NightRecord>>;
+  /** 终章（WO-25）：走过哪几种拉法，「上楼」时留给 021 的纸条。老档没有这一项按空读出。 */
+  readonly epilogue: Epilogue;
 }
+
+/** 给 021 的纸条：你定的格数（1–9）与写出来的五个方框字（字形序号）。 */
+export interface Note021 {
+  readonly count: number;
+  readonly glyphs: readonly number[];
+}
+
+export interface Epilogue {
+  /** 交班时走过的拉法，按「封线、上楼」排、去重。 */
+  readonly finales: readonly Finale[];
+  readonly note: Note021 | null;
+}
+
+export const FINALE_ORDER: readonly Finale[] = ['seal', 'stairs'];
+const EMPTY_EPILOGUE: Epilogue = { finales: [], note: null };
 
 const EMPTY_NIGHT: NightRecord = { cleared: false, bestMs: null, collected: [] };
 
@@ -89,7 +107,27 @@ export function emptySave(): SaveData {
     locale: null,
     music: true,
     nights: { 'night-1': EMPTY_NIGHT, 'night-2': EMPTY_NIGHT, 'night-3': EMPTY_NIGHT, 'night-4': EMPTY_NIGHT },
+    epilogue: EMPTY_EPILOGUE,
   };
+}
+
+/** 纸条：格数 1–9 的整数，五个字形序号 0–9；任何不对劲都当没写过。 */
+function cleanNote(raw: unknown): Note021 | null {
+  if (!isRecord(raw)) return null;
+  const count = raw.count;
+  const glyphs = raw.glyphs;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > 9) return null;
+  if (!Array.isArray(glyphs) || glyphs.length !== 5) return null;
+  if (!glyphs.every((g) => typeof g === 'number' && Number.isInteger(g) && g >= 0 && g <= 9)) return null;
+  return { count, glyphs: [...glyphs] as number[] };
+}
+
+function cleanEpilogue(raw: unknown): Epilogue {
+  if (!isRecord(raw)) return EMPTY_EPILOGUE;
+  const list = Array.isArray(raw.finales) ? raw.finales : [];
+  const finales = FINALE_ORDER.filter((f) => list.includes(f));
+  const note = cleanNote(raw.note);
+  return finales.length === 0 && note === null ? EMPTY_EPILOGUE : { finales, note };
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -132,6 +170,7 @@ export function parseSave(raw: string | null | undefined): SaveData {
     locale: typeof data.locale === 'string' ? parseLocale(data.locale) : null,
     music: data.music !== false,
     nights,
+    epilogue: cleanEpilogue(data.epilogue),
   };
 }
 
@@ -214,9 +253,25 @@ export function night3Collected(save: SaveData): readonly Night3EndingId[] {
   return NIGHT3_ENDING_IDS.filter((id) => set.has(id));
 }
 
-/** 第四夜的一局结果（WO-23 施工预览起：出事入柜；交班由 WO-24 / WO-25 接上）。 */
+/** 第四夜的一局结果（WO-23 起出事入柜，WO-24 起交班；走的哪一种拉法与纸条另由 `recordFinale` / `recordNote` 记）。 */
 export function night4Result(collected: readonly string[], cleared: boolean, usedMs: number): NightResult {
   return { collected: cleanCollected('night-4', collected), cleared, usedMs };
+}
+
+/** 交班走了哪一种拉法（WO-25）：只增不减；没有变化返回原对象。 */
+export function recordFinale(save: SaveData, finale: Finale): SaveData {
+  if (save.epilogue.finales.includes(finale)) return save;
+  const finales = FINALE_ORDER.filter((f) => f === finale || save.epilogue.finales.includes(f));
+  return { ...save, epilogue: { ...save.epilogue, finales } };
+}
+
+/** 「上楼」时写给 021 的纸条（WO-25）：新写的一张换下旧的；坏纸条不收。 */
+export function recordNote(save: SaveData, note: Note021): SaveData {
+  const clean = cleanNote(note);
+  if (!clean) return save;
+  const old = save.epilogue.note;
+  if (old && old.count === clean.count && old.glyphs.every((g, i) => g === clean.glyphs[i])) return save;
+  return { ...save, epilogue: { ...save.epilogue, note: clean } };
 }
 
 /** 进入第四夜时放进档案柜的结局。 */

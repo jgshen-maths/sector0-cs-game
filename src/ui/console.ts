@@ -1182,6 +1182,20 @@ export function renderDebriefSheet(host: HTMLElement, doc: DebriefDoc, onClose: 
       for (const text of sec.lines) list.append(el('li', 'debrief-line', text));
       part.append(list);
     }
+    // 第四夜（WO-25）：交接本上那五个方框字，下面写对出来的数
+    if (sec.glyphs) {
+      const gl = sec.glyphs;
+      const row = line('p', 'debrief-glyphs');
+      row.dataset.testid = 'debrief-glyphs';
+      row.setAttribute('role', 'img');
+      row.setAttribute('aria-label', gl.label);
+      gl.glyphs.forEach((g, k) => {
+        const cell = el('span', 'debrief-glyph');
+        cell.append(glyphNode(g, 'n4-glyph debrief-glyph-mark'), el('small', undefined, String(gl.digits[k] ?? '')));
+        row.append(cell);
+      });
+      part.append(row);
+    }
     if (sec.grid) {
       const g = sec.grid;
       const box = line('div', 'debrief-grid');
