@@ -1,0 +1,146 @@
+{
+  "project": "desktop-1440",
+  "file": "file:///home/runner/work/sector0-cs-game/sector0-cs-game/dist/offline/sector0-offline.html",
+  "consoleErrors": [],
+  "network": [],
+  "overflow": [
+    {
+      "step": "hall-new",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n1-boot",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n1-cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n1-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n2-cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n2-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-switched",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n3-boot",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n3-cleared",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n3-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n4-boot",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n4-wrapup",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n4-be24",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "fin-end",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "n4-debrief",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-wall",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    },
+    {
+      "step": "hall-reopened",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "offenders": []
+    }
+  ],
+  "small": [],
+  "measured": [],
+  "screenshots": [
+    ".duet/screenshots/WO-28/1440-rel-01-hall-new.png",
+    ".duet/screenshots/WO-28/1440-rel-02-n1-boot.png",
+    ".duet/screenshots/WO-28/1440-rel-03-n1-cleared.png",
+    ".duet/screenshots/WO-28/1440-rel-n1-debrief.png",
+    ".duet/screenshots/WO-28/1440-rel-04-n2-cabinet.png",
+    ".duet/screenshots/WO-28/1440-rel-n2-debrief.png",
+    ".duet/screenshots/WO-28/1440-rel-05-hall-switched.png",
+    ".duet/screenshots/WO-28/1440-rel-06-n3-boot.png",
+    ".duet/screenshots/WO-28/1440-rel-07-n3-cleared.png",
+    ".duet/screenshots/WO-28/1440-rel-n3-debrief.png",
+    ".duet/screenshots/WO-28/1440-rel-08-n4-boot.png",
+    ".duet/screenshots/WO-28/1440-rel-09-n4-wrapup.png",
+    ".duet/screenshots/WO-28/1440-rel-10-n4-be24-stairs.png",
+    ".duet/screenshots/WO-28/1440-rel-12-fin-end.png",
+    ".duet/screenshots/WO-28/1440-rel-n4-debrief.png",
+    ".duet/screenshots/WO-28/1440-rel-13-hall-wall.png",
+    ".duet/screenshots/WO-28/1440-rel-14-hall-reopened.png"
+  ],
+  "steps": [
+    "hall-new",
+    "n1-cleared",
+    "n2-cleared",
+    "hall-locale",
+    "n3-cleared",
+    "n4-cleared-seal",
+    "hall-reopened"
+  ],
+  "endings": [
+    "BE-01",
+    "BE-11",
+    "BE-18",
+    "BE-24"
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "project": "mobile-390",
+  "consoleErrors": [],
+  "overflow": [
+    {
+      "step": "hall-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-brief-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-brief-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-brief-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-brief-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-zh-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-brief-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-brief-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-brief-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-brief-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-zh-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-brief-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-brief-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-brief-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-brief-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-en-night",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "hall-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-brief-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n1-desk-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-brief-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n2-desk-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-brief-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n3-desk-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-brief-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    },
+    {
+      "step": "n4-desk-en-museum",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "offenders": []
+    }
+  ],
+  "scanned": [
+    "hall-zh-night",
+    "n1-brief-zh-night",
+    "n1-desk-zh-night",
+    "n2-brief-zh-night",
+    "n2-desk-zh-night",
+    "n3-brief-zh-night",
+    "n3-desk-zh-night",
+    "n4-brief-zh-night",
+    "n4-desk-zh-night",
+    "hall-zh-museum",
+    "n1-brief-zh-museum",
+    "n1-desk-zh-museum",
+    "n2-brief-zh-museum",
+    "n2-desk-zh-museum",
+    "n3-brief-zh-museum",
+    "n3-desk-zh-museum",
+    "n4-brief-zh-museum",
+    "n4-desk-zh-museum",
+    "hall-en-night",
+    "n1-brief-en-night",
+    "n1-desk-en-night",
+    "n2-brief-en-night",
+    "n2-desk-en-night",
+    "n3-brief-en-night",
+    "n3-desk-en-night",
+    "n4-brief-en-night",
+    "n4-desk-en-night",
+    "hall-en-museum",
+    "n1-brief-en-museum",
+    "n1-desk-en-museum",
+    "n2-brief-en-museum",
+    "n2-desk-en-museum",
+    "n3-brief-en-museum",
+    "n3-desk-en-museum",
+    "n4-brief-en-museum",
+    "n4-desk-en-museum"
+  ],
+  "screenshots": [
+    ".duet/screenshots/WO-28/390-pf-hall-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n1-brief-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n1-desk-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n2-brief-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n2-desk-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n3-brief-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n3-desk-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n4-brief-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-n4-desk-zh-night.png",
+    ".duet/screenshots/WO-28/390-pf-hall-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n1-brief-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n1-desk-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n2-brief-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n2-desk-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n3-brief-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n3-desk-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n4-brief-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n4-desk-zh-museum.png",
+    ".duet/screenshots/WO-28/390-pf-hall-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n1-brief-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n1-desk-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n2-brief-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n2-desk-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n3-brief-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n3-desk-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n4-brief-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-n4-desk-en-night.png",
+    ".duet/screenshots/WO-28/390-pf-hall-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n1-brief-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n1-desk-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n2-brief-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n2-desk-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n3-brief-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n3-desk-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n4-brief-en-museum.png",
+    ".duet/screenshots/WO-28/390-pf-n4-desk-en-museum.png"
+  ]
+}
